@@ -1,0 +1,21 @@
+# S4 · Wedding invitation
+
+Next.js App Router, React and TypeScript. Visual demo only. No backend, analytics or RSVP submission.
+
+Use Node 22 and npm ci. Run npm run dev for local preview. For production run npm run build followed by npm start.
+
+## Local media
+
+The public source tree includes a paper envelope fallback. To enable the film, use FFmpeg with libx264 and WebP before starting or building.
+
+    bash scripts/media.sh path/to/envelope.mp4 path/to/rose.mp4
+
+Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public directory. The script generates three silent adaptive renditions and three stills. Optional music is synthesized in the browser.
+
+## Preview
+
+- /?lang=ru&guest=Анна
+- /?mode=manual for video quality selection with local media
+- ky (default), ru, kk, uz, tr, en
+
+Sample names, time in Bishkek, venue, map and palette live in src/config.ts. Localized copy and addresses live in src/text.ts. Keep schedule and event labels aligned. Run npm run typecheck after editing.

@@ -1,0 +1,373 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { wedding, languages, type Lang } from "../config";
+import { dictionary } from "../text";
+import Music from "./Music";
+const hasMedia = process.env.NEXT_PUBLIC_FILM !== "no";
+const qualities = ["light", "medium", "high"];
+function plan() {
+  const n = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData: boolean; effectiveType: string };
+  };
+  if (
+    n.connection?.saveData ||
+    /2g/.test(n.connection?.effectiveType || "") ||
+    (n.deviceMemory ?? 6) <= 2 ||
+    n.hardwareConcurrency <= 2
+  )
+    return "light";
+  return n.connection?.effectiveType === "3g" ||
+    (n.deviceMemory ?? 6) <= 4 ||
+    n.hardwareConcurrency <= 4
+    ? "medium"
+    : "high";
+}
+function Ornament() {
+  return (
+    <svg
+      className="ornament"
+      viewBox="0 0 200 40"
+      fill="none"
+      stroke="currentColor"
+      aria-hidden
+    >
+      <path d="M4 22Q55 25 75 19T100 30Q105 13 125 19T196 22M100 30C75 23 69 32 62 36M100 30C125 23 131 32 138 36M100 28Q88 17 100 3Q112 17 100 28ZM90 17Q73 16 72 6Q84 6 90 17ZM110 17Q127 16 128 6Q116 6 110 17Z" />
+      <circle cx="100" cy="35" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+const date = new Date(wedding.date),
+  tz = "Asia/Bishkek";
+const pad = (n: number) => String(n).padStart(2, "0");
+const stamp = (d: Date) =>
+  d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+function Countdown({ units }: { units: string }) {
+  const [seconds, set] = useState(0);
+  useEffect(() => {
+    const tick = () =>
+      set(Math.max(0, Math.floor((+date - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="clock">
+      {units.split("|").map((u, i) => (
+        <div key={u}>
+          {pad(
+            Math.floor(seconds / [86400, 3600, 60, 1][i]) %
+              [100000, 24, 60, 60][i],
+          )}
+          <small>{u}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+export default function Invitation() {
+  const [lang, change] = useState<Lang>("ky"),
+    [guest, personalize] = useState(""),
+    [stage, show] = useState("cover"),
+    [quality, choose] = useState("medium"),
+    [manual, manualMode] = useState(false);
+  const [name, setName] = useState(""),
+    [reply, respond] = useState(""),
+    [count, setCount] = useState(1),
+    [done, confirm] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const d = dictionary(lang),
+    names = (
+      ["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names
+    ).join(" & ");
+  const open = stage === "details",
+    cover = stage === "cover";
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    const guest = p.get("guest")?.trim().slice(0, 80) || "";
+    personalize(guest);
+    setName(guest);
+    let l = p.get("lang");
+    try {
+      l ||= localStorage.getItem("s4-lang");
+    } catch {}
+    if (l && Object.hasOwn(languages, l)) change(l as Lang);
+    choose(plan());
+    manualMode(p.get("mode") === "manual");
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = names + " · " + d.title;
+  }, [lang, names, d.title]);
+  useEffect(() => {
+    if (stage !== "film") return;
+    const el = video.current!;
+    let last = -1,
+      stalled = 0;
+    const id = setInterval(() => {
+      stalled = el.currentTime === last ? stalled + 1 : 0;
+      last = el.currentTime;
+      if (stalled >= 5) show("details");
+    }, 1000);
+    return () => clearInterval(id);
+  }, [stage]);
+  function begin() {
+    if (!hasMedia || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      show("details");
+      return;
+    }
+    const el = video.current!;
+    el.src = "/" + quality + ".mp4";
+    el.muted = true;
+    show("film");
+    el.play().catch(() => show("details"));
+  }
+  function switchLanguage(l: Lang) {
+    const anchor = Array.from(document.querySelectorAll("section")).find(
+      (x) => x.getBoundingClientRect().bottom > innerHeight * 0.35,
+    );
+    const y = anchor?.getBoundingClientRect().top || 0;
+    change(l);
+    try {
+      localStorage.setItem("s4-lang", l);
+    } catch {}
+    if (anchor)
+      requestAnimationFrame(() =>
+        window.scrollBy(0, anchor.getBoundingClientRect().top - y),
+      );
+  }
+  const fmt = (options: Intl.DateTimeFormatOptions, dt = date) =>
+    dt.toLocaleDateString(lang, { ...options, timeZone: tz });
+  const [year, month, day] = wedding.date.slice(0, 10).split("-").map(Number);
+  const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  const calendar =
+    "https://calendar.google.com/calendar/render?" +
+    new URLSearchParams({
+      action: "TEMPLATE",
+      text: names,
+      dates: stamp(date) + "/" + stamp(new Date(+date + 5 * 3600000)),
+      location: wedding.venue + ", " + d.address,
+    });
+  return (
+    <div className={hasMedia ? "sheet" : "sheet paper"}>
+      <header>
+        {stage !== "film" ? (
+          <label className="lang">
+            {lang.toUpperCase()} ﹀
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => switchLanguage(e.target.value as Lang)}
+            >
+              {Object.entries(languages).map(([code, title]) => (
+                <option key={code} value={code}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <button onClick={() => show("details")}>{d.skip} ›</button>
+        )}
+        {open && <a href="#rsvp">{d.reply}</a>}
+        <Music label={d.sound} />
+      </header>
+      {!open ? (
+        <div className={"intro " + stage}>
+          <video
+            ref={video}
+            poster={hasMedia ? "/seal.webp" : undefined}
+            playsInline
+            muted
+            preload="none"
+            onEnded={() => show("details")}
+            onError={() => show("details")}
+          />
+          {cover && (
+            <>
+              <button className="seal" onClick={begin}>
+                <span className="coverText">
+                  <small>{d.title}</small>
+                  <strong>{names}</strong>
+                  {guest && <span className="guest">{guest}</span>}
+                </span>
+                <span className="pulse" />
+                <span className="hint">{d.tap}</span>
+              </button>
+              {hasMedia && manual && (
+                <select
+                  className="quality"
+                  aria-label="Video"
+                  value={quality}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  {d.quality.split("|").map((x, i) => (
+                    <option key={i} value={qualities[i]}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </>
+          )}
+        </div>
+      ) : (
+        <main>
+          <section className="hero">
+            <small>{d.title}</small>
+            <h1>{names}</h1>
+            <div className="date">
+              {pad(day)} · {pad(month)} · {year}
+            </div>
+            <a href="#invite" aria-label={d.title}>
+              ⌄
+            </a>
+          </section>
+          <section id="invite">
+            <Ornament />
+            <h2>{guest ? guest + "!" : d.hello}</h2>
+            <p>{d.invite}</p>
+            <div className="signature">{names}</div>
+          </section>
+          <section className="calendar">
+            <small>
+              {fmt({ weekday: "long" })} · {wedding.schedule[0]}
+            </small>
+            <h2>{fmt({ month: "long", year: "numeric" })}</h2>
+            <div className="grid">
+              {Array.from({ length: 7 }, (_, i) => (
+                <small key={i}>
+                  {fmt(
+                    { weekday: "short" },
+                    new Date(Date.UTC(2024, 0, 1 + i)),
+                  )}
+                </small>
+              ))}
+              {Array.from(
+                { length: new Date(Date.UTC(year, month, 0)).getUTCDate() },
+                (_, i) => (
+                  <span
+                    key={i}
+                    style={i === 0 ? { gridColumnStart: first + 1 } : undefined}
+                    className={day === i + 1 ? "selected" : ""}
+                  >
+                    {i + 1}
+                  </span>
+                ),
+              )}
+            </div>
+            <a className="btn" href={calendar} target="_blank" rel="noreferrer">
+              {d.save} ↗
+            </a>
+          </section>
+          <section>
+            <Ornament />
+            <h2>{d.plan}</h2>
+            <ol>
+              {d.events.split("|").map((x, i) => (
+                <li key={x}>
+                  <time>{wedding.schedule[i]}</time>
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="dark">
+            <small>{d.place}</small>
+            <h2>{wedding.venue}</h2>
+            <p>{d.address}</p>
+            <a
+              className="btn"
+              href={wedding.map}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {d.map} ↗
+            </a>
+            <Ornament />
+            <h3>{d.left}</h3>
+            <Countdown units={d.units} />
+          </section>
+          <section>
+            <h2>{d.dress}</h2>
+            <p>{d.palette}</p>
+            <div className="colors">
+              {wedding.colors.map((color) => (
+                <i key={color} style={{ background: color }} />
+              ))}
+            </div>
+          </section>
+          <section id="rsvp">
+            <Ornament />
+            <h2>{done ? d.thanks : d.question}</h2>
+            {done ? (
+              <>
+                <p>
+                  {name} · {reply === "yes" ? d.yes + " × " + count : d.no}
+                </p>
+                <button className="btn" onClick={() => confirm(false)}>
+                  {d.edit}
+                </button>
+              </>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (name.trim()) confirm(true);
+                }}
+              >
+                <input
+                  required
+                  maxLength={80}
+                  pattern={String.raw`.*\S.*`}
+                  aria-label={d.name}
+                  placeholder={d.name}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                {["yes", "no"].map((key) => (
+                  <label key={key}>
+                    <input
+                      type="radio"
+                      name="reply"
+                      required
+                      checked={reply === key}
+                      onChange={() => respond(key)}
+                    />
+                    {key === "yes" ? d.yes : d.no}
+                  </label>
+                ))}
+                {reply === "yes" && (
+                  <div className="counter">
+                    {d.count}
+                    <button
+                      type="button"
+                      disabled={count <= 1}
+                      onClick={() => setCount(count - 1)}
+                    >
+                      −
+                    </button>
+                    {count}
+                    <button
+                      type="button"
+                      disabled={count >= 20}
+                      onClick={() => setCount(count + 1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+                <button className="btn">{d.reply}</button>
+              </form>
+            )}
+            <div className="demo">{d.demo}</div>
+          </section>
+          <footer>
+            <small>{d.love}</small>
+            <div className="signature">{names}</div>
+          </footer>
+        </main>
+      )}
+    </div>
+  );
+}

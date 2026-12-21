@@ -1,0 +1,24 @@
+{
+  "name": "s4-invitation",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@fontsource/cormorant-infant": "^5.2.0",
+    "@fontsource/great-vibes": "^5.2.0",
+    "@fontsource/manrope": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9.0"
+  }
+}
