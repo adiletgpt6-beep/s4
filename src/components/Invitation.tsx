@@ -1,10 +1,13 @@
 "use client";
+import { useFilm } from "./useFilm";
+import { useCallback } from "react";
+import Wreath from "./Wreath";
 import { useEffect, useRef, useState } from "react";
 import { wedding, languages, type Lang } from "../config";
 import { dictionary } from "../text";
 import Music from "./Music";
-const hasMedia = process.env.NEXT_PUBLIC_FILM !== "no";
-const qualities = ["light", "medium", "high"];
+
+const qualities = ["auto", "light", "medium", "high"];
 function plan() {
   const n = navigator as Navigator & {
     deviceMemory?: number;
@@ -69,8 +72,8 @@ export default function Invitation() {
   const [lang, change] = useState<Lang>("ky"),
     [guest, personalize] = useState(""),
     [stage, show] = useState("cover"),
-    [quality, choose] = useState("medium"),
-    [manual, manualMode] = useState(false);
+    [quality, choose] = useState("auto");
+  const run = useRef(0);
   const [name, setName] = useState(""),
     [reply, respond] = useState(""),
     [count, setCount] = useState(1),
@@ -92,8 +95,10 @@ export default function Invitation() {
       l ||= localStorage.getItem("s4-lang");
     } catch {}
     if (l && Object.hasOwn(languages, l)) change(l as Lang);
-    choose(plan());
-    manualMode(p.get("mode") === "manual");
+    try {
+      const preference = p.get("quality") || localStorage.getItem("s4-quality");
+      if (preference && qualities.includes(preference)) choose(preference);
+    } catch {}
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -107,21 +112,72 @@ export default function Invitation() {
     const id = setInterval(() => {
       stalled = el.currentTime === last ? stalled + 1 : 0;
       last = el.currentTime;
-      if (stalled >= 5) show("details");
+      if (!document.hidden && stalled >= 7) fail();
     }, 1000);
     return () => clearInterval(id);
   }, [stage]);
-  function begin() {
-    if (!hasMedia || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      show("details");
-      return;
-    }
-    const el = video.current!;
-    el.src = "/" + quality + ".mp4";
-    el.muted = true;
-    show("film");
-    el.play().catch(() => show("details"));
+  const finish = useCallback(() => {
+    run.current++;
+    video.current?.pause();
+    show("details");
+  }, []);
+  useFilm(video, stage, finish);
+  function fail() {
+    run.current++;
+    video.current?.pause();
+    show("error");
   }
+  function begin() {
+    const el = video.current!;
+    const attempt = ++run.current;
+    el.style.visibility = "visible";
+    el.muted = true;
+    el.playsInline = true;
+    el.src = "/" + (quality === "auto" ? plan() : quality) + ".mp4?v=2";
+    show("film");
+    el.play().catch(() => {
+      if (attempt === run.current) fail();
+    });
+  }
+  const chooser = (
+    <label className="choose">
+      {d.level}
+      <select
+        className="quality"
+        aria-label={d.level}
+        value={quality}
+        onChange={(e) => {
+          choose(e.target.value);
+          try {
+            localStorage.setItem("s4-quality", e.target.value);
+          } catch {}
+        }}
+      >
+        {[d.auto, ...d.quality.split("|")].map((label, i) => (
+          <option key={i} value={qualities[i]}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  useEffect(() => {
+    if (!open) return;
+    const sections = document.querySelectorAll("main section,footer");
+    if (!window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) {
+            e.target.classList.add("visible");
+            observer.unobserve(e.target);
+          }
+      },
+      { threshold: 0.06 },
+    );
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [open]);
   function switchLanguage(l: Lang) {
     const anchor = Array.from(document.querySelectorAll("section")).find(
       (x) => x.getBoundingClientRect().bottom > innerHeight * 0.35,
@@ -149,7 +205,7 @@ export default function Invitation() {
       location: wedding.venue + ", " + d.address,
     });
   return (
-    <div className={hasMedia ? "sheet" : "sheet paper"}>
+    <div className="sheet">
       <header>
         {stage !== "film" ? (
           <label className="lang">
@@ -167,55 +223,61 @@ export default function Invitation() {
             </select>
           </label>
         ) : (
-          <button onClick={() => show("details")}>{d.skip} ›</button>
+          <button onClick={finish}>{d.skip} ›</button>
         )}
         {open && <a href="#rsvp">{d.reply}</a>}
         <Music label={d.sound} />
       </header>
-      {!open ? (
-        <div className={"intro " + stage}>
-          <video
-            ref={video}
-            poster={hasMedia ? "/seal.webp" : undefined}
-            playsInline
-            muted
-            preload="none"
-            onEnded={() => show("details")}
-            onError={() => show("details")}
-          />
-          {cover && (
-            <>
-              <button className="seal" onClick={begin}>
-                <span className="coverText">
-                  <small>{d.title}</small>
-                  <strong>{names}</strong>
-                  {guest && <span className="guest">{guest}</span>}
-                </span>
-                <span className="pulse" />
-                <span className="hint">{d.tap}</span>
-              </button>
-              {hasMedia && manual && (
-                <select
-                  className="quality"
-                  aria-label="Video"
-                  value={quality}
-                  onChange={(e) => choose(e.target.value)}
-                >
-                  {d.quality.split("|").map((x, i) => (
-                    <option key={i} value={qualities[i]}>
-                      {x}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </>
-          )}
-        </div>
-      ) : (
+
+      <div className={"intro " + stage}>
+        <video
+          ref={video}
+          poster="/seal.webp"
+          playsInline
+          muted
+          preload="none"
+          onEnded={finish}
+          onError={() => {
+            if (!open) fail();
+            else if (video.current) video.current.style.visibility = "hidden";
+          }}
+        />
+        {cover && (
+          <>
+            <button className="seal" onClick={begin}>
+              <span className="coverText">
+                <small>{d.title}</small>
+                <strong>{names}</strong>
+                {guest && <span className="guest">{guest}</span>}
+              </span>
+              <span className="pulse" />
+              <span className="hint">{d.tap}</span>
+            </button>
+            {chooser}
+          </>
+        )}
+        {stage === "error" && (
+          <div className="issue">
+            <p role="alert">{d.error}</p>
+            {chooser}
+            <button className="btn" onClick={begin}>
+              {d.retry}
+            </button>
+            <button className="btn" onClick={finish}>
+              {d.skip}
+            </button>
+          </div>
+        )}
+      </div>
+      {open && (
         <main>
           <section className="hero">
             <small>{d.title}</small>
-            <h1>{names}</h1>
+            <h1>
+              {names.split(" & ")[0]}
+              <em>&amp;</em>
+              {names.split(" & ")[1]}
+            </h1>
             <div className="date">
               {pad(day)} · {pad(month)} · {year}
             </div>
@@ -223,11 +285,33 @@ export default function Invitation() {
               ⌄
             </a>
           </section>
-          <section id="invite">
-            <Ornament />
-            <h2>{guest ? guest + "!" : d.hello}</h2>
-            <p>{d.invite}</p>
-            <div className="signature">{names}</div>
+          <div className="view" aria-hidden="true" />{" "}
+          <section className="countdown" id="invite">
+            <div className="wreath">
+              <Wreath />
+              <h3>{d.left}</h3>
+              <Countdown units={d.units} />
+            </div>
+          </section>
+          <section className="story">
+            <small>{d.story}</small>
+            <div className="picture">
+              <button
+                onClick={() => {
+                  window.scrollTo(0, 0);
+
+                  begin();
+                }}
+              >
+                {d.retry} ↻
+              </button>
+            </div>
+            <article>
+              <Ornament />
+              <h2>{guest ? guest + "!" : d.hello}</h2>
+              <p>{d.invite}</p>
+              <div className="signature">{names}</div>
+            </article>
           </section>
           <section className="calendar">
             <small>
@@ -260,35 +344,41 @@ export default function Invitation() {
               {d.save} ↗
             </a>
           </section>
-          <section>
-            <Ornament />
-            <h2>{d.plan}</h2>
-            <ol>
-              {d.events.split("|").map((x, i) => (
-                <li key={x}>
-                  <time>{wedding.schedule[i]}</time>
-                  <span>{x}</span>
-                </li>
-              ))}
-            </ol>
+          <section className="program">
+            <article>
+              <Ornament />
+              <h2>{d.plan}</h2>
+              <ol>
+                {d.events.split("|").map((x, i) => (
+                  <li key={x}>
+                    <time>{wedding.schedule[i]}</time>
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ol>
+            </article>
           </section>
-          <section className="dark">
-            <small>{d.place}</small>
-            <h2>{wedding.venue}</h2>
-            <p>{d.address}</p>
-            <a
-              className="btn"
-              href={wedding.map}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {d.map} ↗
-            </a>
-            <Ornament />
-            <h3>{d.left}</h3>
-            <Countdown units={d.units} />
+          <div className="view" aria-hidden="true" />
+          <section className="venue">
+            <div className="road">
+              <span>{wedding.venue}</span>
+              <b aria-hidden="true">♡</b>
+            </div>
+            <article>
+              <small>{d.place}</small>
+              <h2>{wedding.venue}</h2>
+              <p>{d.address}</p>
+              <a
+                className="btn"
+                href={wedding.map}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {d.map} ↗
+              </a>
+            </article>
           </section>
-          <section>
+          <section className="dress">
             <h2>{d.dress}</h2>
             <p>{d.palette}</p>
             <div className="colors">
@@ -297,70 +387,75 @@ export default function Invitation() {
               ))}
             </div>
           </section>
-          <section id="rsvp">
-            <Ornament />
-            <h2>{done ? d.thanks : d.question}</h2>
-            {done ? (
-              <>
-                <p>
-                  {name} · {reply === "yes" ? d.yes + " × " + count : d.no}
-                </p>
-                <button className="btn" onClick={() => confirm(false)}>
-                  {d.edit}
-                </button>
-              </>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (name.trim()) confirm(true);
-                }}
-              >
-                <input
-                  required
-                  maxLength={80}
-                  pattern={String.raw`.*\S.*`}
-                  aria-label={d.name}
-                  placeholder={d.name}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                {["yes", "no"].map((key) => (
-                  <label key={key}>
+          <div className="view" aria-hidden="true" />
+          <section className="night">
+            <section id="rsvp">
+              <article className={done ? "sent" : ""}>
+                <Ornament />
+                <h2>{done ? d.thanks : d.question}</h2>
+                {done ? (
+                  <>
+                    <p>
+                      {name} · {reply === "yes" ? d.yes + " × " + count : d.no}
+                    </p>
+                    <button className="btn" onClick={() => confirm(false)}>
+                      {d.edit}
+                    </button>
+                  </>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (name.trim()) confirm(true);
+                    }}
+                  >
                     <input
-                      type="radio"
-                      name="reply"
                       required
-                      checked={reply === key}
-                      onChange={() => respond(key)}
+                      maxLength={80}
+                      pattern={String.raw`.*\S.*`}
+                      aria-label={d.name}
+                      placeholder={d.name}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
                     />
-                    {key === "yes" ? d.yes : d.no}
-                  </label>
-                ))}
-                {reply === "yes" && (
-                  <div className="counter">
-                    {d.count}
-                    <button
-                      type="button"
-                      disabled={count <= 1}
-                      onClick={() => setCount(count - 1)}
-                    >
-                      −
-                    </button>
-                    {count}
-                    <button
-                      type="button"
-                      disabled={count >= 20}
-                      onClick={() => setCount(count + 1)}
-                    >
-                      +
-                    </button>
-                  </div>
+                    {["yes", "no"].map((key) => (
+                      <label key={key}>
+                        <input
+                          type="radio"
+                          name="reply"
+                          required
+                          checked={reply === key}
+                          onChange={() => respond(key)}
+                        />
+                        {key === "yes" ? d.yes : d.no}
+                      </label>
+                    ))}
+                    {reply === "yes" && (
+                      <div className="counter">
+                        {d.count}
+                        <button
+                          type="button"
+                          disabled={count <= 1}
+                          onClick={() => setCount(count - 1)}
+                        >
+                          −
+                        </button>
+                        {count}
+                        <button
+                          type="button"
+                          disabled={count >= 20}
+                          onClick={() => setCount(count + 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                    <button className="btn">{d.reply}</button>
+                  </form>
                 )}
-                <button className="btn">{d.reply}</button>
-              </form>
-            )}
-            <div className="demo">{d.demo}</div>
+                <div className="demo">{d.demo}</div>
+              </article>
+            </section>
           </section>
           <footer>
             <small>{d.love}</small>

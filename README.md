@@ -15,7 +15,7 @@ Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public 
 ## Preview
 
 - /?lang=ru&guest=Анна
-- /?mode=manual for video quality selection with local media
+- The cover always offers Auto, Light, Medium and High. A link can override the saved preference with /?quality=light. The first 4.55 seconds play on tap, then scrolling controls the film until the final frame.
 - ky (default), ru, kk, uz, tr, en
 
 Sample names, time in Bishkek, venue, map and palette live in src/config.ts. Localized copy and addresses live in src/text.ts. Keep schedule and event labels aligned. Run npm run typecheck after editing.
