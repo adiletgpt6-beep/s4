@@ -3,6 +3,7 @@ import "@fontsource/cormorant-infant/500.css";
 import "@fontsource/manrope/500.css";
 import "./style.css";
 import "./garden.css";
+import "./cinema.css";
 export const metadata = {
   title: "Азамат & Айдана · 18.09.2027",
   robots: { index: false },

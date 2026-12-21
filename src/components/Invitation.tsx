@@ -1,5 +1,6 @@
 "use client";
 import { Garland, Journey, Starlight, Petals } from "./Garden";
+import Keepsakes from "./Keepsakes";
 import { useFilm } from "./useFilm";
 import { useCallback } from "react";
 import Wreath from "./Wreath";
@@ -278,6 +279,7 @@ export default function Invitation() {
       </div>
       {open && (
         <main>
+          {!light && <Keepsakes />}
           <section className="hero">
             <div className="horizon" aria-hidden />
             <div className="sprite vine left" aria-hidden />
@@ -295,11 +297,17 @@ export default function Invitation() {
             <div className="date">
               {pad(day)} · {pad(month)} · {year}
             </div>
-            <a href="#invite" aria-label={d.title}>
+            <a href="#cinema-entry" aria-label={d.title}>
               ⌄
             </a>
           </section>
-          <div className="view" aria-hidden="true" />{" "}
+          <div className="view" aria-hidden="true" id="cinema-entry" />
+          <section className="jewel rings">
+            <small>{d.rings}</small>
+            <div className="orbit" data-object="rings" />
+            <div className="engraving">{names}</div>
+            <button className="spin">{d.spin} ↻</button>
+          </section>
           <section className="countdown" id="invite">
             <div className="wreath">
               <Wreath />
@@ -375,10 +383,7 @@ export default function Invitation() {
           </section>
           <div className="view" aria-hidden="true" />
           <section className="venue">
-            <div className="road">
-              <span>{wedding.venue}</span>
-              <Journey />
-            </div>
+            <Journey venue={wedding.venue} />
             <article>
               <small>{d.place}</small>
               <h2>{wedding.venue}</h2>
@@ -404,6 +409,11 @@ export default function Invitation() {
             </div>
           </section>
           <div className="view" aria-hidden="true" />
+          <section className="jewel bloom">
+            <small>{d.love}</small>
+            <div className="orbit" data-object="rose" />
+            <button className="spin">{d.bloom} ✧</button>
+          </section>
           <section className="night">
             <Garland />
             <section id="rsvp">

@@ -8,17 +8,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/cormorant-infant": "^5.2.0",
+    "@fontsource/great-vibes": "^5.2.0",
+    "@fontsource/manrope": "^5.2.0",
     "next": "16.5.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@fontsource/cormorant-infant": "^5.2.0",
-    "@fontsource/great-vibes": "^5.2.0",
-    "@fontsource/manrope": "^5.2.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "typescript": "^5.9.0"
   }
 }

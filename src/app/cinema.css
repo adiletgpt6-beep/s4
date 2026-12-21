@@ -1,0 +1,153 @@
+/* A scroll runway holds the entire map on screen, including the final stop. */
+main {
+  overflow: clip;
+}
+.trip {
+  height: 205svh;
+  position: relative;
+}
+.venue {
+  padding: 12cqw 5cqw 18cqw;
+  mask-image: linear-gradient(transparent, black 2%);
+  background: linear-gradient(#f0d3a4, #fff3d3 50%, #f8dbbd);
+}
+.trip .road {
+  width: min(100%, 49svh);
+  position: sticky;
+  top: max(13svh, 74px);
+  margin: 0 auto;
+  overflow: hidden;
+  transform: none;
+  background: #e1ab6b;
+  border: 5px solid #fff6da;
+  box-shadow:
+    0 18px 38px #68360844,
+    0 0 0 1px #b0824f;
+}
+.land {
+  position: absolute;
+  inset: 0;
+  background: url(/route.webp) center/100% 100%;
+}
+.road .destination {
+  position: absolute;
+  top: 52%;
+  left: auto;
+  right: 12%;
+  font: 500 4.6cqw/1.1 var(--serif);
+  padding: 1.5cqw 3cqw;
+  color: #603615;
+  border: 1px solid #be9256;
+  border-radius: 2px;
+  transform: rotate(-4deg);
+  transition:
+    color 0.4s,
+    background 0.4s;
+}
+.road.arrived .destination {
+  background: #843e26;
+  color: #fff4c8;
+  box-shadow:
+    0 0 0 2px #ffde94,
+    0 0 20px #fff1b5;
+}
+.road.arrived .destination:before {
+  content: "♥ ";
+  color: #ffddb3;
+}
+.venue article {
+  margin: 0 auto;
+}
+.jewel {
+  display: none;
+  isolation: isolate;
+  text-align: center;
+  color: #fbe5b6;
+  position: relative;
+  padding: 26cqw 0 28cqw;
+  mask-image: linear-gradient(transparent, black 14%, black 86%, transparent);
+  background: radial-gradient(
+    ellipse at 50% 49%,
+    #724125,
+    #311813 42%,
+    #10090a 76%
+  );
+}
+.jewel.live {
+  display: block;
+}
+.jewel.bloom {
+  background: radial-gradient(
+    ellipse at 50% 47%,
+    #892e43,
+    #3c1326 43%,
+    #110e21 76%
+  );
+}
+.jewel small {
+  letter-spacing: 0.25em;
+}
+.jewel small:after {
+  display: block;
+  content: "✧";
+  color: #fed995;
+  font: 20px/1.4 var(--serif);
+  margin-top: 6px;
+}
+.orbit {
+  aspect-ratio: 1;
+  width: 100%;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.orbit:active {
+  cursor: grabbing;
+}
+.orbit canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.engraving {
+  font: 400 10.5cqw var(--script);
+  margin: -4cqw auto 5cqw;
+  text-shadow: 0 0 12px #ffae5659;
+}
+.spin {
+  border: 1px solid #c89b6288;
+  border-radius: 40px;
+  min-height: 44px;
+  padding: 10px 23px;
+  color: #ffe5b4;
+  font-size: 13px;
+  position: relative;
+  background: #31140d45;
+}
+.spin:active {
+  background: #94522b59;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trip {
+    height: auto;
+  }
+  .trip .road {
+    position: relative;
+    top: auto;
+    margin-bottom: 10cqw;
+  }
+  .road .destination {
+    transition: none;
+  }
+}
+.road:not(.arrived) .destination {
+  opacity: 0;
+}
+.road .destination {
+  transition:
+    opacity 0.45s,
+    transform 0.45s;
+}
+.road.arrived .destination {
+  transform: translateY(-10%) rotate(-4deg);
+}

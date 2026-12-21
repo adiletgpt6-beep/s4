@@ -1,5 +1,30 @@
 import type { Lang } from "./config";
 const strings = {
+  rings: [
+    "Эки жүрөк, бир тагдыр",
+    "Два сердца, одна судьба",
+    "Екі жүрек, бір тағдыр",
+    "Ikki yurak, bir taqdir",
+    "İki kalp, bir kader",
+    "Two hearts, one destiny",
+  ],
+  spin: [
+    "Шакектерди айлантуу",
+    "Повернуть кольца",
+    "Сақиналарды айналдыру",
+    "Uzuklarni aylantirish",
+    "Yüzükleri döndür",
+    "Turn the rings",
+  ],
+  bloom: [
+    "Розаны ачуу",
+    "Распустить розу",
+    "Раушанды ашу",
+    "Atirgulni ochish",
+    "Gülü aç",
+    "Make the rose bloom",
+  ],
+
   title: [
     "Үйлөнүү тоюна чакыруу",
     "Приглашение на свадьбу",
