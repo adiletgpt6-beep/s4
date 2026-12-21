@@ -16,14 +16,6 @@ const strings = {
     "Yüzükleri döndür",
     "Turn the rings",
   ],
-  bloom: [
-    "Розаны ачуу",
-    "Распустить розу",
-    "Раушанды ашу",
-    "Atirgulni ochish",
-    "Gülü aç",
-    "Make the rose bloom",
-  ],
 
   title: [
     "Үйлөнүү тоюна чакыруу",

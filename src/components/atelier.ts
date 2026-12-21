@@ -145,78 +145,6 @@ function jewelry() {
   };
 }
 
-// A petal is a cupped sheet with a curled lip. Each whorl opens at a different rate.
-function flower() {
-  const group = new T.Group(),
-    layers: T.Mesh[][] = [];
-  for (let l = 0; l < 6; l++) {
-    const row: T.Mesh[] = [],
-      n = 4 + l;
-    const geo = new T.PlaneGeometry(1, 1, 18, 14),
-      pos = geo.attributes.position;
-    const colors = [];
-    for (let i = 0; i < pos.count; i++) {
-      const a = pos.getX(i) * 2,
-        v = pos.getY(i) + 0.5;
-      const width =
-        (0.11 + 0.69 * Math.sin(v * 2.04)) * Math.sqrt(1.0 - 0.48 * v ** 6);
-      pos.setXYZ(
-        i,
-        a * width,
-        v * (1.12 - 0.52 * a * a + 0.04 * Math.sin(5 * a + l) * v),
-        0.29 * a * a * v +
-          0.2 * Math.sin(v * 3.4) -
-          0.115 * v ** 6 +
-          0.175 * a * v,
-      );
-      const col = new T.Color("#610927").lerp(
-        new T.Color("#d12545"),
-        v * v * 0.86 + l * 0.035,
-      );
-      col.lerp(new T.Color("#ffe3ac"), Math.pow(v, 16) * 0.66);
-      colors.push(col.r, col.g, col.b);
-    }
-    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const mat = new T.MeshStandardMaterial({
-      side: T.DoubleSide,
-      vertexColors: true,
-      roughness: 0.54,
-      metalness: 0.06,
-    });
-    for (let j = 0; j < n; j++) {
-      const blade = new T.Mesh(geo, mat),
-        pivot = new T.Group();
-      pivot.rotation.z = (j * tau) / n + l * 2.4;
-      blade.position.y = 0.036 + l * 0.077;
-      blade.position.z = 0.31 - l * 0.12;
-      blade.scale.setScalar(0.38 + 0.15 * l + 0.055 * Math.sin(j * 4.2 + l));
-      row.push(blade);
-      pivot.add(blade);
-      group.add(pivot);
-    }
-    layers.push(row);
-  }
-  return {
-    group,
-    pose(p: number, t: number) {
-      layers.forEach((row, l) =>
-        row.forEach((blade, j) => {
-          const open = ease(clamp(p * 1.45 - (5 - l) * 0.085));
-          blade.rotation.set(
-            1.21 -
-              0.055 * l -
-              open * (0.16 + 0.148 * l) +
-              0.09 * Math.cos(j * 3 + t * 0.57),
-            0.13,
-            0.16,
-          );
-        }),
-      );
-    },
-  };
-}
-
 function stars() {
   const geo = new T.BufferGeometry(),
     points = [],
@@ -266,7 +194,7 @@ export function mount(panels: HTMLElement[]) {
     rim = new T.DirectionalLight(0xffac7b, 2.6);
   sun.position.set(3, 5, 5);
   rim.position.set(-4, -2, 1);
-  const pieces = [jewelry(), flower()],
+  const pieces = [jewelry()],
     dust = stars();
   scene.add(
     ...pieces.map((p) => p.group),
@@ -311,30 +239,21 @@ export function mount(panels: HTMLElement[]) {
       pulse = Math.sin(Math.PI * phase);
     const piece = pieces[active];
     const p = ease(clamp(progress * 1.65 - 0.14));
-    piece.pose(
-      active && phase < 1 ? 1 - Math.sin(Math.PI * Math.pow(phase, 0.55)) : p,
-      t,
-    );
+    piece.pose(p, t);
     piece.group.rotation.set(
       0.1 * Math.sin(t * 0.53),
       spin,
-      active ? t * 0.055 : 0.045 * Math.cos(t),
+      0.045 * Math.cos(t),
     );
     dust.rotation.z = t * 0.045 + progress * 0.65;
     dust.scale.setScalar(1 + pulse * 0.21);
     dust.material.uniforms.time.value = t;
-    const az =
-      (progress - 0.5) * (active ? 1.25 : 1.55) + 0.11 * Math.sin(t * 0.46);
-    const elevation = active
-      ? 0.38 - 0.58 * progress
-      : 0.21 * Math.cos(progress * Math.PI);
+    const az = (progress - 0.5) * 1.55 + 0.11 * Math.sin(t * 0.46);
+    const elevation = 0.21 * Math.cos(progress * Math.PI);
     const radius =
-      (active ? 6.1 : 6.55) +
-      1.5 * (1 - p) -
-      (active ? 1.35 : 1.02) * pulse +
-      0.6 * Math.max(0, progress - 0.75);
+      6.55 + 1.5 * (1 - p) - 1.02 * pulse + 0.6 * Math.max(0, progress - 0.75);
     camera.position.setFromSphericalCoords(radius, Math.PI / 2 - elevation, az);
-    camera.lookAt(active ? 0 : pulse * 0.38, active ? 0 : pulse * 0.35, 0);
+    camera.lookAt(pulse * 0.38, pulse * 0.35, 0);
     renderer.render(scene, camera);
     if (
       now < limit ||
@@ -375,7 +294,7 @@ export function mount(panels: HTMLElement[]) {
   }
   function turn() {
     if (active < 0) return;
-    goal += active ? 0.72 : tau;
+    goal += tau;
     lastTap = performance.now();
     limit = lastTap + 7500;
     wake();

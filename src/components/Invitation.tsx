@@ -409,11 +409,6 @@ export default function Invitation() {
             </div>
           </section>
           <div className="view" aria-hidden="true" />
-          <section className="jewel bloom">
-            <small>{d.love}</small>
-            <div className="orbit" data-object="rose" />
-            <button className="spin">{d.bloom} ✧</button>
-          </section>
           <section className="night">
             <Garland />
             <section id="rsvp">

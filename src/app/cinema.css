@@ -76,14 +76,6 @@ main {
 .jewel.live {
   display: block;
 }
-.jewel.bloom {
-  background: radial-gradient(
-    ellipse at 50% 47%,
-    #892e43,
-    #3c1326 43%,
-    #110e21 76%
-  );
-}
 .jewel small {
   letter-spacing: 0.25em;
 }
