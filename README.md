@@ -6,7 +6,7 @@ Use Node 22 and npm ci. Run npm run dev for local preview. For production run np
 
 ## Local media
 
-The public source tree includes a paper envelope fallback. To enable the film, use FFmpeg with libx264 and WebP before starting or building.
+The film and stills are included. A paper envelope is used if assets are missing. To regenerate the film, use FFmpeg with libx264 and WebP before starting or building.
 
     bash scripts/media.sh path/to/envelope.mp4 path/to/rose.mp4
 
