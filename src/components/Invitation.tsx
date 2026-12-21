@@ -1,4 +1,5 @@
 "use client";
+import { Garland, Journey, Starlight, Petals } from "./Garden";
 import { useFilm } from "./useFilm";
 import { useCallback } from "react";
 import Wreath from "./Wreath";
@@ -78,6 +79,7 @@ export default function Invitation() {
     [reply, respond] = useState(""),
     [count, setCount] = useState(1),
     [done, confirm] = useState(false);
+  const [light, setLight] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const d = dictionary(lang),
     names = (
@@ -133,7 +135,9 @@ export default function Invitation() {
     el.style.visibility = "visible";
     el.muted = true;
     el.playsInline = true;
-    el.src = "/" + (quality === "auto" ? plan() : quality) + ".mp4?v=2";
+    const level = quality === "auto" ? plan() : quality;
+    setLight(level === "light");
+    el.src = "/" + level + ".mp4?v=2";
     show("film");
     el.play().catch(() => {
       if (attempt === run.current) fail();
@@ -205,7 +209,8 @@ export default function Invitation() {
       location: wedding.venue + ", " + d.address,
     });
   return (
-    <div className="sheet">
+    <div className={light ? "sheet light" : "sheet"}>
+      {open && <Starlight light={light} celebrate={done} />}
       <header>
         {stage !== "film" ? (
           <label className="lang">
@@ -250,7 +255,9 @@ export default function Invitation() {
                 <strong>{names}</strong>
                 {guest && <span className="guest">{guest}</span>}
               </span>
-              <span className="pulse" />
+              <span className="pulse">
+                <i />
+              </span>
               <span className="hint">{d.tap}</span>
             </button>
             {chooser}
@@ -272,6 +279,13 @@ export default function Invitation() {
       {open && (
         <main>
           <section className="hero">
+            <div className="horizon" aria-hidden />
+            <div className="sprite vine left" aria-hidden />
+            <div className="sprite vine right" aria-hidden />
+            <Petals />
+            <div className="flight" aria-hidden>
+              <div className="sprite butterfly" />
+            </div>
             <small>{d.title}</small>
             <h1>
               {names.split(" & ")[0]}
@@ -314,6 +328,7 @@ export default function Invitation() {
             </article>
           </section>
           <section className="calendar">
+            <div className="sprite vine" aria-hidden />
             <small>
               {fmt({ weekday: "long" })} · {wedding.schedule[0]}
             </small>
@@ -362,7 +377,7 @@ export default function Invitation() {
           <section className="venue">
             <div className="road">
               <span>{wedding.venue}</span>
-              <b aria-hidden="true">♡</b>
+              <Journey />
             </div>
             <article>
               <small>{d.place}</small>
@@ -379,6 +394,7 @@ export default function Invitation() {
             </article>
           </section>
           <section className="dress">
+            <Garland />
             <h2>{d.dress}</h2>
             <p>{d.palette}</p>
             <div className="colors">
@@ -389,8 +405,10 @@ export default function Invitation() {
           </section>
           <div className="view" aria-hidden="true" />
           <section className="night">
+            <Garland />
             <section id="rsvp">
               <article className={done ? "sent" : ""}>
+                {done && <div className="sprite dove" aria-hidden />}
                 <Ornament />
                 <h2>{done ? d.thanks : d.question}</h2>
                 {done ? (
@@ -406,7 +424,23 @@ export default function Invitation() {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (name.trim()) confirm(true);
+                      if (name.trim()) {
+                        confirm(true);
+                        requestAnimationFrame(() => {
+                          const box = document.getElementById("rsvp")!;
+                          window.scrollTo({
+                            top:
+                              window.scrollY +
+                              box.getBoundingClientRect().top -
+                              innerHeight * 0.34,
+                            behavior: matchMedia(
+                              "(prefers-reduced-motion: reduce)",
+                            ).matches
+                              ? "instant"
+                              : "smooth",
+                          });
+                        });
+                      }
                     }}
                   >
                     <input
@@ -460,6 +494,17 @@ export default function Invitation() {
           <footer>
             <small>{d.love}</small>
             <div className="signature">{names}</div>
+            <button
+              className="again"
+              onClick={() => {
+                window.scrollTo(0, 0);
+                video.current?.removeAttribute("src");
+                video.current?.load();
+                show("cover");
+              }}
+            >
+              {d.retry} ↻
+            </button>
           </footer>
         </main>
       )}
