@@ -10,6 +10,7 @@ import { wedding, languages, type Lang } from "../config";
 import { calendarWords, dictionary } from "../text";
 import Music from "./Music";
 import { Overture, Terrace } from "./Opening";
+import Demo, { useDemo } from "./Demo";
 import Reply from "./Reply";
 import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
@@ -126,7 +127,8 @@ export default function Invitation() {
       change(l as Lang);
     }
     try {
-      const preference = p.get("quality") || localStorage.getItem("s4-quality");
+      // For checks only: /?quality=light
+      const preference = p.get("quality");
       if (preference && qualities.includes(preference)) choose(preference);
     } catch {}
     trackInvitation("view");
@@ -183,6 +185,7 @@ export default function Invitation() {
     show("details");
   }, []);
   useEffect(keepScreen, []);
+  const demo = useDemo();
   const veil = useRef<HTMLDivElement>(null);
   useFilm(video, stage, finish);
   useEffect(() => {
@@ -192,6 +195,8 @@ export default function Invitation() {
   function fail() {
     run.current++;
     video.current?.pause();
+    // The next try uses the smallest film.
+    choose("light");
     show("error");
   }
   function begin() {
@@ -213,28 +218,6 @@ export default function Invitation() {
       if (attempt === run.current) fail();
     });
   }
-  const chooser = (
-    <label className="choose">
-      {d.level}
-      <select
-        className="quality"
-        aria-label={d.level}
-        value={quality}
-        onChange={(e) => {
-          choose(e.target.value);
-          try {
-            localStorage.setItem("s4-quality", e.target.value);
-          } catch {}
-        }}
-      >
-        {[d.auto, ...d.quality.split("|")].map((label, i) => (
-          <option key={i} value={qualities[i]}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
   useEffect(() => {
     if (!open) return;
     const sections = document.querySelectorAll("main section,footer");
@@ -307,7 +290,8 @@ export default function Invitation() {
       (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
   const [main, other] = apple ? calendars.reverse() : calendars;
   return (
-    <div className={light ? "sheet light" : "sheet"}>
+    <div className={["sheet", light && "light", demo && "on-demo"].filter(Boolean).join(" ")}>
+      {demo && (cover || open) && <Demo words={d} lang={lang} />}
       {open && <Starlight light={light} celebrate={done} />}
       <div className="veil-night" ref={veil} aria-hidden />
       <header>
@@ -376,7 +360,6 @@ export default function Invitation() {
               <span className="press" />
               <Hand />
             </button>
-            {chooser}
           </>
         )}
         {stage === "film" && (
@@ -387,7 +370,6 @@ export default function Invitation() {
         {stage === "error" && (
           <div className="issue">
             <p role="alert">{d.error}</p>
-            {chooser}
             <button className="btn" onClick={begin}>
               {d.retry}
             </button>

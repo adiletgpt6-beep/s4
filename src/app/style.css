@@ -52,8 +52,7 @@ header {
   z-index: 3;
   pointer-events: none;
 }
-header > *,
-.quality {
+header > * {
   background: #fff9ebed;
   color: #533723;
   border: 1px solid #ac804a70;
@@ -368,11 +367,6 @@ input[type="radio"] {
   .coverText {
     display: none;
   }
-  .quality {
-    bottom: 4%;
-    left: 18%;
-    max-width: 25%;
-  }
   .hero small {
     visibility: hidden;
     margin-top: 0;
@@ -390,29 +384,6 @@ input[type="radio"] {
     animation: none !important;
   }
 }
-.choose {
-  position: absolute;
-  bottom: max(3%, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  background: #fff9ebf5;
-  border-radius: 44px;
-  padding-left: 15px;
-  gap: 8px;
-  color: #54361f;
-  box-shadow: 0 2px 9px #67350f29;
-}
-.quality {
-  border-radius: 0 44px 44px 0;
-  background: transparent;
-  box-shadow: none;
-  border-width: 0 0 0 1px;
-  max-width: none;
-  padding: 0 8px;
-}
 .issue {
   position: absolute;
   inset: 0;
@@ -422,25 +393,8 @@ input[type="radio"] {
   align-items: center;
   justify-content: center;
 }
-.issue .choose {
-  position: static;
-  transform: none;
-  margin-top: 1rem;
-}
 .issue .btn {
   margin-top: 1rem;
-}
-@media (max-height: 480px) {
-  .choose {
-    left: 8px;
-    transform: none;
-    font-size: 0;
-    padding: 0;
-    gap: 0;
-  }
-  .quality {
-    border: 0;
-  }
 }
 main {
   overflow: hidden;

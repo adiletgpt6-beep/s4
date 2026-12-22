@@ -1090,3 +1090,39 @@ header > .tongue {
   text-underline-offset: 3px;
   opacity: 0.75;
 }
+
+/* Catalogue buttons of the original template, never shown in client copies. */
+.demo {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.demo a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 15px 0 11px;
+  border: 1px solid #ac804a70;
+  border-radius: 32px;
+  background: #fff9ebed;
+  color: #533723;
+  box-shadow: 0 3px 12px #40200026;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
+}
+/* Out of the way of the keyboard. */
+.sheet:has(.field :is(input, textarea):focus) .demo {
+  visibility: hidden;
+}
+.on-demo .live .thread {
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px);
+}

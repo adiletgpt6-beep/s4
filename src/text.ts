@@ -200,6 +200,25 @@ const strings = {
     "Thank you!",
   ],
   edit: ["Жоопту өзгөртүү", "Изменить ответ", "Жауапты өзгерту", "Javobni o‘zgartirish", "Yanıtı değiştir", "Edit response"],
+  templates: ["Шаблондор", "Шаблоны", "Үлгілер", "Shablonlar", "Şablonlar", "Templates"],
+  order: ["Буйрутма берүү", "Заказать", "Тапсырыс беру", "Buyurtma berish", "Sipariş ver", "Order"],
+  wanted: [
+    "Саламатсызбы! S4 «Алтын кеч» чакыруу шаблонуна буйрутма бергим келет.",
+    "Здравствуйте! Хочу заказать шаблон приглашения S4 «Золотой вечер».",
+    "Сәлеметсіз бе! S4 «Алтын кеш» шақыру үлгісіне тапсырыс бергім келеді.",
+    "Assalomu alaykum! S4 «Oltin oqshom» taklifnoma shablonini buyurtma qilmoqchiman.",
+    "Merhaba! S4 «Altın akşam» davetiye şablonunu sipariş etmek istiyorum.",
+    "Hello! I’d like to order the S4 Golden Evening invitation template.",
+  ],
+  // The heading for guests who cannot come
+  noted: [
+    "Жооп бергениңиз үчүн рахмат!",
+    "Спасибо, что ответили!",
+    "Жауап бергеніңізге рақмет!",
+    "Javob berganingiz uchun rahmat!",
+    "Yanıt verdiğiniz için teşekkürler!",
+    "Thank you for letting us know.",
+  ],
   // One guest | several guests
   guests: ["# конок|# конок", "# гостя|# гостей", "# қонақ|# қонақ", "# nafar mehmon|# nafar mehmon", "# misafir|# misafir", "# guest|# guests"],
   awaited: [
@@ -226,8 +245,6 @@ const strings = {
     "Sevgiyle",
     "With love",
   ],
-  auto: ["Авто", "Авто", "Авто", "Avto", "Otomatik", "Auto"],
-  level: ["Сапат", "Качество", "Сапа", "Sifat", "Kalite", "Quality"],
   retry: [
     "Кайра көрүү",
     "Повторить",
@@ -251,14 +268,6 @@ const strings = {
     "Bizning hikoyamiz",
     "Hikâyemiz",
     "Our story",
-  ],
-  quality: [
-    "Жеңил|Орто|Жогорку",
-    "Лёгкое|Среднее|Высокое",
-    "Жеңіл|Орта|Жоғары",
-    "Yengil|O‘rta|Yuqori",
-    "Düşük|Orta|Yüksek",
-    "Light|Medium|High",
   ],
 };
 export function dictionary(lang: Lang) {

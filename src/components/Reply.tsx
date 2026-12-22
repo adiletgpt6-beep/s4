@@ -7,7 +7,7 @@ import {
   type PersonalInvitation,
 } from "../lib/invitation-replies";
 
-import { ease, hold } from "./glide";
+import { ease, hold, rest } from "./glide";
 import { tall } from "./screen";
 
 type Words = ReturnType<typeof dictionary>;
@@ -45,6 +45,7 @@ export default function Reply({
     // guest was looking instead of sending the page up or down.
     if (phase !== "done" || !settle.current) return;
     settle.current = false;
+    rest();
     const box = root.current!.getBoundingClientRect();
     window.scrollBy({
       top: box.top - (tall() - box.height) / 2,
@@ -144,8 +145,9 @@ export default function Reply({
     settle.current = true;
     (document.activeElement as HTMLElement | null)?.blur();
     go("done");
-    onDone(true);
-    fly(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // Fireworks and the dove are for those who are coming.
+    onDone(reply === "yes");
+    fly(reply === "yes" && !matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
   function edit() {
     fly(false);
@@ -160,7 +162,7 @@ export default function Reply({
     <div className={"reply " + phase} ref={root}>
       <article>
         {ornament}
-        <h2>{phase === "done" ? d.thanks : d.form}</h2>
+        <h2>{phase !== "done" ? d.form : reply === "yes" ? d.thanks : d.noted}</h2>
         {phase === "done" ? (
           <div role="status">
             <p>

@@ -21,6 +21,9 @@ function run(frame: (elapsed: number) => boolean) {
   stop = end;
 }
 
+/** End any movement that is still going on. */
+export const rest = () => stop();
+
 /** Scroll to a place that may still move while we are on the way. */
 export function ease(place: () => number, ms: number) {
   if (calm()) return jump(place());
@@ -55,6 +58,8 @@ export function glide(place: () => number, veil: HTMLElement) {
 export function hold(el: HTMLElement, ms = 600) {
   const at = el.getBoundingClientRect().top;
   run((elapsed) => {
+    // The form may have been sent and replaced meanwhile.
+    if (!el.isConnected) return false;
     const slip = el.getBoundingClientRect().top - at;
     if (Math.abs(slip) > 1) jump(scrollY + slip);
     return elapsed < ms;

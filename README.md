@@ -15,7 +15,7 @@ Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public 
 ## Preview
 
 - /?lang=ru&guest=Анна
-- The cover always offers Auto, Light, Medium and High. A link can override the saved preference with /?quality=light. The first 4.55 seconds play on tap, then scrolling controls the film until the final frame.
+- The film and effects are chosen for the device automatically; for checks a link can force them with /?quality=light, medium or high. The first 4.55 seconds play on tap, then scrolling controls the film until the final frame.
 - ky (default), ru, kk, uz, tr, en
 
 Sample names, time in Bishkek, venue, map and palette live in src/config.ts. Localized copy and addresses live in src/text.ts. Keep schedule and event labels aligned. Run npm run typecheck after editing.
@@ -23,3 +23,7 @@ Sample names, time in Bishkek, venue, map and palette live in src/config.ts. Loc
 ## Love story
 
 src/components/Tale.tsx runs the section, taleTime.ts is its clock (sparks, words and film), taleLight.ts draws the rose, book, lake and heart with WebGL points. Texts and years are in src/tale.ts; the drawings follow this sample story, so change them together. Without WebGL or with reduced motion the chapters stay as plain cards over the film.
+
+## Catalogue buttons
+
+"Templates" and "Order" (src/components/Demo.tsx) appear only on the original template: site ID `s4` and the address in TEMPLATE_SOURCE. A copy with its own ID and domain never shows them, nothing has to be removed.
