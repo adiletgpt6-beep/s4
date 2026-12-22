@@ -285,17 +285,18 @@ export function mount(section: HTMLElement) {
       pulse = Math.sin(Math.PI * phase);
 
     // Four acts: galaxy, meeting, diamond, heart.
-    const arrive = span(progress, 0.06, 0.36),
-      join = span(progress, 0.2, 0.42),
+    // Everything answers the very first pixel of scrolling: no eased dead zone.
+    const arrive = 1 - (1 - clamp(progress / 0.32)) ** 1.6,
+      join = span(progress, 0.16, 0.4),
       zoom = span(progress, 0.46, 0.6) * (1 - span(progress, 0.7, 0.86)),
       heart = span(progress, 0.7, 0.92),
-      clash = clamp((progress - 0.36) / 0.13);
+      clash = clamp((progress - 0.33) / 0.13);
 
     rings.pose(join, t, 1 - arrive);
-    rings.group.visible = arrive > 0.01;
+    rings.group.visible = arrive > 0.001;
     rings.group.rotation.set(
       0.1 * Math.sin(t * 0.53),
-      spin + (1 - heart) * (join - 1) * 1.2,
+      spin + Math.min(0, progress - 0.9) * 2.2,
       0.045 * Math.cos(t),
     );
     rings.group.scale.setScalar(1 - 0.1 * heart);
@@ -311,14 +312,14 @@ export function mount(section: HTMLElement) {
     const az = (progress - 0.6) * 0.9 + leanX,
       elevation = 0.1 + 0.16 * Math.cos(progress * Math.PI) + leanY;
     wide.setFromSphericalCoords(
-      (6.5 - 0.4 * pulse + 1.7 * heart) * portrait,
+      (6.5 + 2.2 * (1 - arrive) - 0.4 * pulse + 1.7 * heart) * portrait,
       Math.PI / 2 - elevation,
       az * (1 - heart * 0.8),
     );
     close
       .copy(axis)
       .multiplyScalar(0.75)
-      .add(look.set(leanX + 0.25 * Math.sin(t * 0.4), 0.15 + leanY, 1))
+      .add(look.set(leanX + (progress - 0.62) * 5 + 0.12 * Math.sin(t * 0.4), 0.15 + leanY, 1))
       .normalize()
       .multiplyScalar(1.85 * portrait)
       .add(jewel);
@@ -330,6 +331,7 @@ export function mount(section: HTMLElement) {
 
     const cloud = dust.material.uniforms;
     cloud.time.value = t;
+    cloud.travel.value = progress;
     cloud.halo.value = span(progress, 0.16, 0.42);
     cloud.heart.value = heart;
     cloud.burst.value =
@@ -361,8 +363,10 @@ export function mount(section: HTMLElement) {
     star.material.uniforms.power.value =
       (0.4 + 0.5 * flicker * join) * (1 - 0.55 * zoom) + pulse * 0.5;
 
-    stage.style.setProperty("--intro", String(1 - span(progress, 0.3, 0.42)));
+    stage.style.setProperty("--intro", String(1 - span(progress, 0.24, 0.36)));
     stage.style.setProperty("--finale", String(span(progress, 0.78, 0.94)));
+    stage.style.setProperty("--done", String(progress));
+    stage.style.setProperty("--cue", String(1 - span(progress, 0.2, 0.3)));
     stage.classList.toggle("finale", progress > 0.8);
     renderer.render(scene, camera);
     if (
@@ -377,7 +381,11 @@ export function mount(section: HTMLElement) {
       before = visible;
     visible = r.top < innerHeight && r.bottom > 0;
     if (!visible) return;
-    target = clamp(-r.top / Math.max(1, r.height - stage.offsetHeight));
+    // The film starts while the stage is still sliding into place.
+    const lead = innerHeight * 0.6;
+    target = clamp(
+      (lead - r.top) / Math.max(1, r.height - stage.offsetHeight + lead),
+    );
     if (!before) {
       progress = target;
       previous = performance.now();

@@ -32,7 +32,19 @@ export function useFilm(
         1,
         document.documentElement.scrollHeight - innerHeight,
       );
-      const progress = Math.min(1, Math.max(0, window.scrollY / range));
+      // The film rests while the painted sky covers it and resumes for the finale.
+      const top = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
+      const dawn = top(".countdown"),
+        midnight = top("footer") - innerHeight;
+      const progress =
+        scrollY < dawn
+          ? 0.62 * Math.max(0, scrollY / dawn)
+          : scrollY < midnight
+            ? 0.62
+            : 0.62 +
+              0.38 *
+                Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
       if (!Number.isFinite(el.duration)) return;
       target = START + (el.duration - 0.025 - START) * progress;
       seek();

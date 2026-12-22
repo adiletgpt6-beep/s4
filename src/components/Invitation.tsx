@@ -6,8 +6,10 @@ import { useCallback } from "react";
 import Wreath from "./Wreath";
 import { useEffect, useRef, useState } from "react";
 import { wedding, languages, type Lang } from "../config";
-import { dictionary } from "../text";
+import { calendarWords, dictionary } from "../text";
 import Music from "./Music";
+import Reply from "./Reply";
+import { Fly, Medallion, Scene, Scroll, Sky, Swing, Traveller } from "./World";
 
 const qualities = ["auto", "light", "medium", "high"];
 function plan() {
@@ -76,10 +78,7 @@ export default function Invitation() {
     [stage, show] = useState("cover"),
     [quality, choose] = useState("auto");
   const run = useRef(0);
-  const [name, setName] = useState(""),
-    [reply, respond] = useState(""),
-    [count, setCount] = useState(1),
-    [done, confirm] = useState(false);
+  const [done, confirm] = useState(false);
   const [light, setLight] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const d = dictionary(lang),
@@ -92,7 +91,6 @@ export default function Invitation() {
     const p = new URLSearchParams(location.search);
     const guest = p.get("guest")?.trim().slice(0, 80) || "";
     personalize(guest);
-    setName(guest);
     let l = p.get("lang");
     try {
       l ||= localStorage.getItem("s4-lang");
@@ -197,8 +195,16 @@ export default function Invitation() {
         window.scrollBy(0, anchor.getBoundingClientRect().top - y),
       );
   }
-  const fmt = (options: Intl.DateTimeFormatOptions, dt = date) =>
-    dt.toLocaleDateString(lang, { ...options, timeZone: tz });
+  // Many browsers ship without Kyrgyz, Kazakh or Uzbek dates and fall back to English.
+  const fmt = (options: Intl.DateTimeFormatOptions, dt = date) => {
+    const own = calendarWords[lang];
+    if (!own) return dt.toLocaleDateString(lang, { ...options, timeZone: tz });
+    const local = new Date(+dt + 6 * 3600000);
+    if (options.month)
+      return own.months.split(" ")[local.getUTCMonth()] + " " + local.getUTCFullYear();
+    const list = options.weekday === "long" ? own.days : own.short;
+    return list.split(" ")[(local.getUTCDay() + 6) % 7];
+  };
   const [year, month, day] = wedding.date.slice(0, 10).split("-").map(Number);
   const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   const calendar =
@@ -277,6 +283,7 @@ export default function Invitation() {
           </div>
         )}
       </div>
+      {open && <Sky light={light} />}
       {open && (
         <main>
           {!light && <Keepsakes />}
@@ -305,18 +312,18 @@ export default function Invitation() {
           <section className="jewel rings">
             <div className="stage">
               <div className="orbit" />
+              <div className="gauge" aria-hidden>
+                <i />
+              </div>
+              <div className="cue" aria-hidden>
+                {d.scroll}
+                <i />
+              </div>
               <small>{d.rings}</small>
               <div className="finish">
                 <div className="engraving">{names}</div>
                 <button className="spin">{d.spin} ↻</button>
               </div>
-            </div>
-          </section>
-          <section className="countdown" id="invite">
-            <div className="wreath">
-              <Wreath />
-              <h3>{d.left}</h3>
-              <Countdown units={d.units} />
             </div>
           </section>
           <section className="story">
@@ -339,7 +346,86 @@ export default function Invitation() {
               <div className="signature">{names}</div>
             </article>
           </section>
+          <section className="countdown" id="invite">
+            <Scene>
+              <Fly
+                className="scape villa"
+                from={[0, 0.7]}
+                to={[-1.15, 0]}
+                at={[-0.7, 0.05, 1, 1.6]}
+                drift={0.05}
+              />
+              <Fly
+                className="hang"
+                from={[0, -0.95, -7]}
+                to={[-1.3, 0, 9]}
+                at={[-0.15, 0.5, 1, 1.5]}
+                drift={0.03}
+              >
+                <Swing>
+                  <div className="wreath">
+                    <Wreath />
+                    <h3>{d.left}</h3>
+                    <Countdown units={d.units} />
+                  </div>
+                </Swing>
+              </Fly>
+              <Fly
+                className="corner tl"
+                from={[-0.8, -0.1, -50]}
+                to={[-0.9, 0, -20]}
+                at={[-0.1, 0.4, 1, 1.35]}
+                drift={0.08}
+              >
+                <i className="sprite vine" aria-hidden />
+              </Fly>
+              <Fly
+                className="corner tr"
+                from={[0.8, -0.1, 50]}
+                to={[-1.7, 0, -20]}
+                at={[0, 0.5, 1, 1.45]}
+                drift={0.08}
+              >
+                <i className="sprite vine" aria-hidden />
+              </Fly>
+              <Fly
+                className="corner br"
+                from={[1, 0.15, 40]}
+                to={[-1.9, 0.05, -30]}
+                at={[0.2, 0.7, 0.95, 1.4]}
+                drift={0.14}
+              >
+                <i className="sprite vine" aria-hidden />
+              </Fly>
+            </Scene>
+          </section>
           <section className="calendar">
+            <Scene>
+              <Fly
+                className="corner bl"
+                from={[1.6, 0, 40]}
+                to={[-0.9, 0, -30]}
+                at={[0, 0.5, 0.9, 1.3]}
+                drift={0.12}
+              >
+                <i className="sprite vine" aria-hidden />
+              </Fly>
+              <Fly
+                className="moth"
+                from={[1.1, -0.2, 60]}
+                to={[-1.1, -0.5, -50]}
+                at={[0.15, 0.75, 0.9, 1.4]}
+                drift={0.3}
+              >
+                <i className="sprite butterfly" aria-hidden />
+              </Fly>
+              <Fly
+                className="middle"
+                from={[1.25, 0.03, 9]}
+                to={[-1.25, 0, -7]}
+                at={[0, 0.5, 0.95, 1.4]}
+              >
+                <div className="card" data-fit=".17">
             <div className="sprite vine" aria-hidden />
             <small>
               {fmt({ weekday: "long" })} · {wedding.schedule[0]}
@@ -370,22 +456,27 @@ export default function Invitation() {
             <a className="btn" href={calendar} target="_blank" rel="noreferrer">
               {d.save} ↗
             </a>
+                </div>
+              </Fly>
+            </Scene>
           </section>
           <section className="program">
-            <article>
+            <Scroll>
               <Ornament />
               <h2>{d.plan}</h2>
               <ol>
                 {d.events.split("|").map((x, i) => (
                   <li key={x}>
-                    <time>{wedding.schedule[i]}</time>
-                    <span>{x}</span>
+                    <Medallion kind={i} />
+                    <div>
+                      <time>{wedding.schedule[i]}</time>
+                      <span>{x}</span>
+                    </div>
                   </li>
                 ))}
               </ol>
-            </article>
+            </Scroll>
           </section>
-          <div className="view" aria-hidden="true" />
           <section className="venue">
             <Journey venue={wedding.venue} />
             <article>
@@ -403,103 +494,75 @@ export default function Invitation() {
             </article>
           </section>
           <section className="dress">
-            <Garland />
-            <h2>{d.dress}</h2>
-            <p>{d.palette}</p>
-            <div className="colors">
-              {wedding.colors.map((color) => (
-                <i key={color} style={{ background: color }} />
-              ))}
-            </div>
-          </section>
-          <div className="view" aria-hidden="true" />
-          <section className="night">
-            <Garland />
-            <section id="rsvp">
-              <article className={done ? "sent" : ""}>
-                {done && <div className="sprite dove" aria-hidden />}
-                <Ornament />
-                <h2>{done ? d.thanks : d.question}</h2>
-                {done ? (
-                  <>
-                    <p>
-                      {name} · {reply === "yes" ? d.yes + " × " + count : d.no}
-                    </p>
-                    <button className="btn" onClick={() => confirm(false)}>
-                      {d.edit}
-                    </button>
-                  </>
-                ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (name.trim()) {
-                        confirm(true);
-                        requestAnimationFrame(() => {
-                          const box = document.getElementById("rsvp")!;
-                          window.scrollTo({
-                            top:
-                              window.scrollY +
-                              box.getBoundingClientRect().top -
-                              innerHeight * 0.34,
-                            behavior: matchMedia(
-                              "(prefers-reduced-motion: reduce)",
-                            ).matches
-                              ? "instant"
-                              : "smooth",
-                          });
-                        });
-                      }
-                    }}
+            <Scene>
+              <Fly
+                className="scape dinner"
+                from={[0, 0.8]}
+                to={[-1.15, 0]}
+                at={[-0.7, 0.1, 1.3, 1.85]}
+                drift={0.04}
+              />
+              <Fly
+                className="lights"
+                from={[0, -0.4]}
+                to={[-1.2, 0]}
+                at={[-0.1, 0.35, 1.3, 1.8]}
+              >
+                <Garland />
+              </Fly>
+              <Fly
+                className="heading"
+                from={[1.1, 0, 5]}
+                to={[-1.2, 0, -5]}
+                at={[-0.05, 0.4, 1.25, 1.65]}
+              >
+                <h2>{d.dress}</h2>
+                <p>{d.palette}</p>
+              </Fly>
+              <div className="colors">
+                {wedding.colors.map((color, i) => (
+                  <Fly
+                    key={color}
+                    from={[1.2, 0.1, 300]}
+                    to={[-1.3, 0, -200]}
+                    at={[0.2 + i * 0.09, 0.65 + i * 0.09, 1.2 + i * 0.05, 1.6 + i * 0.05]}
                   >
-                    <input
-                      required
-                      maxLength={80}
-                      pattern={String.raw`.*\S.*`}
-                      aria-label={d.name}
-                      placeholder={d.name}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                    {["yes", "no"].map((key) => (
-                      <label key={key}>
-                        <input
-                          type="radio"
-                          name="reply"
-                          required
-                          checked={reply === key}
-                          onChange={() => respond(key)}
-                        />
-                        {key === "yes" ? d.yes : d.no}
-                      </label>
-                    ))}
-                    {reply === "yes" && (
-                      <div className="counter">
-                        {d.count}
-                        <button
-                          type="button"
-                          disabled={count <= 1}
-                          onClick={() => setCount(count - 1)}
-                        >
-                          −
-                        </button>
-                        {count}
-                        <button
-                          type="button"
-                          disabled={count >= 20}
-                          onClick={() => setCount(count + 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    )}
-                    <button className="btn">{d.reply}</button>
-                  </form>
-                )}
-                <div className="demo">{d.demo}</div>
-              </article>
+                    <i style={{ background: color }} />
+                  </Fly>
+                ))}
+              </div>
+            </Scene>
+          </section>
+          <section className="night">
+            <Scene>
+              <Fly
+                className="scape garden"
+                from={[1.15, 0]}
+                at={[0, 0.55, 0, 0]}
+                drift={0.02}
+              />
+              <Fly className="lights" from={[1.1, -0.05]} at={[0.1, 0.65, 0, 0]}>
+                <Garland />
+              </Fly>
+              <Fly
+                className="corner tl"
+                from={[1.6, 0, 40]}
+                at={[0.15, 0.7, 0, 0]}
+                drift={0.03}
+              >
+                <i className="sprite vine" aria-hidden />
+              </Fly>
+            </Scene>
+            <section id="rsvp">
+              <Reply
+                words={d}
+                guest={guest}
+                ornament={<Ornament />}
+                onDone={confirm}
+              />
             </section>
           </section>
+          <div className="view" aria-hidden="true" />
           <footer>
             <small>{d.love}</small>
             <div className="signature">{names}</div>
@@ -517,6 +580,7 @@ export default function Invitation() {
           </footer>
         </main>
       )}
+      {open && !light && <Traveller />}
     </div>
   );
 }

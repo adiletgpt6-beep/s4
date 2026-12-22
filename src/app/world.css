@@ -1,0 +1,686 @@
+/* One painted world, from morning to midnight. */
+.sky,
+.flightdeck {
+  position: fixed;
+  inset: 0;
+  margin: 0 auto;
+  width: min(100%, 520px);
+  height: 100lvh;
+  pointer-events: none;
+}
+.sky {
+  --day: 0;
+  --night: 0;
+  opacity: 0;
+  background: linear-gradient(#cbbfea, #f8dade 45%, #fff2d2);
+}
+.sky .dusk {
+  position: absolute;
+  inset: 0;
+  opacity: var(--night);
+  background: linear-gradient(#10184a, #242a6b 55%, #474285);
+}
+.sky canvas,
+.flightdeck canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.flightdeck {
+  z-index: 2;
+  overflow: hidden;
+}
+.traveller {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(27vw, 140px);
+  aspect-ratio: 1;
+  will-change: transform;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.couple {
+  position: absolute;
+  inset: 0;
+}
+.couple .car {
+  inset: 0;
+  width: 100%;
+}
+.couple svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.veil {
+  transform-origin: 38px 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .traveller .couple {
+    animation: hover 2.6s ease-in-out infinite;
+  }
+  .veil {
+    animation: veil 1.1s ease-in-out infinite alternate;
+  }
+}
+@keyframes hover {
+  50% {
+    transform: translateY(-5%) rotate(-1.5deg);
+  }
+}
+@keyframes veil {
+  to {
+    transform: rotate(9deg) scaleX(1.12);
+  }
+}
+
+/* Landscapes float in front of the sky, each at its own depth. */
+.scape {
+  position: absolute;
+  left: -14%;
+  width: 128%;
+  bottom: 0;
+  z-index: -1;
+  background: center / 100% 100% no-repeat;
+  mask-image:
+    linear-gradient(black 78%, transparent),
+    linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+  mask-composite: intersect;
+}
+.scape.villa {
+  aspect-ratio: 1016/1082;
+  background-image: url(/villa-land.webp);
+}
+.scape.dinner {
+  aspect-ratio: 1016/1322;
+  background-image: url(/dinner-land.webp);
+}
+.scape.garden {
+  aspect-ratio: 1016/986;
+  background-image: url(/night-land.webp);
+}
+.countdown,
+.program,
+.venue,
+.dress,
+.night {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  mask-image: none;
+}
+
+/* The camera holds: a pinned scene, with props gliding in from beyond the frame.
+   Neighbouring tracks overlap, so one scene leaves as the next arrives. */
+.scene {
+  position: relative;
+  padding: 24cqw 0;
+}
+.scape {
+  aspect-ratio: 1;
+}
+.pinned > .scene {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 0;
+  overflow: clip;
+}
+.fly {
+  will-change: transform;
+}
+.corner {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.corner .vine {
+  inset: 0;
+  width: 100%;
+}
+.tl {
+  left: -7%;
+  top: -1%;
+}
+.tr {
+  right: -7%;
+  top: -1%;
+}
+.tr .vine {
+  transform: scaleX(-1);
+}
+.br {
+  right: -9%;
+  bottom: -5%;
+}
+.br .vine {
+  transform: rotate(180deg);
+}
+.bl {
+  left: -9%;
+  bottom: -4%;
+}
+.bl .vine {
+  transform: scaleY(-1);
+}
+.countdown,
+.calendar,
+.dress {
+  padding: 0;
+}
+.countdown.pinned {
+  height: 260svh;
+}
+.countdown {
+  margin-top: 30svh;
+}
+.hang {
+  position: relative;
+  padding-top: min(44cqw, 20svh);
+}
+.pinned .hang {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* Calendar card. */
+.calendar {
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  outline: 0;
+  position: relative;
+}
+.calendar.pinned {
+  height: 240svh;
+  margin-top: -150svh;
+}
+.middle {
+  padding: 0 6cqw;
+}
+.pinned .middle {
+  position: absolute;
+  inset: max(9svh, 76px) 0 auto;
+}
+.card {
+  position: relative;
+  padding: 12cqw 6cqw;
+  background: linear-gradient(112deg, #f9e9c8, #fff9e8 44%, #fff1cf);
+  box-shadow: 0 12px 30px #572f1530;
+  outline: 1px solid #b9874859;
+  outline-offset: -9px;
+  transform-origin: 50% 0;
+}
+.card > .vine {
+  width: 36%;
+  left: -7%;
+  top: -6%;
+  transform: rotate(-8deg);
+}
+.moth {
+  position: absolute;
+  right: 5%;
+  top: 7%;
+  width: 17%;
+  aspect-ratio: 1;
+  z-index: 1;
+  pointer-events: none;
+}
+.moth .butterfly {
+  animation: wings 0.5s ease-in-out infinite;
+}
+.program {
+  position: relative;
+}
+.calendar.pinned + .program {
+  margin-top: -145svh;
+}
+
+/* The wreath swings on two silk ribbons. */
+.swing {
+  position: relative;
+  width: 86%;
+  margin: auto;
+  transform-origin: 50% -60cqw;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.swing .wreath {
+  color: #54351d;
+  filter: drop-shadow(0 10px 12px #7a4a2438);
+}
+.ribbon {
+  position: absolute;
+  bottom: 88%;
+  left: 27%;
+  width: 2.2cqw;
+  height: 150cqw;
+  background: linear-gradient(
+    90deg,
+    #8fa08a,
+    #dfe9d6 35%,
+    #b9c8b0 60%,
+    #869880
+  );
+  mask-image: linear-gradient(transparent, black 30%);
+  z-index: -1;
+}
+.ribbon + .ribbon {
+  left: auto;
+  right: 27%;
+}
+.story article {
+  margin-bottom: 0;
+}
+
+/* Afternoon: the programme unrolls. */
+.program {
+  padding: 0 7cqw;
+}
+.unroll.live {
+  height: 285svh;
+}
+.roll {
+  --fit: 1;
+  position: relative;
+}
+.live .roll {
+  position: sticky;
+  top: max(9svh, 76px);
+  transform: scale(var(--fit));
+  transform-origin: 50% 0;
+}
+.live .paper {
+  overflow: hidden;
+  height: 0;
+  margin: -1.6cqw 0;
+  filter: drop-shadow(0 9px 12px #572f1530);
+}
+.rod {
+  display: block;
+  position: relative;
+  z-index: 1;
+  height: 4.6cqw;
+  margin: 0 -3.5cqw;
+  border-radius: 30px;
+  background: linear-gradient(#8a5021, #f0c67c 32%, #c98a3c 58%, #713d17);
+  box-shadow: 0 5px 9px #57341150;
+}
+.rod:before,
+.rod:after {
+  content: "";
+  position: absolute;
+  top: -18%;
+  left: -2cqw;
+  height: 136%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff5c4, #e0ad48 45%, #8f5a1c);
+}
+.rod:after {
+  left: auto;
+  right: -2cqw;
+}
+.program .paper article,
+.sheet:not(.light) .program.visible > article {
+  animation: none;
+}
+.program .paper article:before,
+.program .paper article:after {
+  display: none;
+}
+.program ol {
+  margin-top: 6cqw;
+}
+.program li {
+  gap: 5cqw;
+  padding: 2.6cqw 0;
+}
+.program li:before,
+.program li:after {
+  display: none;
+}
+.program li time {
+  display: block;
+  font: 500 3.6cqw Manrope;
+  letter-spacing: 0.12em;
+  width: auto;
+}
+.medallion {
+  width: 17cqw;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px #6b3d1a33);
+}
+.live li {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.6s,
+    transform 0.6s;
+}
+.live li .medallion {
+  transform: scale(0.5) rotate(-40deg);
+  transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.live li.seen,
+.live li.seen .medallion {
+  opacity: 1;
+  transform: none;
+}
+
+/* Golden hour, then dusk. */
+.venue {
+  padding-top: 4cqw;
+}
+.dress {
+  color: #fff6df;
+  text-shadow:
+    0 1px 3px #47254a,
+    0 0 16px #47254a;
+}
+.dress.pinned {
+  height: 285svh;
+  margin-top: 10svh;
+}
+.dress .heading {
+  padding: 0 8cqw;
+}
+.pinned .heading {
+  position: absolute;
+  inset: max(12svh, 92px) 0 auto;
+}
+.dress h2 {
+  margin-bottom: 3cqw;
+}
+.dress p {
+  font-size: 5.4cqw;
+}
+.dress .colors {
+  position: relative;
+  margin-top: 6cqw;
+}
+.pinned .colors {
+  position: absolute;
+  inset: auto 0 9svh;
+  margin: 0;
+}
+.dress .colors i {
+  display: block;
+  width: 14cqw;
+  box-shadow:
+    0 0 0 2px #fff3ce,
+    0 6px 14px #3b1b3c80;
+}
+.scape.dinner {
+  max-height: 72svh;
+  background-size: cover;
+  background-position: 50% 0;
+}
+.lights {
+  position: relative;
+  height: 32cqw;
+}
+.pinned .lights {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  pointer-events: none;
+}
+.lights .garland {
+  top: 33svh;
+}
+
+/* Midnight: the reply becomes a letter. */
+.night {
+  padding: 0 0 26svh;
+}
+.dress.pinned + .night.pinned {
+  margin-top: -155svh;
+}
+.night .garland {
+  top: 17svh;
+}
+.night.pinned #rsvp {
+  margin-top: 40svh;
+}
+.scape.garden {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 10%,
+    black 90%,
+    transparent
+  );
+}
+#rsvp {
+  scroll-margin-top: 24svh;
+}
+.reply {
+  position: relative;
+}
+.reply article {
+  padding: 9cqw 6cqw 7cqw;
+}
+.reply h2 {
+  margin-bottom: 3cqw;
+}
+.reply .ornament {
+  margin-bottom: 4cqw;
+}
+.reply .btn {
+  margin-top: 5cqw;
+}
+.reply.done article {
+  animation: rise 0.8s both;
+}
+.signpad {
+  position: relative;
+  height: 27cqw;
+  margin: 6px 0 14px;
+  border-bottom: 1px solid #b28b62;
+  background: linear-gradient(transparent, #e9c98a2e);
+}
+.signpad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.signpad span {
+  position: absolute;
+  inset: auto 0 5cqw;
+  font: italic 500 5.6cqw/1.2 var(--serif);
+  color: #a9763f;
+  opacity: 0.75;
+}
+.signpad button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: #8b5a2f;
+}
+.choice {
+  display: flex;
+  gap: 10px;
+}
+.choice label {
+  position: relative;
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+  min-height: 48px;
+  line-height: 1.2;
+  padding: 0 8px;
+  border: 1px solid #c79a62;
+  border-radius: 40px;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.choice .on {
+  color: #fff8e6;
+  background: linear-gradient(105deg, #904322, #b85a2b 50%, #904322);
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.choice label:focus-within {
+  outline: 2px solid #6a3517;
+  outline-offset: 2px;
+}
+.autograph {
+  display: block;
+  width: 78%;
+  margin: 0 auto 3cqw;
+}
+.sealing article {
+  animation: fold 1s 0.1s cubic-bezier(0.6, 0, 0.4, 1) both;
+  transform-origin: 50% 32cqw;
+}
+@keyframes fold {
+  45% {
+    transform: perspective(900px) rotateX(28deg) scale(0.8, 0.55);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(900px) rotateX(0) scale(0.5, 0.2);
+    opacity: 0;
+  }
+}
+.envelope {
+  position: absolute;
+  top: 14cqw;
+  left: 50%;
+  width: 58cqw;
+  height: 38cqw;
+  margin-left: -29cqw;
+  perspective: 700px;
+  filter: drop-shadow(0 10px 16px #0a0c2a80);
+  animation: arrive 0.6s 0.7s both;
+}
+.envelope i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.envelope:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #d9c29c;
+  border-radius: 3px;
+}
+.note {
+  margin: 2cqw 3cqw;
+  background: #fffaf0;
+  display: grid !important;
+  place-items: center;
+  animation: tuck 0.8s 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.note img {
+  width: 80%;
+}
+.note b {
+  font: 400 8cqw var(--script);
+  color: #a8621f;
+}
+.pocket {
+  background:
+    linear-gradient(33.200deg, #fff4dd 49.800%, #cfb184 50%, transparent 50.500%)
+      left / 50.200% 100% no-repeat,
+    linear-gradient(
+        -33.200deg,
+        #fbecd0 49.800%,
+        #cfb184 50%,
+        transparent 50.500%
+      )
+      right / 50.200% 100% no-repeat;
+  border-radius: 3px;
+}
+.flap {
+  bottom: 38% !important;
+  background: linear-gradient(#fff8e8, #f2ddb8);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  animation: shut 0.6s 1.35s ease-in both;
+}
+.wax {
+  inset: 28% auto auto 50% !important;
+  width: 14cqw;
+  height: 14cqw;
+  margin-left: -7cqw;
+  background: url(/wax.webp) center/contain;
+  filter: drop-shadow(0 2px 3px #58391780);
+  animation: stamp 0.4s 1.9s cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+.courier {
+  left: 0;
+  top: 0;
+  width: 44cqw;
+  background-position: right bottom;
+  opacity: 0;
+  z-index: 2;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes tuck {
+  from {
+    transform: translateY(-62%);
+  }
+}
+@keyframes shut {
+  from {
+    transform: rotateX(178deg);
+  }
+}
+@keyframes stamp {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+footer {
+  background: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flightdeck {
+    display: none;
+  }
+  .program {
+    padding-bottom: 24cqw;
+  }
+}
+.light .program {
+  padding-bottom: 10cqw;
+}
+.dress:not(.pinned) .scene {
+  padding-bottom: 120cqw;
+}
+.dress:not(.pinned) .lights {
+  display: none;
+}
+#rsvp {
+  min-height: 66svh;
+}

@@ -139,6 +139,31 @@ const strings = {
     "Yanıtla",
     "RSVP",
   ],
+  scroll: [
+    "Ылдый жылдырыңыз",
+    "Листайте вниз",
+    "Төмен сырғытыңыз",
+    "Pastga suring",
+    "Aşağı kaydırın",
+    "Keep scrolling",
+  ],
+  sign: [
+    "Манжаңыз менен кол коюңуз",
+    "Распишитесь пальцем",
+    "Саусағыңызбен қол қойыңыз",
+    "Barmog‘ingiz bilan imzolang",
+    "Parmağınızla imzalayın",
+    "Sign with your finger",
+  ],
+  clear: ["Кайра", "Заново", "Қайта", "Qayta", "Yeniden", "Again"],
+  seal: [
+    "Катты мөөрлөө",
+    "Запечатать письмо",
+    "Хатты мөрлеу",
+    "Xatni muhrlash",
+    "Mektubu mühürle",
+    "Seal the letter",
+  ],
   question: [
     "Келе аласызбы?",
     "Вы придёте?",
@@ -245,3 +270,25 @@ export function dictionary(lang: Lang) {
     Object.entries(strings).map(([key, values]) => [key, values[i]]),
   ) as Record<keyof typeof strings, string>;
 }
+export const calendarWords: Partial<
+  Record<Lang, { months: string; days: string; short: string }>
+> = {
+  ky: {
+    months:
+      "Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь",
+    days: "Дүйшөмбү Шейшемби Шаршемби Бейшемби Жума Ишемби Жекшемби",
+    short: "Дш Шш Шр Бш Жм Иш Жк",
+  },
+  kk: {
+    months:
+      "Қаңтар Ақпан Наурыз Сәуір Мамыр Маусым Шілде Тамыз Қыркүйек Қазан Қараша Желтоқсан",
+    days: "Дүйсенбі Сейсенбі Сәрсенбі Бейсенбі Жұма Сенбі Жексенбі",
+    short: "Дс Сс Ср Бс Жм Сб Жс",
+  },
+  uz: {
+    months:
+      "Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr",
+    days: "Dushanba Seshanba Chorshanba Payshanba Juma Shanba Yakshanba",
+    short: "Du Se Ch Pa Ju Sh Ya",
+  },
+};

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Car } from "./World";
 
 // The road is traced in the same 400 × 600 coordinates as the painting.
 const road =
@@ -95,7 +96,7 @@ export function Journey({ venue }: { venue: string }) {
             />
             <g transform="translate(100 119)">
               <foreignObject x="-34" y="-44" width="68" height="68">
-                <div className="sprite car" />
+                <Car />
               </foreignObject>
             </g>
           </svg>

@@ -17,6 +17,7 @@ export function stardust(count: number) {
     uniforms: {
       time: { value: 0 },
       halo: { value: 0 },
+      travel: { value: 0 },
       heart: { value: 0 },
       burst: { value: 0 },
       scale: { value: 1 },
@@ -24,14 +25,15 @@ export function stardust(count: number) {
     },
     vertexShader: `
 attribute vec4 seed;
-uniform float time,halo,heart,burst,scale,fit;
+uniform float travel,time,halo,heart,burst,scale,fit;
 varying vec4 tint;
 float stagger(float t){return smoothstep(0.,1.,clamp(t*1.6-seed.w*.6,0.,1.));}
 void main(){
  float a=seed.x*6.28318;
  // Galaxy: two spiral arms, denser and faster near the core.
  float r=.35+5.4*pow(seed.y,1.5);
- float arm=floor(seed.x*2.)*3.14159+r*1.25+(seed.z-.5)*(.5+1.6*seed.w*seed.w)-time*.5/(.6+r*.45);
+ float arm=floor(seed.x*2.)*3.14159+r*1.25+(seed.z-.5)*(.5+1.6*seed.w*seed.w)-(time*.5+travel*9.)/(.6+r*.45);
+ r*=1.+travel*2.4;
  vec3 galaxy=vec3(cos(arm)*r,(seed.z-.5)*.55*exp(-r*.3)+(seed.w-.5)*.25,sin(arm)*r);
  galaxy.yz=mat2(.56,.83,-.83,.56)*galaxy.yz;
  // Halo: tilted orbits wrapped around the jewellery.
