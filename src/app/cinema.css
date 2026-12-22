@@ -58,28 +58,49 @@ main {
 .venue article {
   margin: 0 auto;
 }
+/* The 3D film: a tall runway with one full-screen stage pinned inside it. */
 .jewel {
   display: none;
-  isolation: isolate;
+  position: relative;
+  height: 420svh;
+  padding: 0;
   text-align: center;
   color: #fbe5b6;
-  position: relative;
-  padding: 26cqw 0 28cqw;
-  mask-image: linear-gradient(transparent, black 14%, black 86%, transparent);
-  background: radial-gradient(
-    ellipse at 50% 49%,
-    #724125,
-    #311813 42%,
-    #10090a 76%
+  mask-image: linear-gradient(
+    transparent,
+    black 22svh,
+    black calc(100% - 9svh),
+    transparent
   );
+  background: #0d0708;
 }
 .jewel.live {
   display: block;
 }
-.jewel small {
-  letter-spacing: 0.25em;
+.stage {
+  --intro: 1;
+  --finale: 0;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    #5b2f1f,
+    #2a1412 40%,
+    #0d0708 78%
+  );
 }
-.jewel small:after {
+.stage small {
+  position: absolute;
+  inset: max(13svh, 92px) 0 auto;
+  letter-spacing: 0.25em;
+  opacity: var(--intro);
+  transform: translateY(calc((1 - var(--intro)) * -24px));
+  pointer-events: none;
+}
+.stage small:after {
   display: block;
   content: "✧";
   color: #fed995;
@@ -87,9 +108,8 @@ main {
   margin-top: 6px;
 }
 .orbit {
-  aspect-ratio: 1;
-  width: 100%;
-  pointer-events: auto;
+  position: absolute;
+  inset: 0;
   touch-action: pan-y;
   cursor: grab;
 }
@@ -101,10 +121,26 @@ main {
   height: 100%;
   display: block;
 }
+.finish {
+  position: absolute;
+  inset: auto 0 11svh;
+  opacity: var(--finale);
+  transform: translateY(calc((1 - var(--finale)) * 30px));
+  visibility: hidden;
+  pointer-events: none;
+}
+.finale .finish {
+  visibility: visible;
+}
+.finale .spin {
+  pointer-events: auto;
+}
 .engraving {
-  font: 400 10.5cqw var(--script);
-  margin: -4cqw auto 5cqw;
-  text-shadow: 0 0 12px #ffae5659;
+  font: 400 min(13cqw, 8svh) / 1.2 var(--script);
+  margin: 0 auto 2svh;
+  text-shadow:
+    0 0 14px #ffae5690,
+    0 0 40px #ff7a4d70;
 }
 .spin {
   border: 1px solid #c89b6288;

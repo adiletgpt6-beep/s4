@@ -1,8 +1,12 @@
 import * as T from "three";
+import { diamond } from "./diamond";
+import { glow, stardust } from "./stardust";
 
 const tau = Math.PI * 2;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
+const span = (v: number, from: number, to: number) =>
+  ease(clamp((v - from) / (to - from)));
 
 // A procedural studio with bright softboxes, narrow black flags and a warm horizon.
 function metal(stone = false) {
@@ -47,6 +51,7 @@ function jewelry() {
     gold = metal(),
     crystal = metal(true);
   const pair = [new T.Group(), new T.Group()];
+  let brilliant!: ReturnType<typeof diamond>;
   const gem = new T.IcosahedronGeometry(0.081, 0);
   for (const [i, ring] of pair.entries()) {
     const w = i ? 0.105 : 0.17;
@@ -88,24 +93,11 @@ function jewelry() {
         ring.add(jewel);
       }
       const head = new T.Group();
-      const crown = new T.CylinderGeometry(0.21, 0.345, 0.14, 12, 1, false);
-      const base = new T.CylinderGeometry(
-        0.345,
-        0.03,
-        0.28,
-        12,
-        1,
-        false,
-        Math.PI / 12,
-      );
-      for (const [j, geo] of [crown, base].entries()) {
-        const flat = geo.toNonIndexed();
-        flat.computeVertexNormals();
-        geo.dispose();
-        const cut = new T.Mesh(flat, crystal);
-        cut.position.y = j ? 0.14 : 0.35;
-        head.add(cut);
-      }
+      const stone = diamond();
+      stone.scale.setScalar(0.35);
+      stone.position.y = 0.3;
+      head.add(stone);
+      brilliant = stone;
       const claw = new T.CylinderGeometry(0.025, 0.052, 0.36, 8);
       const tip = new T.SphereGeometry(0.034, 8, 6);
       for (let k = 0; k < 6; k++) {
@@ -125,9 +117,14 @@ function jewelry() {
     }
     group.add(ring);
   }
+  const engraving = inscription();
+  pair[0].add(engraving.band);
   return {
     group,
-    pose(p: number, t: number) {
+    brilliant,
+    engrave: engraving.write,
+    // p joins the rings; away sends them spinning back into the galaxy.
+    pose(p: number, t: number, away: number) {
       const gap = 1.03 - 0.48 * ease(clamp(p * 1.85));
       pair[0].position.set(-gap, -0.04, -0.14);
       pair[1].position.set(gap, 0.035, 0.12);
@@ -141,45 +138,68 @@ function jewelry() {
         0.26 + 0.085 * Math.cos(t),
         0.66 + (1 - p) * 0.38,
       );
+      engraving.band.rotation.y = 0.9 - t * 0.22;
+      for (const [i, ring] of pair.entries()) {
+        const side = i ? 1 : -1;
+        ring.position.x += side * 1.5 * Math.sin(away * 2.6);
+        ring.position.y += side * 2.1 * away;
+        ring.position.z -= 11 * away * away;
+        ring.rotation.x += side * away * 7;
+        ring.rotation.y += away * 5;
+      }
     },
   };
 }
 
-function stars() {
-  const geo = new T.BufferGeometry(),
-    points = [],
-    sizes = [];
-  for (let i = 0; i < 530; i++) {
-    const a = i * 2.39996,
-      r = 1.22 + ((i * 79) % 101) / 87;
-    points.push(
-      r * Math.cos(a),
-      r * Math.sin(a) * 0.82,
-      Math.sin(i * 71) * 0.62,
-    );
-    sizes.push(i % 19 === 0 ? 9 : 1 + (i % 4));
-  }
-  geo.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-  geo.setAttribute("size", new T.Float32BufferAttribute(sizes, 1));
-  const mat = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    uniforms: { time: { value: 0 } },
-    vertexShader: `
- attribute float size;uniform float time;varying float glow;
- void main(){glow=.55+.45*sin(position.x*17.+position.y*11.+time*1.8);gl_PointSize=size*(.75+.65*glow);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying float glow;void main(){vec2 d=abs(gl_PointCoord-.5);float g=max(0.,1.-length(d)*2.);gl_FragColor=vec4(1.,.78,.42,(g*g+g*exp(-60.*min(d.x,d.y)))*glow);}`,
-  });
-  return new T.Points(geo, mat);
+// The couple's names, engraved around the plain band.
+function inscription() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  canvas.height = 128;
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.wrapS = T.RepeatWrapping;
+  texture.repeat.x = 2;
+  texture.anisotropy = 8;
+  const band = new T.Mesh(
+    new T.CylinderGeometry(1.012, 1.012, 0.2, 96, 1, true),
+    new T.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  return {
+    band,
+    write(names: string) {
+      const ctx = canvas.getContext("2d")!;
+      ctx.clearRect(0, 0, 2048, 128);
+      ctx.font = '700 112px "Great Vibes", cursive';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const [shift, color] of [
+        [3, "#ffe9b0"],
+        [0, "#2b0f02"],
+      ] as const) {
+        ctx.fillStyle = color;
+        ctx.fillText(names, 1024, 66 + shift, 1500);
+        ctx.fillText("♥", 0, 66 + shift);
+        ctx.fillText("♥", 2048, 66 + shift);
+      }
+      texture.needsUpdate = true;
+    },
+  };
 }
 
-export function mount(panels: HTMLElement[]) {
+export function mount(section: HTMLElement) {
+  const panel = section.querySelector<HTMLElement>(".orbit")!,
+    stage = section.querySelector<HTMLElement>(".stage")!,
+    title = section.querySelector<HTMLElement>(".engraving")!;
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", {
     alpha: true,
     antialias: true,
-    powerPreference: "low-power",
+    powerPreference: "high-performance",
   });
   if (!context) return;
   const renderer = new T.WebGLRenderer({
@@ -189,158 +209,257 @@ export function mount(panels: HTMLElement[]) {
     antialias: true,
   });
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(36, 1, 0.1, 30);
-  const sun = new T.DirectionalLight(0xffedd7, 3.2),
-    rim = new T.DirectionalLight(0xffac7b, 2.6);
-  sun.position.set(3, 5, 5);
-  rim.position.set(-4, -2, 1);
-  const pieces = [jewelry()],
-    dust = stars();
-  scene.add(
-    ...pieces.map((p) => p.group),
-    sun,
-    rim,
-    new T.HemisphereLight(0xffe8de, 0xe77992, 1.65),
-    dust,
-  );
-  let active = -1,
-    raf = 0,
+    camera = new T.PerspectiveCamera(36, 1, 0.1, 40);
+  const modest = (navigator.hardwareConcurrency || 4) <= 4;
+  const rings = jewelry(),
+    dust = stardust(modest ? 4500 : 9000),
+    rays = glow("rays"),
+    wave = glow("wave"),
+    star = glow("star");
+  scene.add(rings.group, dust, rays, wave, star);
+  panel.append(canvas);
+
+  let raf = 0,
     previous = 0,
     progress = 0,
     target = 0,
+    visible = false,
     spin = 0,
     goal = 0,
     drag = 0,
+    startX = 0,
     holding = false,
     lastTap = -10000,
-    limit = 0;
+    limit = 0,
+    slow = 0,
+    density = Math.min(devicePixelRatio, 2),
+    tiltX = 0,
+    tiltY = 0,
+    leanX = 0,
+    leanY = 0;
+  const jewel = new T.Vector3(),
+    axis = new T.Vector3(),
+    wide = new T.Vector3(),
+    close = new T.Vector3(),
+    look = new T.Vector3(),
+    turnQ = new T.Quaternion();
   const clean = new AbortController(),
     signal = clean.signal;
   const wake = () => {
-    if (active >= 0 && !document.hidden && !raf)
-      raf = requestAnimationFrame(draw);
+    if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw);
   };
+  function size() {
+    const w = panel.clientWidth,
+      h = panel.clientHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(density);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    dust.material.uniforms.scale.value = (h * density) / 844;
+    dust.material.uniforms.fit.value = Math.min(1, camera.aspect * 1.9);
+  }
+  // Slow phones trade resolution for smoothness.
+  function adapt(dt: number) {
+    if (dt > 200) return;
+    slow = dt > 30 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 24 && density > 0.9) {
+      density = Math.max(0.9, density * 0.8);
+      slow = 0;
+      size();
+    }
+  }
   function draw(now: number) {
     raf = 0;
-    if (active < 0 || document.hidden) return;
-    const dt = now - previous;
-    if (dt < 30) {
-      wake();
-      return;
-    }
+    if (!visible || document.hidden) return;
+    const dt = Math.min(100, now - previous);
+    adapt(now - previous);
     previous = now;
     const t = now * 0.001,
-      easing = 1 - Math.exp(-Math.min(100, dt) * 0.009);
+      easing = 1 - Math.exp(-dt * 0.007);
     progress += (target - progress) * easing;
-    spin +=
-      (goal - spin) *
-      (holding ? easing : 1 - Math.exp(-Math.min(dt, 100) * 0.0033));
-    const phase = clamp((now - lastTap) / 1800),
+    spin += (goal - spin) * (holding ? easing : 1 - Math.exp(-dt * 0.0033));
+    leanX += (tiltX - leanX) * easing;
+    leanY += (tiltY - leanY) * easing;
+    const phase = clamp((now - lastTap) / 1500),
       pulse = Math.sin(Math.PI * phase);
-    const piece = pieces[active];
-    const p = ease(clamp(progress * 1.65 - 0.14));
-    piece.pose(p, t);
-    piece.group.rotation.set(
+
+    // Four acts: galaxy, meeting, diamond, heart.
+    const arrive = span(progress, 0.06, 0.36),
+      join = span(progress, 0.2, 0.42),
+      zoom = span(progress, 0.46, 0.6) * (1 - span(progress, 0.7, 0.86)),
+      heart = span(progress, 0.7, 0.92),
+      clash = clamp((progress - 0.36) / 0.13);
+
+    rings.pose(join, t, 1 - arrive);
+    rings.group.visible = arrive > 0.01;
+    rings.group.rotation.set(
       0.1 * Math.sin(t * 0.53),
-      spin,
+      spin + (1 - heart) * (join - 1) * 1.2,
       0.045 * Math.cos(t),
     );
-    dust.rotation.z = t * 0.045 + progress * 0.65;
-    dust.scale.setScalar(1 + pulse * 0.21);
-    dust.material.uniforms.time.value = t;
-    const az = (progress - 0.5) * 1.55 + 0.11 * Math.sin(t * 0.46);
-    const elevation = 0.21 * Math.cos(progress * Math.PI);
-    const radius =
-      6.55 + 1.5 * (1 - p) - 1.02 * pulse + 0.6 * Math.max(0, progress - 0.75);
-    camera.position.setFromSphericalCoords(radius, Math.PI / 2 - elevation, az);
-    camera.lookAt(pulse * 0.38, pulse * 0.35, 0);
+    rings.group.scale.setScalar(1 - 0.1 * heart);
+    rings.group.position.y = 0.18 * heart;
+    rings.group.updateMatrixWorld(true);
+    rings.brilliant.material.uniforms.time.value = t;
+    rings.brilliant.getWorldPosition(jewel);
+    axis
+      .set(0, 1, 0)
+      .applyQuaternion(rings.brilliant.getWorldQuaternion(turnQ));
+
+    const portrait = Math.max(1, 0.74 / camera.aspect);
+    const az = (progress - 0.6) * 0.9 + leanX,
+      elevation = 0.1 + 0.16 * Math.cos(progress * Math.PI) + leanY;
+    wide.setFromSphericalCoords(
+      (6.5 - 0.4 * pulse + 1.7 * heart) * portrait,
+      Math.PI / 2 - elevation,
+      az * (1 - heart * 0.8),
+    );
+    close
+      .copy(axis)
+      .multiplyScalar(0.75)
+      .add(look.set(leanX + 0.25 * Math.sin(t * 0.4), 0.15 + leanY, 1))
+      .normalize()
+      .multiplyScalar(1.85 * portrait)
+      .add(jewel);
+    camera.position.lerpVectors(wide, close, zoom);
+    // On short screens the heart moves up to leave room for the names.
+    const lift = 0.55 * heart * clamp((camera.aspect - 0.46) / 0.14);
+    look.set(0, -lift, 0).lerp(jewel, zoom);
+    camera.lookAt(look);
+
+    const cloud = dust.material.uniforms;
+    cloud.time.value = t;
+    cloud.halo.value = span(progress, 0.16, 0.42);
+    cloud.heart.value = heart;
+    cloud.burst.value =
+      Math.sin(Math.PI * clash) * 0.75 + pulse * (0.35 + 0.25 * heart);
+
+    const face = (m: typeof rays, x: number, y: number, z: number) => {
+      m.position.set(x, y, z);
+      m.quaternion.copy(camera.quaternion);
+      m.material.uniforms.time.value = t;
+    };
+    face(rays, 0, 0, 0);
+    rays.translateZ(-2.4);
+    rays.scale.setScalar(4.6);
+    rays.material.uniforms.power.value =
+      0.75 * join * (1 - 0.55 * zoom) + 0.8 * Math.sin(Math.PI * clash);
+    face(wave, 0, 0, 0);
+    const knock = phase < 1 ? phase : clash;
+    wave.scale.setScalar(0.3 + 4.6 * (1 - (1 - knock) ** 2));
+    wave.material.uniforms.power.value = (1 - knock) * clamp(knock * 9);
+    // The heart of the galaxy becomes the first sparkle of the stone.
+    look.set(0, 0, 0).lerp(jewel, join);
+    face(star, look.x, look.y, look.z);
+    star.translateZ(0.4);
+    star.rotateZ(0.12 * Math.sin(t * 0.7));
+    const flicker = 0.5 + 0.5 * Math.sin(t * 1.9) * Math.sin(t * 3.1);
+    star.scale.setScalar(
+      (0.75 + 0.35 * flicker + 1.5 * (1 - join)) * (1 - 0.45 * zoom) + pulse * 0.7,
+    );
+    star.material.uniforms.power.value =
+      (0.4 + 0.5 * flicker * join) * (1 - 0.55 * zoom) + pulse * 0.5;
+
+    stage.style.setProperty("--intro", String(1 - span(progress, 0.3, 0.42)));
+    stage.style.setProperty("--finale", String(span(progress, 0.78, 0.94)));
+    stage.classList.toggle("finale", progress > 0.8);
     renderer.render(scene, camera);
     if (
       now < limit ||
-      Math.abs(target - progress) > 0.002 ||
+      Math.abs(target - progress) > 0.001 ||
       Math.abs(goal - spin) > 0.002
     )
       wake();
   }
   function locate() {
-    let best = -1,
-      distance = Infinity;
-    for (const [i, el] of panels.entries()) {
-      const r = el.getBoundingClientRect(),
-        offset = innerHeight / 2 - r.top - r.height / 2;
-      if (r.top < innerHeight && r.bottom > 0 && Math.abs(offset) < distance) {
-        best = i;
-        distance = Math.abs(offset);
-        target = clamp(0.5 + offset / (innerHeight * 0.73 + r.height * 0.35));
-      }
-    }
-    if (best !== active) {
-      active = best;
-      pieces.forEach((piece, i) => (piece.group.visible = i === active));
-      if (active < 0) return;
-      panels[active].append(canvas);
+    const r = section.getBoundingClientRect(),
+      before = visible;
+    visible = r.top < innerHeight && r.bottom > 0;
+    if (!visible) return;
+    target = clamp(-r.top / Math.max(1, r.height - stage.offsetHeight));
+    if (!before) {
       progress = target;
-      spin = goal = 0;
-      lastTap = -10000;
+      previous = performance.now();
     }
-    if (active < 0) return;
-    const side = Math.min(
-      770,
-      Math.round(panels[active].clientWidth * Math.min(devicePixelRatio, 1.65)),
-    );
-    if (side && side !== canvas.width) renderer.setSize(side, side, false);
-    limit = performance.now() + 12000;
+    limit = performance.now() + 20000;
     wake();
   }
   function turn() {
-    if (active < 0) return;
     goal += tau;
     lastTap = performance.now();
-    limit = lastTap + 7500;
+    limit = lastTap + 12000;
     wake();
   }
-  for (const el of panels) {
-    let startX = 0;
-    el.addEventListener(
-      "pointerup",
-      (e) => {
-        if (holding && Math.abs(e.clientX - startX) < 5) turn();
-      },
-      { signal },
-    );
-    el.parentElement!.querySelector("button")!.addEventListener("click", turn, {
-      signal,
+  section.querySelector("button")!.addEventListener("click", turn, { signal });
+  panel.addEventListener(
+    "pointerdown",
+    (e) => {
+      holding = true;
+      startX = drag = e.clientX;
+      panel.setPointerCapture(e.pointerId);
+    },
+    { signal },
+  );
+  panel.addEventListener(
+    "pointerup",
+    (e) => {
+      if (holding && Math.abs(e.clientX - startX) < 5) turn();
+    },
+    { signal },
+  );
+  panel.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!holding) return;
+      goal += (e.clientX - drag) * 0.012;
+      drag = e.clientX;
+      limit = performance.now() + 12000;
+      wake();
+    },
+    { signal },
+  );
+  panel.addEventListener("lostpointercapture", () => (holding = false), {
+    signal,
+  });
+  // Tilting the phone shifts the camera, where the browser allows it unprompted.
+  let rest: [number, number] | undefined;
+  window.addEventListener(
+    "deviceorientation",
+    (e) => {
+      if (e.gamma === null || e.beta === null || !visible) return;
+      rest ??= [e.gamma, e.beta];
+      const lean = (v: number) => Math.max(-0.22, Math.min(0.22, v * 0.012));
+      const x = lean(e.gamma - rest[0]),
+        y = lean(e.beta - rest[1]);
+      if (Math.abs(x - tiltX) + Math.abs(y - tiltY) < 0.012) return;
+      tiltX = x;
+      tiltY = y;
+      limit = Math.max(limit, performance.now() + 1500);
+      wake();
+    },
+    { signal },
+  );
+  const write = () => rings.engrave(title.textContent || "");
+  const rename = new MutationObserver(write);
+  rename.observe(title, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+  document.fonts
+    .load('92px "Great Vibes"', title.textContent || "")
+    .catch(() => {})
+    .then(() => {
+      if (signal.aborted) return;
+      write();
+      wake();
     });
-    el.addEventListener(
-      "pointerdown",
-      (e) => {
-        holding = true;
-        startX = e.clientX;
-        drag = e.clientX;
-        el.setPointerCapture(e.pointerId);
-      },
-      { signal },
-    );
-    el.addEventListener(
-      "pointermove",
-      (e) => {
-        if (!holding) return;
-        goal += (e.clientX - drag) * 0.017;
-        drag = e.clientX;
-        limit = performance.now() + 4500;
-        wake();
-      },
-      { signal },
-    );
-    el.addEventListener(
-      "lostpointercapture",
-      () => {
-        holding = false;
-      },
-      { signal },
-    );
-  }
-  const resize = new ResizeObserver(locate);
+  const resize = new ResizeObserver(() => {
+    size();
+    locate();
+  });
+  resize.observe(panel);
   resize.observe(document.body);
   window.addEventListener("scroll", locate, { signal, passive: true });
   window.addEventListener("resize", locate, { signal });
@@ -348,19 +467,22 @@ export function mount(panels: HTMLElement[]) {
   function release() {
     clean.abort();
     resize.disconnect();
+    rename.disconnect();
     cancelAnimationFrame(raf);
     canvas.remove();
-    panels.forEach((el) => el.parentElement!.classList.remove("live"));
+    section.classList.remove("live");
     scene.traverse((obj) => {
       if (obj instanceof T.Mesh || obj instanceof T.Points) {
         obj.geometry.dispose();
+        obj.material.map?.dispose();
         obj.material.dispose();
       }
     });
     renderer.dispose();
   }
   canvas.addEventListener("webglcontextlost", release, { signal });
-  panels.forEach((el) => el.parentElement!.classList.add("live"));
+  section.classList.add("live");
+  size();
   locate();
   return release;
 }

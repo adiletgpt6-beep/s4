@@ -303,10 +303,14 @@ export default function Invitation() {
           </section>
           <div className="view" aria-hidden="true" id="cinema-entry" />
           <section className="jewel rings">
-            <small>{d.rings}</small>
-            <div className="orbit" data-object="rings" />
-            <div className="engraving">{names}</div>
-            <button className="spin">{d.spin} ↻</button>
+            <div className="stage">
+              <div className="orbit" />
+              <small>{d.rings}</small>
+              <div className="finish">
+                <div className="engraving">{names}</div>
+                <button className="spin">{d.spin} ↻</button>
+              </div>
+            </div>
           </section>
           <section className="countdown" id="invite">
             <div className="wreath">
