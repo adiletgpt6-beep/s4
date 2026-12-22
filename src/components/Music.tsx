@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 // so the loop points may sit anywhere inside without an audible seam.
 const LOOP = 32.735,
   START = 0.4;
-// The handover from the opening melody to the song, in seconds.
-const BLEND = 2.8;
+// The opening clip has its own sound, which swells as the envelope opens at 3.7 s
+// and then rings out. The song rises from under that swell.
+const HANDOVER = 3.05,
+  RISE = 1;
 type Player = {
   play: () => void;
   pause: () => void;
   opening: () => void;
+  film: (at: number) => void;
   inside: () => void;
   close: () => void;
 };
@@ -32,6 +35,7 @@ function player(onFail: () => void): Player {
   void ctx.resume();
   let scene: "song" | "opening" = "song",
     timer = 0,
+    handover = 0,
     playing = false,
     melody: AudioBufferSourceNode | null = null;
   const fade = (node: GainNode, to: number, seconds: number) => {
@@ -84,17 +88,31 @@ function player(onFail: () => void): Player {
     },
     opening() {
       scene = "opening";
-      fade(song, 0, 0.8);
+      fade(song, 0, 0.4);
+    },
+    // Called when the picture really starts moving, so sound and film match.
+    film(at) {
+      if (scene !== "opening" || melody || handover) return;
+      const began = performance.now() - at * 1000,
+        passed = () => (performance.now() - began) / 1000;
+      handover = window.setTimeout(
+        () => {
+          if (scene !== "opening") return;
+          scene = "song";
+          void sing(RISE);
+        },
+        Math.max(0, HANDOVER - at) * 1000,
+      );
       intro
         .then((buffer) => {
           if (scene !== "opening" || ctx.state === "closed") return;
           melody = ctx.createBufferSource();
           melody.buffer = buffer;
           melody.connect(prelude);
-          melody.start();
+          melody.start(0, passed());
         })
         .catch(() => {
-          // Without the opening melody the song simply begins right away.
+          // Without the clip's sound the song simply begins right away.
           if (scene !== "opening") return;
           scene = "song";
           void sing(1.6);
@@ -102,14 +120,16 @@ function player(onFail: () => void): Player {
     },
     inside() {
       if (scene === "song") return;
+      // The guest skipped the film.
+      clearTimeout(handover);
       scene = "song";
-      fade(prelude, 0, BLEND);
-      melody?.stop(ctx.currentTime + BLEND + 0.1);
-      // The song rises faster than the melody fades, so the sound never sinks.
-      void sing(BLEND / 2.4);
+      fade(prelude, 0, 0.9);
+      melody?.stop(ctx.currentTime + 1);
+      void sing(RISE);
     },
     close() {
       clearTimeout(timer);
+      clearTimeout(handover);
       void ctx.close();
     },
   };
@@ -137,16 +157,20 @@ export default function Music({ label }: { label: string }) {
     start.current = set;
   });
   useEffect(() => {
-    // Breaking the seal starts the opening melody, unless the guest has switched
-    // the sound off. Once the invitation is open, it flows into the song.
+    // Breaking the seal plays the clip's own sound, unless the guest has switched
+    // the sound off. As the envelope opens, it flows into the song.
+    void fetch("/opening.m4a").catch(() => {});
     const open = () => {
       if (silenced.current) return;
       start.current(true, true);
     };
     const inside = () => music.current?.inside();
+    const film = (e: Event) => music.current?.film((e as CustomEvent<number>).detail);
+    window.addEventListener("s4-film", film);
     window.addEventListener("s4-open", open);
     window.addEventListener("s4-inside", inside);
     return () => {
+      window.removeEventListener("s4-film", film);
       window.removeEventListener("s4-open", open);
       window.removeEventListener("s4-inside", inside);
       music.current?.close();

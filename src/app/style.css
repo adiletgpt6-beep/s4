@@ -53,8 +53,7 @@ header {
   pointer-events: none;
 }
 header > *,
-.quality,
-.hint {
+.quality {
   background: #fff9ebed;
   color: #533723;
   border: 1px solid #ac804a70;
@@ -172,19 +171,6 @@ h1,
     opacity: 0.28;
     transform: translate(-50%, -50%) scale(1.07);
   }
-}
-.hint {
-  position: absolute;
-  bottom: 15%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  letter-spacing: 0.055em;
-  padding: 0 24px;
-  background: #573518e8;
-  color: #fff9e2;
-  border: 1px solid #ffecc2;
-  box-shadow: 0 4px 18px #633f1e40;
 }
 .ornament {
   display: block;
@@ -382,9 +368,6 @@ input[type="radio"] {
   .coverText {
     display: none;
   }
-  .hint {
-    bottom: 4%;
-  }
   .quality {
     bottom: 4%;
     left: 18%;
@@ -457,12 +440,6 @@ input[type="radio"] {
   }
   .quality {
     border: 0;
-  }
-  .hint {
-    left: auto;
-    right: 8px;
-    transform: none;
-    padding: 0 12px;
   }
 }
 main {

@@ -432,11 +432,6 @@
     font-size: 12cqw;
   }
 }
-.cover .hint {
-  background: linear-gradient(120deg, #57371e, #94642f, #623913);
-  outline: 1px solid #ffe9ad88;
-  outline-offset: -4px;
-}
 .coverText strong {
   color: #543116;
 }

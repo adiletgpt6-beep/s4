@@ -142,9 +142,6 @@
   .coverText .guest {
     animation: settle 1.1s 2.2s both;
   }
-  .cover .hint {
-    animation: beckon 1s 2.5s both;
-  }
   .leaving .bloom {
     animation: scatter 1.1s cubic-bezier(0.6, 0, 0.9, 0.5) both;
   }

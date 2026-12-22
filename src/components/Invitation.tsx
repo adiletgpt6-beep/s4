@@ -170,7 +170,7 @@ export default function Invitation() {
   }, []);
   useFilm(video, stage, finish);
   useEffect(() => {
-    // The opening melody hands over to the song.
+    // Skipping the film goes straight to the song.
     if (stage === "details") window.dispatchEvent(new Event("s4-inside"));
   }, [stage]);
   function fail() {
@@ -251,7 +251,7 @@ export default function Invitation() {
       let n = 0;
       document
         .querySelectorAll<HTMLElement>(
-          ".coverText,.hint,.words,h2,h3,main p,main .btn,.card small,.clock small,label,footer p",
+          ".coverText,.words,h2,h3,main p,main .btn,.card small,.clock small,label,footer p",
         )
         .forEach((el) => {
           const box = el.getBoundingClientRect();
@@ -303,6 +303,12 @@ export default function Invitation() {
           muted
           preload="none"
           onEnded={finish}
+          onPlaying={(e) => {
+            if (stage === "film")
+              window.dispatchEvent(
+                new CustomEvent("s4-film", { detail: e.currentTarget.currentTime }),
+              );
+          }}
           onError={() => {
             if (!open) fail();
             else if (video.current) video.current.style.visibility = "hidden";
@@ -313,6 +319,7 @@ export default function Invitation() {
           <>
             <button
               className="seal"
+              aria-label={[d.title, names, guest, d.tap].filter(Boolean).join(". ")}
               onClick={() => {
                 window.dispatchEvent(new Event("s4-open"));
                 trackInvitation("open");
@@ -329,7 +336,6 @@ export default function Invitation() {
               </span>
               <span className="press" />
               <Hand />
-              <span className="hint">{d.tap}</span>
             </button>
             {chooser}
           </>
