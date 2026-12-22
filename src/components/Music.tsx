@@ -4,7 +4,15 @@ import { useEffect, useRef, useState } from "react";
 // so the loop points may sit anywhere inside without an audible seam.
 const LOOP = 32.735,
   START = 0.4;
-type Player = { play: () => void; pause: () => void; close: () => void };
+// The handover from the opening melody to the song, in seconds.
+const BLEND = 2.8;
+type Player = {
+  play: () => void;
+  pause: () => void;
+  opening: () => void;
+  inside: () => void;
+  close: () => void;
+};
 
 function player(onFail: () => void): Player {
   // "playback" asks for a deep buffer: no crackle while the 3D scenes are busy.
@@ -12,51 +20,93 @@ function player(onFail: () => void): Player {
   const session = (navigator as Navigator & { audioSession?: { type: string } })
     .audioSession;
   if (session) session.type = "playback";
-  const volume = ctx.createGain();
-  volume.gain.value = 0;
-  volume.connect(ctx.destination);
+  const channel = (to: AudioNode, value: number) => {
+    const g = ctx.createGain();
+    g.gain.value = value;
+    g.connect(to);
+    return g;
+  };
+  const volume = channel(ctx.destination, 0),
+    song = channel(volume, 0),
+    prelude = channel(volume, 1);
   void ctx.resume();
-  let wanted = false,
-    ready = false,
-    timer = 0;
-  const fade = (to: number, seconds: number) => {
-    const g = volume.gain,
+  let scene: "song" | "opening" = "song",
+    timer = 0,
+    playing = false,
+    melody: AudioBufferSourceNode | null = null;
+  const fade = (node: GainNode, to: number, seconds: number) => {
+    const g = node.gain,
       t = ctx.currentTime;
     g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(to, t + seconds);
   };
-  fetch("/song.m4a")
-    .then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.arrayBuffer();
-    })
-    .then((data) => ctx.decodeAudioData(data))
-    .then((buffer) => {
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.loopStart = START;
-      source.loopEnd = START + LOOP;
-      source.connect(volume);
-      source.start();
-      ready = true;
-      if (wanted) fade(0.8, 2.2);
-    })
-    .catch(() => {
-      if (ctx.state !== "closed") onFail();
-    });
+  const load = (file: string) =>
+    fetch(file)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.arrayBuffer();
+      })
+      .then((data) => ctx.decodeAudioData(data));
+  const music = load("/song.m4a"),
+    intro = load("/opening.m4a");
+  intro.catch(() => {});
+  // The song starts from its first beat when it is first needed.
+  const sing = (seconds: number) =>
+    music
+      .then((buffer) => {
+        if (scene !== "song" || ctx.state === "closed") return;
+        if (!playing) {
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
+          source.loopStart = START;
+          source.loopEnd = START + LOOP;
+          source.connect(song);
+          source.start();
+          playing = true;
+        }
+        fade(song, 1, seconds);
+      })
+      .catch(() => {
+        if (ctx.state !== "closed") onFail();
+      });
   return {
     play() {
-      wanted = true;
       clearTimeout(timer);
       void ctx.resume();
-      if (ready) fade(0.8, 1.2);
+      fade(volume, 0.8, 0.6);
+      if (scene === "song") void sing(1.6);
     },
     pause() {
-      wanted = false;
-      fade(0, 0.35);
+      fade(volume, 0, 0.35);
       timer = window.setTimeout(() => void ctx.suspend(), 450);
+    },
+    opening() {
+      scene = "opening";
+      fade(song, 0, 0.8);
+      intro
+        .then((buffer) => {
+          if (scene !== "opening" || ctx.state === "closed") return;
+          melody = ctx.createBufferSource();
+          melody.buffer = buffer;
+          melody.connect(prelude);
+          melody.start();
+        })
+        .catch(() => {
+          // Without the opening melody the song simply begins right away.
+          if (scene !== "opening") return;
+          scene = "song";
+          void sing(1.6);
+        });
+    },
+    inside() {
+      if (scene === "song") return;
+      scene = "song";
+      fade(prelude, 0, BLEND);
+      melody?.stop(ctx.currentTime + BLEND + 0.1);
+      // The song rises faster than the melody fades, so the sound never sinks.
+      void sing(BLEND / 2.4);
     },
     close() {
       clearTimeout(timer);
@@ -69,15 +119,17 @@ export default function Music({ label }: { label: string }) {
   const [on, toggle] = useState(false),
     music = useRef<Player | null>(null),
     silenced = useRef(false);
-  function set(next: boolean) {
+  function set(next: boolean, opening = false) {
     if (next)
       music.current ??= player(() => {
         music.current?.close();
         music.current = null;
         toggle(false);
       });
-    if (next) music.current!.play();
-    else music.current?.pause();
+    if (next) {
+      if (opening) music.current!.opening();
+      music.current!.play();
+    } else music.current?.pause();
     toggle(next);
   }
   const start = useRef(set);
@@ -85,13 +137,18 @@ export default function Music({ label }: { label: string }) {
     start.current = set;
   });
   useEffect(() => {
-    // Breaking the seal starts the song, unless the guest has switched it off.
+    // Breaking the seal starts the opening melody, unless the guest has switched
+    // the sound off. Once the invitation is open, it flows into the song.
     const open = () => {
-      if (!silenced.current) start.current(true);
+      if (silenced.current) return;
+      start.current(true, true);
     };
+    const inside = () => music.current?.inside();
     window.addEventListener("s4-open", open);
+    window.addEventListener("s4-inside", inside);
     return () => {
       window.removeEventListener("s4-open", open);
+      window.removeEventListener("s4-inside", inside);
       music.current?.close();
       music.current = null;
     };

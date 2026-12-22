@@ -4,9 +4,11 @@ import { languages, type Lang } from "../config";
 // Language menu: unfolds like a small paper fan, one line after another.
 export default function Tongue({
   lang,
+  order,
   onPick,
 }: {
   lang: Lang;
+  order: Lang[];
   onPick: (l: Lang) => void;
 }) {
   const [open, set] = useState(false),
@@ -57,7 +59,7 @@ export default function Tongue({
         </svg>
       </button>
       <div className="tongue-menu" role="menu" inert={!open}>
-        {(Object.entries(languages) as [Lang, string][]).map(([code, title], i) => (
+        {order.map((code, i) => (
           <button
             key={code}
             role="menuitemradio"
@@ -71,7 +73,7 @@ export default function Tongue({
             }}
           >
             <i>{code}</i>
-            {title}
+            {languages[code]}
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M12 20S3.5 14.6 3.5 8.9A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.5 2.5C20.5 14.6 12 20 12 20Z" />
             </svg>

@@ -980,3 +980,7 @@ header > .tongue {
 .reply .btn:disabled {
   opacity: 0.45;
 }
+.reply .problem {
+  margin-top: 14px;
+  color: #8a3333;
+}

@@ -11,6 +11,7 @@ import { calendarWords, dictionary } from "../text";
 import Music from "./Music";
 import { Overture, Terrace } from "./Opening";
 import Reply from "./Reply";
+import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
 import { tale } from "../tale";
@@ -85,6 +86,11 @@ export default function Invitation() {
   const run = useRef(0);
   const [done, confirm] = useState(false);
   const [light, setLight] = useState(false);
+  // Set in the client admin: order of languages, own invitation text, greetings.
+  const [order, arrange] = useState(Object.keys(languages) as Lang[]),
+    [texts, rewrite] = useState<Partial<Record<Lang, unknown>>>({}),
+    [greetings, greet] = useState<Partial<Record<Lang, string>>>({});
+  const picked = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const d = dictionary(lang),
     names = (
@@ -97,17 +103,49 @@ export default function Invitation() {
     cover = stage === "cover";
   useEffect(() => {
     const p = new URLSearchParams(location.search);
-    const guest = p.get("guest")?.trim().slice(0, 80) || "";
+    const guest = p.get("guest")?.trim().slice(0, 120) || "";
     personalize(guest);
+    greet(
+      Object.fromEntries(
+        Object.keys(languages).flatMap((code) => {
+          const text = p.get("guest_greet_" + code)?.trim();
+          return text && text.length <= 160 && !/[<>\p{Cc}\p{Cf}]/u.test(text)
+            ? [[code, text]]
+            : [];
+        }),
+      ),
+    );
     let l = p.get("lang");
     try {
       l ||= localStorage.getItem("s4-lang");
     } catch {}
-    if (l && Object.hasOwn(languages, l)) change(l as Lang);
+    if (l && Object.hasOwn(languages, l)) {
+      picked.current = true;
+      change(l as Lang);
+    }
     try {
       const preference = p.get("quality") || localStorage.getItem("s4-quality");
       if (preference && qualities.includes(preference)) choose(preference);
     } catch {}
+    trackInvitation("view");
+    const controller = new AbortController();
+    readInvitationSettings(controller.signal)
+      .then((settings) => {
+        if (controller.signal.aborted || !settings) return;
+        if (settings.invitationText) rewrite(settings.invitationText);
+        const all = Object.keys(languages) as Lang[],
+          wanted = settings.languages;
+        if (
+          !Array.isArray(wanted) ||
+          wanted.length !== all.length ||
+          !all.every((code) => wanted.includes(code))
+        )
+          return;
+        arrange(wanted);
+        if (!picked.current) change(wanted[0]);
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -131,6 +169,10 @@ export default function Invitation() {
     show("details");
   }, []);
   useFilm(video, stage, finish);
+  useEffect(() => {
+    // The opening melody hands over to the song.
+    if (stage === "details") window.dispatchEvent(new Event("s4-inside"));
+  }, [stage]);
   function fail() {
     run.current++;
     video.current?.pause();
@@ -197,6 +239,7 @@ export default function Invitation() {
       (x) => x.getBoundingClientRect().bottom > innerHeight * 0.35,
     );
     const y = anchor?.getBoundingClientRect().top || 0;
+    picked.current = true;
     change(l);
     try {
       localStorage.setItem("s4-lang", l);
@@ -247,7 +290,7 @@ export default function Invitation() {
     <div className={light ? "sheet light" : "sheet"}>
       {open && <Starlight light={light} celebrate={done} />}
       <header>
-        <Tongue lang={lang} onPick={switchLanguage} />
+        <Tongue lang={lang} order={order} onPick={switchLanguage} />
         {open && <a href="#rsvp">{d.reply}</a>}
         <Music label={d.sound} />
       </header>
@@ -272,6 +315,7 @@ export default function Invitation() {
               className="seal"
               onClick={() => {
                 window.dispatchEvent(new Event("s4-open"));
+                trackInvitation("open");
                 begin();
               }}
             >
@@ -359,8 +403,8 @@ export default function Invitation() {
             <Tale heading={d.story} chapters={tale[lang]} />
             <article>
               <Ornament />
-              <h2>{guest ? guest + "!" : d.hello}</h2>
-              <p>{d.invite}</p>
+              <h2>{greetings[lang] ?? (guest ? guest + "!" : d.hello)}</h2>
+              <p>{typeof texts[lang] === "string" && texts[lang] ? (texts[lang] as string) : d.invite}</p>
               <div className="signature">{names}</div>
             </article>
           </section>

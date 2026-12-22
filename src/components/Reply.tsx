@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { dictionary } from "../text";
+import {
+  InvitationNotConnectedError,
+  readPersonalInvitation,
+  submitInvitationReply,
+  type PersonalInvitation,
+} from "../lib/invitation-replies";
 
 type Words = ReturnType<typeof dictionary>;
 
@@ -18,10 +24,38 @@ export default function Reply({
     [reply, respond] = useState(""),
     [count, setCount] = useState(1),
     [wish, setWish] = useState(""),
-    [phase, go] = useState<"form" | "sealing" | "done">("form");
+    [phase, go] = useState<"form" | "sealing" | "done">("form"),
+    // undefined while a personal link is loading, null for the shared link.
+    [personal, know] = useState<PersonalInvitation | null>(),
+    [lost, lose] = useState(false),
+    [saved, keep] = useState(false),
+    [sending, wait] = useState(false),
+    [problem, report] = useState<"" | "failed" | "unlinked">("");
   const root = useRef<HTMLDivElement>(null),
     letter = useRef<HTMLDivElement>(null),
     dove = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    readPersonalInvitation(controller.signal)
+      .then((invitation) => {
+        if (controller.signal.aborted) return;
+        know(invitation);
+        if (!invitation) return;
+        setName(invitation.name);
+        if (!invitation.reply) return;
+        // This guest has already answered: show the saved answer.
+        respond(invitation.reply.attend);
+        setCount(invitation.reply.people);
+        setWish(invitation.reply.note ?? "");
+        keep(true);
+        go("done");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) lose(true);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (phase !== "sealing") return;
@@ -32,7 +66,10 @@ export default function Reply({
       // The dove picks up the sealed letter and carries it to the car.
       setTimeout(() => {
         const from = envelope.getBoundingClientRect(),
-          goal = document.querySelector(".traveller")!.getBoundingClientRect(),
+          // Light quality has no car: the dove flies off to the upper corner.
+          goal =
+            document.querySelector(".traveller")?.getBoundingClientRect() ??
+            new DOMRect(from.right, from.top - innerHeight * 0.6, 0, 0),
           size = bird.offsetWidth,
           box = root.current!.getBoundingClientRect();
         const px = from.left - box.left + from.width / 2 - size * 0.62,
@@ -70,9 +107,30 @@ export default function Reply({
     };
   }, [phase, onDone]);
 
-  function send(e: React.FormEvent) {
+  async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !reply) return;
+    if (!name.trim() || (reply !== "yes" && reply !== "no") || sending) return;
+    report("");
+    wait(true);
+    try {
+      const answer = await submitInvitationReply(
+        reply,
+        reply === "yes" ? count : null,
+        name,
+        wish,
+        saved,
+      );
+      respond(answer.attend);
+      setCount(answer.people);
+      setWish(answer.note ?? "");
+      keep(true);
+    } catch (error) {
+      report(error instanceof InvitationNotConnectedError ? "unlinked" : "failed");
+      return;
+    } finally {
+      wait(false);
+    }
+    // The dove leaves only with an answer that has really been saved.
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) {
       go("done");
@@ -112,14 +170,17 @@ export default function Reply({
               {d.edit}
             </button>
           </div>
+        ) : lost ? (
+          <p role="alert">{d.lost}</p>
         ) : (
-          <form onSubmit={send}>
+          <form onSubmit={send} aria-busy={sending}>
             <p className="lead">{d.lead}</p>
             <label className="field">
               {d.name}
               <input
                 required
-                maxLength={80}
+                maxLength={120}
+                readOnly={!!personal}
                 pattern={String.raw`.*\S.*`}
                 autoComplete="name"
                 placeholder={d.sample}
@@ -182,12 +243,16 @@ export default function Reply({
                 />
               </label>
             )}
-            <button className="btn" disabled={!reply}>
+            <button className="btn" disabled={!reply || sending || personal === undefined}>
               {d.send}
             </button>
+            {problem && (
+              <p className="problem" role="alert">
+                {d[problem]}
+              </p>
+            )}
           </form>
         )}
-        <div className="demo">{d.demo}</div>
       </article>
       {phase === "sealing" && (
         <>
