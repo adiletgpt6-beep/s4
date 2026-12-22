@@ -1,3 +1,4 @@
+import { phone } from "../lib/device";
 import { useEffect, useRef, type RefObject } from "react";
 import { calm, clamp, fit, glint, sealY, span } from "./Opening";
 
@@ -174,9 +175,10 @@ export default function Burst({
         for (trickle += dt * 26; trickle > 1; trickle--) throwOut(1, true, 0, 1.5);
       if (!blown && film > FLY) {
         blown = true;
-        throwOut(48, false, 1.3, 1.5);
-        throwOut(80, true, 1.1, 1.3);
-        leaves = Array.from({ length: 20 }, () => ({
+        const part = [0.4, 0.75, 1][phone() - 1];
+        throwOut(48 * part, false, 1.3, 1.5);
+        throwOut(80 * part, true, 1.1, 1.3);
+        leaves = Array.from({ length: Math.round(20 * part) }, () => ({
           x: Math.random(),
           y: -0.05 - Math.random() * 1.1,
           v: 0.13 + Math.random() * 0.12,
@@ -191,7 +193,7 @@ export default function Burst({
       if (beam > 0.01) {
         ctx.globalCompositeOperation = "lighter";
         const r = h * (0.35 + 0.55 * clamp((film - CRACK) / 1.6));
-        for (const way of [0.22, -0.15]) {
+        for (const way of phone() === 1 ? [0.22] : [0.22, -0.15]) {
           ctx.save();
           ctx.globalAlpha = beam * 0.6;
           ctx.translate(cx, cy);

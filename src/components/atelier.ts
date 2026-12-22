@@ -1,4 +1,5 @@
 import * as T from "three";
+import { onWeaker, phone, sharpness } from "../lib/device";
 import { diamond } from "./diamond";
 import { glow, stardust } from "./stardust";
 
@@ -210,9 +211,8 @@ export function mount(section: HTMLElement) {
   });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.1, 40);
-  const modest = (navigator.hardwareConcurrency || 4) <= 4;
   const rings = jewelry(),
-    dust = stardust(modest ? 4500 : 9000),
+    dust = stardust(phone() < 3 ? 4500 : 9000),
     rays = glow("rays"),
     wave = glow("wave"),
     star = glow("star");
@@ -232,7 +232,7 @@ export function mount(section: HTMLElement) {
     lastTap = -10000,
     limit = 0,
     slow = 0,
-    density = Math.min(devicePixelRatio, 2),
+    density = sharpness(),
     tiltX = 0,
     tiltY = 0,
     leanX = 0,
@@ -259,6 +259,11 @@ export function mount(section: HTMLElement) {
     dust.material.uniforms.scale.value = (h * density) / 844;
     dust.material.uniforms.fit.value = Math.min(1, camera.aspect * 1.9);
   }
+  const relax = onWeaker(() => {
+    density = Math.min(density, sharpness());
+    size();
+  });
+  signal.addEventListener("abort", relax);
   // Slow phones trade resolution for smoothness.
   function adapt(dt: number) {
     if (dt > 200) return;

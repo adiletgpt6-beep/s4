@@ -1,3 +1,4 @@
+import { sharpness } from "../lib/device";
 import { clamp, filmZoom, ramp } from "./taleTime";
 import { ROSE } from "./rose";
 
@@ -329,7 +330,7 @@ if(d>1.)discard;float a=c.a*(core+max(0.,glow));gl_FragColor=vec4(mix(c.rgb,vec3
 
 export type Light = { draw: (u: number, time: number) => void; resize: () => void; close: () => void };
 
-export function taleLight(canvas: HTMLCanvasElement, count: number, density: number): Light | null {
+export function taleLight(canvas: HTMLCanvasElement, count: number): Light | null {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
   const program = gl.createProgram()!;
@@ -381,7 +382,7 @@ export function taleLight(canvas: HTMLCanvasElement, count: number, density: num
     alive = count,
     cost = 0;
   function resize() {
-    const ratio = Math.min(devicePixelRatio || 1, density),
+    const ratio = sharpness(),
       w = canvas.clientWidth,
       h = canvas.clientHeight;
     canvas.width = Math.round(w * ratio);
@@ -436,8 +437,8 @@ export function taleLight(canvas: HTMLCanvasElement, count: number, density: num
     gl!.drawArrays(gl!.POINTS, 0, alive);
     // A slow phone gets fewer sparks instead of a jerky picture.
     cost += (performance.now() - started - cost) * 0.1;
-    if (cost > 8 && alive > 3600) {
-      alive = Math.max(3600, Math.round(alive * 0.8));
+    if (cost > 8 && alive > 2400) {
+      alive = Math.max(2400, Math.round(alive * 0.8));
       cost = 4;
     }
   }

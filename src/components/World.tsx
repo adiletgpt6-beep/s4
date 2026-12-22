@@ -1,3 +1,4 @@
+import { onWeaker, phone, sharpness } from "../lib/device";
 import { useEffect, useRef } from "react";
 import { tall } from "./screen";
 import { paint } from "./sky";
@@ -18,6 +19,8 @@ export function Sky({ light }: { light: boolean }) {
       canvas = box.querySelector("canvas")!,
       still = calm(),
       sky = light ? undefined : paint(canvas);
+    if (phone() < 3) sky?.coarser();
+    const relax = onWeaker(() => sky?.coarser());
     if (!sky) canvas.style.display = "none";
     const get = (s: string) => document.querySelector<HTMLElement>(s)!;
     const hero = get(".hero"),
@@ -79,6 +82,7 @@ export function Sky({ light }: { light: boolean }) {
     window.addEventListener("resize", queue);
     document.addEventListener("visibilitychange", queue);
     return () => {
+      relax();
       cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener("scroll", queue);
@@ -205,7 +209,7 @@ export function Traveller() {
       last = now;
       const w = canvas.clientWidth,
         h = canvas.clientHeight,
-        dpr = Math.min(2, devicePixelRatio);
+        dpr = sharpness();
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
@@ -317,7 +321,7 @@ export function Traveller() {
       if (motes.length || Math.hypot(tx - x, ty - y) > 0.5 || stunt < 1 || Math.abs(tilt) > 0.4)
         wake();
     }
-    const light = (z: number) => (z > 4 ? 6 : 0);
+    const light = (z: number) => (z > 4 && phone() === 3 ? 6 : 0);
     function wake() {
       if (!raf) raf = requestAnimationFrame(draw);
     }

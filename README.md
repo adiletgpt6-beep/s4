@@ -27,3 +27,7 @@ src/components/Tale.tsx runs the section, taleTime.ts is its clock (sparks, word
 ## Catalogue buttons
 
 "Templates" and "Order" (src/components/Demo.tsx) appear only on the original template: site ID `s4` and the address in TEMPLATE_SOURCE. A copy with its own ID and domain never shows them, nothing has to be removed.
+
+## Automatic quality
+
+`src/lib/device.ts` judges the phone (what the browser reports, a short speed test, late frames while scrolling) and the network (how fast the first files arrived) separately. The film follows the weaker of the two, effects follow the phone only, pictures and song have a light version in `public/lean`. Check any mix with `?phone=1&net=3` (1 weak, 2 medium, 3 strong). After changing a picture run `python3 scripts/images.py`.

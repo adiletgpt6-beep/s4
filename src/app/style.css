@@ -416,7 +416,7 @@ main {
       transparent 88%,
       #ffeacf
     ),
-    url(/villa.webp) center bottom/cover;
+    var(--pic-villa) center bottom/cover;
   color: #57341e;
   text-shadow: 0 1px 9px #fff3d5;
 }
@@ -449,7 +449,7 @@ main {
   padding: 12cqw 0 52cqw;
   background:
     linear-gradient(#ffeacf 0%, #ffeacfb8 35%, transparent 72%, #fae7d0),
-    url(/villa.webp) center 64%/130% auto;
+    var(--pic-villa) center 64%/130% auto;
 }
 .wreath {
   position: relative;
@@ -484,7 +484,7 @@ main {
   background: linear-gradient(#fae7d0, #e5c6b6 40%, #fff2d6);
 }
 .picture {
-  background: url(/rose.webp) center 46% / cover;
+  background: var(--pic-rose) center 46% / cover;
   height: 126cqw;
   border-radius: 48cqw 48cqw 0 0;
   margin-top: 7cqw;
@@ -529,7 +529,7 @@ article p {
   padding: 24cqw 7cqw 54cqw;
   background:
     linear-gradient(#fff2d6, transparent 85%, #eddbd6),
-    url(/dinner.webp) center bottom/cover;
+    var(--pic-dinner) center bottom/cover;
 }
 .program article:before,
 .program article:after {
@@ -561,7 +561,7 @@ time {
 .road {
   position: relative;
   aspect-ratio: 2/3;
-  background: url(/road.webp) center/cover;
+  background: var(--pic-road) center/cover;
   border: 5px solid #fff2d2;
   box-shadow: 0 10px 25px #5a281c40;
   transform: rotate(1.5deg);
@@ -606,7 +606,7 @@ time {
       transparent 92%,
       #3a3461
     ),
-    url(/dinner.webp) center bottom/cover;
+    var(--pic-dinner) center bottom/cover;
 }
 .colors i {
   box-shadow: 0 0 0 2px #fff3ce;
@@ -615,7 +615,7 @@ time {
   padding: 82cqw 0 0;
   background:
     linear-gradient(#3a3461, transparent 25%),
-    url(/night.webp) center top/100% auto no-repeat,
+    var(--pic-night) center top/100% auto no-repeat,
     #202450;
 }
 #rsvp {
@@ -629,7 +629,7 @@ footer {
   padding: 16cqw 0 85cqw;
   background:
     linear-gradient(#202450, transparent 60%),
-    url(/night.webp) center bottom/cover;
+    var(--pic-night) center bottom/cover;
 }
 footer .signature {
   color: #fff4d2;
@@ -676,7 +676,7 @@ footer .signature {
   min-height: calc(100 * var(--svh, 1svh));
   margin: auto;
   width: min(100%, 520px);
-  background: #100a08 url(/rose.webp) center/contain no-repeat;
+  background: #100a08 var(--pic-rose) center/contain no-repeat;
   pointer-events: none;
 }
 .details video {

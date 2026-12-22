@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { onWeaker, phone } from "../lib/device";
 import { tall } from "./screen";
 import { taleLight } from "./taleLight";
 import { clamp, ramp, SPAN, storyTime } from "./taleTime";
@@ -24,7 +25,8 @@ export default function Tale({
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const track = ref.current!,
       sheet = canvas.current!,
-      sparks = taleLight(sheet, light ? 4200 : 9000, light ? 1.25 : 2);
+      sparks = taleLight(sheet, light ? 2800 : phone() === 2 ? 6500 : 9000);
+    const relax = onWeaker(() => sparks?.resize());
     track.classList.add("live");
     track.classList.toggle("lit", !!sparks);
     sparks?.resize();
@@ -110,6 +112,7 @@ export default function Tale({
     document.addEventListener("visibilitychange", wake);
     addEventListener("resize", resize);
     return () => {
+      relax();
       near = false;
       cancelAnimationFrame(raf);
       watch.disconnect();

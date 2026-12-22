@@ -93,15 +93,15 @@
 }
 .scape.villa {
   aspect-ratio: 1016/1082;
-  background-image: url(/villa-land.webp);
+  background-image: var(--pic-villa-land);
 }
 .scape.dinner {
   aspect-ratio: 1016/1322;
-  background-image: url(/dinner-land.webp);
+  background-image: var(--pic-dinner-land);
 }
 .scape.garden {
   aspect-ratio: 1016/986;
-  background-image: url(/night-land.webp);
+  background-image: var(--pic-night-land);
 }
 .countdown,
 .program,

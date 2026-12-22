@@ -1,5 +1,4 @@
 "use client";
-import { preload } from "react-dom";
 import { Garland, Journey, Starlight, Petals } from "./Garden";
 import Keepsakes from "./Keepsakes";
 import { useFilm } from "./useFilm";
@@ -17,6 +16,7 @@ import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
 import { googleCalendar } from "../lib/event";
 import { SITE_LANGUAGE } from "../config/invitation-site";
+import { filmLevel, lean, measureNet, net, phone, watchFrames } from "../lib/device";
 import { address } from "../lib/guest";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
@@ -24,26 +24,8 @@ import Tongue, { Hand } from "./Tongue";
 import { tale } from "../tale";
 import { Fly, Medallion, Scene, Scroll, Sky, Swing, Traveller } from "./World";
 
-const qualities = ["auto", "light", "medium", "high"];
-const film = (level: string) => "/" + level + ".mp4?v=2";
-function plan() {
-  const n = navigator as Navigator & {
-    deviceMemory?: number;
-    connection?: { saveData: boolean; effectiveType: string };
-  };
-  if (
-    n.connection?.saveData ||
-    /2g/.test(n.connection?.effectiveType || "") ||
-    (n.deviceMemory ?? 6) <= 2 ||
-    n.hardwareConcurrency <= 2
-  )
-    return "light";
-  return n.connection?.effectiveType === "3g" ||
-    (n.deviceMemory ?? 6) <= 4 ||
-    n.hardwareConcurrency <= 4
-    ? "medium"
-    : "high";
-}
+const reels = ["/light.mp4?v=3", "/medium.mp4?v=3", "/high.mp4?v=2"];
+const reel = (level: number) => reels[level - 1];
 function Ornament() {
   return (
     <svg
@@ -87,11 +69,12 @@ function Countdown({ units }: { units: string }) {
 export default function Invitation() {
   const [lang, change] = useState<Lang>(SITE_LANGUAGE ?? "ky"),
     [guest, personalize] = useState(""),
-    [stage, show] = useState("cover"),
-    [quality, choose] = useState("auto");
+    [stage, show] = useState("cover");
   const run = useRef(0);
   const [done, confirm] = useState(false);
+  // A weak phone: fewer sparks, no 3D. Decided once, before the scenes appear.
   const [light, setLight] = useState(false);
+  const failed = useRef(false);
   // Set in the client admin: order of languages, own invitation text, greetings.
   const [order, arrange] = useState(Object.keys(languages) as Lang[]),
     [texts, rewrite] = useState<Partial<Record<Lang, unknown>>>({}),
@@ -135,11 +118,6 @@ export default function Invitation() {
       picked.current = true;
       change(l as Lang);
     }
-    try {
-      // For checks only: /?quality=light
-      const preference = p.get("quality");
-      if (preference && qualities.includes(preference)) choose(preference);
-    } catch {}
     trackInvitation("view");
     const controller = new AbortController();
     readInvitationSettings(controller.signal)
@@ -167,15 +145,19 @@ export default function Invitation() {
   useEffect(() => {
     // Have the film waiting behind the seal, so a tap moves the picture at once.
     if (stage !== "cover") return;
-    const id = setTimeout(() => {
-      const el = video.current!,
-        src = film(quality === "auto" ? plan() : quality);
-      if (el.getAttribute("src") === src) return;
+    let gone = false;
+    void measureNet().then(() => {
+      const el = video.current;
+      if (gone || !el || el.getAttribute("src")) return;
+      choosePictures();
       el.preload = "auto";
-      el.src = src;
-    }, 250);
-    return () => clearTimeout(id);
-  }, [stage, quality]);
+      el.src = reel(filmLevel());
+    });
+    return () => {
+      gone = true;
+    };
+  }, [stage]);
+  useEffect(watchFrames, []);
   useEffect(() => {
     if (stage !== "film") return;
     const el = video.current!;
@@ -184,7 +166,19 @@ export default function Invitation() {
     const id = setInterval(() => {
       stalled = el.currentTime === last ? stalled + 1 : 0;
       last = el.currentTime;
-      if (!document.hidden && stalled >= 7) fail();
+      if (document.hidden) return;
+      // The network got worse: go on from the same moment with the smallest film.
+      if (stalled === 3 && el.getAttribute("src") !== reel(1)) {
+        const at = el.currentTime,
+          attempt = ++run.current;
+        el.src = reel(1);
+        el.currentTime = at;
+        last = at;
+        stalled = 0;
+        el.play().catch(() => {
+          if (attempt === run.current) fail();
+        });
+      } else if (stalled >= 7) fail();
     }, 1000);
     return () => clearInterval(id);
   }, [stage]);
@@ -205,8 +199,12 @@ export default function Invitation() {
     run.current++;
     video.current?.pause();
     // The next try uses the smallest film.
-    choose("light");
+    failed.current = true;
     show("error");
+  }
+  function choosePictures() {
+    // Decided once, so that no picture is fetched in two sizes.
+    document.documentElement.dataset.pictures ??= lean() ? "lean" : "full";
   }
   function begin() {
     const el = video.current!;
@@ -214,19 +212,43 @@ export default function Invitation() {
     el.style.visibility = "visible";
     el.muted = true;
     el.playsInline = true;
-    const level = quality === "auto" ? plan() : quality;
-    setLight(level === "light");
+    setLight(phone() === 1);
+    choosePictures();
     // Keep what the cover has already loaded.
-    if (stage !== "cover" || el.error || el.getAttribute("src") !== film(level))
-      el.src = film(level);
+    if (failed.current) el.src = reel(1);
+    else if (!el.getAttribute("src") || el.error) el.src = reel(filmLevel());
     show("film");
-    // Fetch the terrace while the seal opens, so it appears complete.
-    for (const layer of ["hills", "front", "left"])
-      preload(`/eve-${layer}.webp`, { as: "image" });
     el.play().catch(() => {
       if (attempt === run.current) fail();
     });
   }
+  useEffect(() => {
+    if (!open) return;
+    // Far scenes fetch their pictures one after another, on a slow network more slowly;
+    // whichever the guest comes close to goes first.
+    const scenes = [...document.querySelectorAll("main > section, footer")];
+    const ready = (el?: Element) => el?.classList.add("due");
+    ready(scenes[0]);
+    const id = setInterval(
+      () => {
+        const next = scenes.find((el) => !el.classList.contains("due"));
+        if (next) ready(next);
+        else clearInterval(id);
+      },
+      net() === 1 ? 2600 : 900,
+    );
+    const close = window.IntersectionObserver
+      ? new IntersectionObserver(
+          (entries) => entries.forEach((e) => e.isIntersecting && ready(e.target)),
+          { rootMargin: "250% 0px" },
+        )
+      : undefined;
+    scenes.forEach((el) => (close ? close.observe(el) : ready(el)));
+    return () => {
+      clearInterval(id);
+      close?.disconnect();
+    };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const sections = document.querySelectorAll("main section,footer");
@@ -348,6 +370,8 @@ export default function Invitation() {
           }}
         />
         {!open && stage !== "error" && <Overture leaving={!cover} />}
+        {/* The terrace is fetched while the seal opens, so it appears complete. */}
+        {stage === "film" && <i className="ahead" aria-hidden />}
         {cover && (
           <>
             <button

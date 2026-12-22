@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { EARLY } from "../lib/device";
 import { share, shareLang } from "../lib/share";
 import "@fontsource/great-vibes/400.css";
 import "@fontsource/cormorant-infant/500.css";
 import "@fontsource/manrope/500.css";
+import "./pictures.css";
 import "./style.css";
 import "./garden.css";
 import "./cinema.css";
@@ -26,7 +28,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#eee0c9" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={shareLang}>
+    <html lang={shareLang} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: EARLY }} />
+      </head>
       <body>{children}</body>
     </html>
   );

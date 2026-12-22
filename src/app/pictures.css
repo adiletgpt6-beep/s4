@@ -1,0 +1,96 @@
+/* Every painted picture in one place. Made from the originals by scripts/images.py.
+   The cover chooses its size before the page is drawn, the scenes once the network
+   has been measured (see src/lib/device.ts). */
+:root {
+  --pic-route: url(/route.webp);
+  --pic-garden: url(/garden.webp);
+  --pic-villa-land: url(/villa-land.webp);
+  --pic-dinner-land: url(/dinner-land.webp);
+  --pic-night-land: url(/night-land.webp);
+  --pic-eve-hills: url(/eve-hills.webp);
+  --pic-eve-front: url(/eve-front.webp);
+  --pic-eve-left: url(/eve-left.webp);
+  --pic-rose: url(/rose.webp);
+  --pic-sunset: url(/sunset.webp);
+  --pic-villa: url(/villa.webp);
+  --pic-dinner: url(/dinner.webp);
+  --pic-night: url(/night.webp);
+  --pic-road: url(/road.webp);
+}
+:root[data-cover="lean"] {
+  --pic-garden: url(/lean/garden.webp);
+}
+:root[data-pictures="lean"] {
+  --pic-route: url(/lean/route.webp);
+  --pic-villa-land: url(/lean/villa-land.webp);
+  --pic-dinner-land: url(/lean/dinner-land.webp);
+  --pic-night-land: url(/lean/night-land.webp);
+  --pic-eve-hills: url(/lean/eve-hills.webp);
+  --pic-eve-front: url(/lean/eve-front.webp);
+  --pic-eve-left: url(/lean/eve-left.webp);
+  --pic-rose: url(/lean/rose.webp);
+  --pic-sunset: url(/lean/sunset.webp);
+  --pic-villa: url(/lean/villa.webp);
+  --pic-dinner: url(/lean/dinner.webp);
+  --pic-night: url(/lean/night.webp);
+  --pic-road: url(/lean/road.webp);
+}
+/* The same pictures at half the weight where the browser can read them. */
+@supports (background-image: image-set(url(a.avif) type("image/avif"))) {
+  :root {
+    --pic-route: image-set(url(/route.avif) type("image/avif"), url(/route.webp) type("image/webp"));
+    --pic-garden: image-set(url(/garden.avif) type("image/avif"), url(/garden.webp) type("image/webp"));
+    --pic-villa-land: image-set(url(/villa-land.avif) type("image/avif"), url(/villa-land.webp) type("image/webp"));
+    --pic-dinner-land: image-set(url(/dinner-land.avif) type("image/avif"), url(/dinner-land.webp) type("image/webp"));
+    --pic-night-land: image-set(url(/night-land.avif) type("image/avif"), url(/night-land.webp) type("image/webp"));
+    --pic-eve-hills: image-set(url(/eve-hills.avif) type("image/avif"), url(/eve-hills.webp) type("image/webp"));
+    --pic-eve-front: image-set(url(/eve-front.avif) type("image/avif"), url(/eve-front.webp) type("image/webp"));
+    --pic-eve-left: image-set(url(/eve-left.avif) type("image/avif"), url(/eve-left.webp) type("image/webp"));
+    --pic-rose: image-set(url(/rose.avif) type("image/avif"), url(/rose.webp) type("image/webp"));
+    --pic-sunset: image-set(url(/sunset.avif) type("image/avif"), url(/sunset.webp) type("image/webp"));
+    --pic-villa: image-set(url(/villa.avif) type("image/avif"), url(/villa.webp) type("image/webp"));
+    --pic-dinner: image-set(url(/dinner.avif) type("image/avif"), url(/dinner.webp) type("image/webp"));
+    --pic-night: image-set(url(/night.avif) type("image/avif"), url(/night.webp) type("image/webp"));
+    --pic-road: image-set(url(/road.avif) type("image/avif"), url(/road.webp) type("image/webp"));
+  }
+  :root[data-cover="lean"] {
+    --pic-garden: image-set(url(/lean/garden.avif) type("image/avif"), url(/lean/garden.webp) type("image/webp"));
+  }
+  :root[data-pictures="lean"] {
+    --pic-route: image-set(url(/lean/route.avif) type("image/avif"), url(/lean/route.webp) type("image/webp"));
+    --pic-villa-land: image-set(url(/lean/villa-land.avif) type("image/avif"), url(/lean/villa-land.webp) type("image/webp"));
+    --pic-dinner-land: image-set(url(/lean/dinner-land.avif) type("image/avif"), url(/lean/dinner-land.webp) type("image/webp"));
+    --pic-night-land: image-set(url(/lean/night-land.avif) type("image/avif"), url(/lean/night-land.webp) type("image/webp"));
+    --pic-eve-hills: image-set(url(/lean/eve-hills.avif) type("image/avif"), url(/lean/eve-hills.webp) type("image/webp"));
+    --pic-eve-front: image-set(url(/lean/eve-front.avif) type("image/avif"), url(/lean/eve-front.webp) type("image/webp"));
+    --pic-eve-left: image-set(url(/lean/eve-left.avif) type("image/avif"), url(/lean/eve-left.webp) type("image/webp"));
+    --pic-rose: image-set(url(/lean/rose.avif) type("image/avif"), url(/lean/rose.webp) type("image/webp"));
+    --pic-sunset: image-set(url(/lean/sunset.avif) type("image/avif"), url(/lean/sunset.webp) type("image/webp"));
+    --pic-villa: image-set(url(/lean/villa.avif) type("image/avif"), url(/lean/villa.webp) type("image/webp"));
+    --pic-dinner: image-set(url(/lean/dinner.avif) type("image/avif"), url(/lean/dinner.webp) type("image/webp"));
+    --pic-night: image-set(url(/lean/night.avif) type("image/avif"), url(/lean/night.webp) type("image/webp"));
+    --pic-road: image-set(url(/lean/road.avif) type("image/avif"), url(/lean/road.webp) type("image/webp"));
+  }
+}
+/* Far scenes fetch their pictures when their turn comes. */
+main > section:not(.due),
+footer:not(.due) {
+  --pic-route: none;
+  --pic-villa-land: none;
+  --pic-dinner-land: none;
+  --pic-night-land: none;
+  --pic-villa: none;
+  --pic-dinner: none;
+  --pic-night: none;
+  --pic-road: none;
+}
+/* Fetches the first scene while the seal opens, exactly the files it will show. */
+.ahead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0.01;
+  pointer-events: none;
+  background: var(--pic-eve-hills), var(--pic-eve-front), var(--pic-eve-left);
+  background-size: 1px;
+}

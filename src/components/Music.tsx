@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { net } from "../lib/device";
 
 // The song is cut to loop on the beat. The file repeats its first second at the end,
 // so the loop points may sit anywhere inside without an audible seam.
@@ -70,7 +71,8 @@ function player(onFail: () => void): Player {
         return r.arrayBuffer();
       })
       .then((data) => ctx.decodeAudioData(data));
-  const music = load("/song.m4a"),
+  // The same song at half the weight, for slow networks.
+  const music = load(net() === 1 ? "/lean/song.m4a" : "/song.m4a"),
     intro = prelude();
   intro.catch(() => {});
   // The song starts from its first beat when it is first needed.
@@ -190,7 +192,8 @@ export default function Music({ label }: { label: string }) {
   useEffect(() => {
     // Breaking the seal plays the clip's own sound, unless the guest has switched
     // the sound off. As the envelope opens, it flows into the song.
-    void prelude().catch(() => {});
+    // On a slow network the pictures of the cover go first.
+    const id = setTimeout(() => void prelude().catch(() => {}), net() === 1 ? 1500 : 0);
     const open = () => {
       if (silenced.current) return;
       start.current(true, true);
@@ -201,6 +204,7 @@ export default function Music({ label }: { label: string }) {
     window.addEventListener("s4-open", open);
     window.addEventListener("s4-inside", inside);
     return () => {
+      clearTimeout(id);
       window.removeEventListener("s4-film", film);
       window.removeEventListener("s4-open", open);
       window.removeEventListener("s4-inside", inside);

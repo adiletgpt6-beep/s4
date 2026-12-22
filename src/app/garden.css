@@ -2,7 +2,7 @@
   position: absolute;
   pointer-events: none;
   aspect-ratio: 1;
-  background: url(/garden.webp) no-repeat;
+  background: var(--pic-garden) no-repeat;
   background-size: 200% 200%;
 }
 .starlight {
@@ -50,7 +50,7 @@
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: url(/sunset.webp) center 53% / cover;
+  background: var(--pic-sunset) center 53% / cover;
   transform-origin: 50% 68%;
 }
 .hero .vine {

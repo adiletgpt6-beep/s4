@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { lean, net, phone, sharpness } from "../lib/device";
 import { tall } from "./screen";
 
 export const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -19,7 +20,7 @@ type Spark = {
   phase: number;
 };
 export function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
-  const d = Math.min(2, devicePixelRatio),
+  const d = sharpness(),
     w = canvas.clientWidth,
     h = canvas.clientHeight;
   if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) {
@@ -97,20 +98,22 @@ export function Overture({ leaving }: { leaving: boolean }) {
       wakeUp(true);
       wake();
     };
-    glow.src = "/seal-glow.webp";
+    glow.src = lean() ? "/lean/seal-glow.webp" : "/seal-glow.webp";
     glow.decode().then(light, light);
-    const late = setTimeout(light, 1500);
+    const late = setTimeout(light, net() === 1 ? 400 : 1500);
     /** Flowers shining in a ring that spreads from the seal. */
     function shine(w: number, h: number, edge: number, alpha: number, x: number, y: number, hole: number) {
       if (alpha <= 0.01 || !glow.naturalWidth) return;
-      const W = Math.round(w),
-        H = Math.round(h);
+      // A soft glow looks the same drawn small.
+      const part = phone() === 3 ? 1 : 0.5;
+      const W = Math.round(w * part),
+        H = Math.round(h * part);
       if (wave.width !== W || wave.height !== H) {
         wave.width = W;
         wave.height = H;
       }
       wc.globalCompositeOperation = "copy";
-      const g = wc.createRadialGradient(x, y, 0, x, y, Math.max(1, edge));
+      const g = wc.createRadialGradient(x * part, y * part, 0, x * part, y * part, Math.max(1, edge * part));
       g.addColorStop(0, `rgba(0,0,0,${1 - hole})`);
       g.addColorStop(0.62, `rgba(0,0,0,${1 - hole * 0.5})`);
       g.addColorStop(0.8, "#000");
@@ -135,13 +138,13 @@ export function Overture({ leaving }: { leaving: boolean }) {
       return [w / 2 + Math.cos(a) * r, sealY(w, h) + Math.sin(a) * r * 1.15];
     };
     let shed = 0;
-    let dust = Array.from({ length: 46 }, mote);
+    let dust = Array.from({ length: [18, 32, 46][phone() - 1] }, mote);
     burst.current = () => {
       open = true;
       tapped = performance.now();
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
-      for (let i = 0; i < 130; i++) {
+      for (let i = 0; i < [45, 90, 130][phone() - 1]; i++) {
         const a = Math.random() * 6.283,
           v = 0.002 + Math.random() * 0.016;
         dust.push({
@@ -182,7 +185,7 @@ export function Overture({ leaving }: { leaving: boolean }) {
         const s = age - HIT;
         shine(w, h, far * 1.1 * (1 - (1 - clamp(s / 1.5)) ** 2), 1 - span(s, 1.2, 2.5), cx, cy, 0.25);
         // Afterwards the flowers glow under the wandering light.
-        shine(w, h, w * 0.62, 0.55 * span(s, 1.8, 3), lx * w, ly * h, 0);
+        if (phone() > 1) shine(w, h, w * 0.62, 0.55 * span(s, 1.8, 3), lx * w, ly * h, 0);
       }
       if (!tapped && age > 0 && age < HIT + 0.7) {
         const u = clamp(age / HIT),
@@ -318,13 +321,15 @@ export function Terrace({
         rush = fly * fly,
         gone = span(u, 0.96, 1.28),
         away = span(u, 0.06, 0.42);
-      const shade = `brightness(${1 - night * 0.52}) saturate(${1 - night * 0.18}) hue-rotate(${-night * 14}deg)`;
+      // Weak phones darken in a few steps: every new filter redraws four large pictures.
+      const shadow = light ? Math.round(night * 6) / 6 : night;
+      const shade = `brightness(${1 - shadow * 0.52}) saturate(${1 - shadow * 0.18}) hue-rotate(${-shadow * 14}deg)`;
       hills.style.transform = `scale(${1 + 0.05 * u + 0.4 * rush})`;
       front.style.transform = `translateY(${rush * 6}%) scale(${1 + 0.09 * u + 1.7 * rush})`;
       left.style.transform = `translate(${-u * 9 - rush * 90}%,${u * 5 + rush * 34}%) scale(${1 + 0.16 * u + 0.8 * rush})`;
       right.style.transform = `translate(${u * 9 + rush * 90}%,${u * 5 + rush * 34}%) scale(${1 + 0.16 * u + 0.8 * rush})`;
       for (const el of [hills, front, left, right]) {
-        el.style.filter = night > 0.01 ? shade : "";
+        el.style.filter = shadow > 0.01 ? shade : "";
         el.style.opacity = String(1 - gone);
       }
       words.style.transform = `translateY(${-away * 26}%) scale(${1 + away * 0.12})`;

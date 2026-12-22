@@ -27,7 +27,7 @@ main {
 .land {
   position: absolute;
   inset: 0;
-  background: url(/route.webp) center/100% 100%;
+  background: var(--pic-route) center/100% 100%;
 }
 .road .destination {
   position: absolute;

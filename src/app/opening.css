@@ -378,10 +378,10 @@
   will-change: transform;
 }
 .layer.hills {
-  background-image: url(/eve-hills.webp);
+  background-image: var(--pic-eve-hills);
 }
 .layer.front {
-  background-image: url(/eve-front.webp);
+  background-image: var(--pic-eve-front);
 }
 .near {
   position: absolute;
@@ -397,7 +397,7 @@
 .near.left i {
   position: absolute;
   inset: 0;
-  background: url(/eve-left.webp) left bottom / contain no-repeat;
+  background: var(--pic-eve-left) left bottom / contain no-repeat;
 }
 .near.right {
   right: -16%;
