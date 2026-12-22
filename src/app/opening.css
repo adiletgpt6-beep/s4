@@ -1126,3 +1126,12 @@ header > .tongue {
 .on-demo .live .thread {
   bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px);
 }
+
+.story article h2 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.story article h2.long {
+  font-size: 6cqw;
+  line-height: 1.25;
+}

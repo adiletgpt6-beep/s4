@@ -51,6 +51,15 @@ const strings = {
     "Hayatlarımızı birleştirdiğimiz bu özel günde sizleri de aramızda görmekten mutluluk duyarız.",
     "On this day we’ll become a family. We’d love to have you with us as we celebrate our wedding.",
   ],
+  // The same for one guest invited by name
+  inviteOne: [
+    "Биздин үй-бүлөбүздүн тарыхы башталган күндү сиз менен бирге өткөргүбүз келет. Үйлөнүү тоюбузга чакырабыз!",
+    "В этот день мы станем семьёй. Приглашаем вас на нашу свадьбу и будем счастливы разделить с вами эту радость!",
+    "Осы күні біз шаңырақ көтереміз. Сізді үйлену тойымызға шақырамыз. Қуанышымызға ортақ болыңыз!",
+    "Shu kuni biz oila quramiz. Sizni nikoh to‘yimizga taklif etamiz. Quvonchimizga sherik bo‘ling!",
+    "Hayatlarımızı birleştirdiğimiz bu özel günde sizi de aramızda görmekten mutluluk duyarız.",
+    "On this day we’ll become a family. We’d love to have you with us as we celebrate our wedding.",
+  ],
   save: [
     "Календарга кошуу",
     "Добавить в календарь",

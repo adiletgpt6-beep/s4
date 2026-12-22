@@ -3,7 +3,7 @@ import { preload } from "react-dom";
 import { Garland, Journey, Starlight, Petals } from "./Garden";
 import Keepsakes from "./Keepsakes";
 import { useFilm } from "./useFilm";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import Wreath from "./Wreath";
 import { useEffect, useRef, useState } from "react";
 import { wedding, languages, type Lang } from "../config";
@@ -15,6 +15,7 @@ import Reply from "./Reply";
 import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
 import { googleCalendar } from "../lib/event";
+import { address } from "../lib/guest";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
@@ -102,6 +103,11 @@ export default function Invitation() {
   const venue = ["uz", "tr", "en"].includes(lang)
     ? wedding.venueLatin
     : wedding.venue;
+  // A personal link greets its guest on the envelope, the first scene and the letter.
+  const dear = useMemo(() => address(guest, lang, greetings[lang]), [guest, lang, greetings]);
+  const greeting = dear && (
+    <span className={dear.text.length > 46 ? "guest long" : "guest"}>{dear.text}</span>
+  );
   const open = stage === "details",
     cover = stage === "cover";
   useEffect(() => {
@@ -342,7 +348,7 @@ export default function Invitation() {
           <>
             <button
               className="seal"
-              aria-label={[d.title, names, guest, d.tap].filter(Boolean).join(". ")}
+              aria-label={[dear?.text, d.title, names, d.tap].filter(Boolean).join(". ")}
               onClick={() => {
                 window.dispatchEvent(new Event("s4-open"));
                 trackInvitation("open");
@@ -350,9 +356,9 @@ export default function Invitation() {
               }}
             >
               <span className="coverText">
+                {greeting}
                 <small>{d.title}</small>
                 <strong>{names}</strong>
-                {guest && <span className="guest">{guest}</span>}
               </span>
               <span className="pulse">
                 <i />
@@ -393,6 +399,7 @@ export default function Invitation() {
                 <div className="sprite butterfly" />
               </div>
               <div className="words">
+                {greeting}
                 <small>{d.title}</small>
                 <h1>
                   <span>{names.split(" & ")[0]}</span>
@@ -439,8 +446,8 @@ export default function Invitation() {
             <Tale heading={d.story} names={names} chapters={tale[lang]} light={light} />
             <article>
               <Ornament />
-              <h2>{greetings[lang] ?? (guest ? guest + "!" : d.hello)}</h2>
-              <p>{typeof texts[lang] === "string" && texts[lang] ? (texts[lang] as string) : d.invite}</p>
+              <h2 className={dear && dear.text.length > 46 ? "long" : undefined}>{dear?.text ?? d.hello}</h2>
+              <p>{typeof texts[lang] === "string" && texts[lang] ? (texts[lang] as string) : dear?.one ? d.inviteOne : d.invite}</p>
               <div className="signature">{names}</div>
             </article>
           </section>

@@ -145,12 +145,14 @@ h1,
 }
 .guest {
   display: block;
-  font: 500 6cqw/1.15 var(--serif);
-  max-width: 80%;
-  margin: auto;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font: 500 6.2cqw/1.15 var(--serif);
+  max-width: 82%;
+  margin: 0 auto 2.4cqw;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.guest.long {
+  font-size: 4.6cqw;
 }
 .pulse {
   position: absolute;
