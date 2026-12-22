@@ -19,3 +19,7 @@ Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public 
 - ky (default), ru, kk, uz, tr, en
 
 Sample names, time in Bishkek, venue, map and palette live in src/config.ts. Localized copy and addresses live in src/text.ts. Keep schedule and event labels aligned. Run npm run typecheck after editing.
+
+## Love story
+
+src/components/Tale.tsx runs the section, taleTime.ts is its clock (sparks, words and film), taleLight.ts draws the rose, book, lake and heart with WebGL points. Texts and years are in src/tale.ts; the drawings follow this sample story, so change them together. Without WebGL or with reduced motion the chapters stay as plain cards over the film.

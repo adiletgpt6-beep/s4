@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { filmAt, filmLight, filmZoom, storyTime } from "./taleTime";
 const START = 4.55;
 // Keep one decoder mounted from the seal through the end of the invitation.
 export function useFilm(
@@ -37,19 +38,20 @@ export function useFilm(
         document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
       const midnight = top("footer") - innerHeight,
         story = document.querySelector<HTMLElement>(".tale")!,
-        chapter =
-          (5 * (scrollY - top(".tale"))) /
-          Math.max(1, story.offsetHeight - innerHeight);
-      // Film position at the start of each chapter: walk, meeting, smile, rose, heart.
-      const marks = [0, 0.2, 0.42, 0.57, 0.66, 0.73];
-      const at = Math.max(0, Math.min(4.999, chapter)),
-        i = Math.floor(at);
+        u = storyTime(top(".tale") - scrollY, story.offsetHeight, innerHeight);
       const progress =
         scrollY < midnight
-          ? marks[i] + (marks[i + 1] - marks[i]) * (at - i)
+          ? filmAt(u)
           : // The finale rests on the couple holding hands inside the heart.
             0.7 +
             0.06 * Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
+      // Sparks take over from the film for the title, the book and the lake.
+      const lit = story.classList.contains("lit");
+      el.style.opacity = String(lit ? filmLight(u) : 1);
+      // The still under the film must not shine through the drawings.
+      el.parentElement!.style.backgroundImage =
+        lit && el.style.visibility !== "hidden" ? "none" : "";
+      el.style.scale = String(lit && scrollY < midnight ? filmZoom(u) : 1);
       if (!Number.isFinite(el.duration)) return;
       target = START + (el.duration - 0.025 - START) * progress;
       seek();

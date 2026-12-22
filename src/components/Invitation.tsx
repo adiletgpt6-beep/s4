@@ -406,7 +406,7 @@ export default function Invitation() {
             </div>
           </section>
           <section className="story">
-            <Tale heading={d.story} chapters={tale[lang]} />
+            <Tale heading={d.story} names={names} chapters={tale[lang]} light={light} />
             <article>
               <Ornament />
               <h2>{greetings[lang] ?? (guest ? guest + "!" : d.hello)}</h2>

@@ -709,8 +709,13 @@ header > .tongue {
   text-align: center;
   color: #ffeccb;
 }
+.tale-stage canvas,
+.year,
+.thread {
+  display: none;
+}
 .tale.live {
-  height: calc((var(--count) * 0.95 + 1) * 100svh);
+  height: calc((var(--count) * 0.92 + 1) * 100svh);
 }
 .live .tale-stage {
   position: sticky;
@@ -719,23 +724,46 @@ header > .tongue {
   padding: 0;
   overflow: hidden;
 }
+/* Soft edges for the film and a dark ground for the words. */
 .live .tale-stage:before {
   content: "";
   position: absolute;
-  inset: 44% 0 0;
-  background: linear-gradient(transparent, #0b0605d9 38%, #0b0605f2);
+  inset: 0;
+  background:
+    linear-gradient(#0b0706 9%, transparent 24%),
+    linear-gradient(transparent 54%, #0b0706d9 69%, #0b0706 88%);
 }
-.tale-stage > small {
-  position: relative;
-  display: block;
-  letter-spacing: 0.24em;
-}
-.live .tale-stage > small {
+.live .tale-stage canvas {
   position: absolute;
-  top: 78px;
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tale-title {
+  margin-bottom: 8cqw;
+}
+.live .tale-title {
+  position: absolute;
+  inset: auto 4cqw 13svh;
+  margin: 0;
+}
+.tale-title h2 {
+  margin: 0;
+  font: italic 500 clamp(36px, 12cqw, 64px)/1.05 var(--serif);
+  background: linear-gradient(180deg, #fff6d6, #f0c26c 75%, #c98b3a);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px #ffb84f66);
+  padding: 0.08em 0 0.16em;
+}
+.tale-title span {
+  display: block;
+  margin-top: 4px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: #f0d6a4;
 }
 .page {
   padding: 7cqw;
@@ -745,77 +773,122 @@ header > .tongue {
 }
 .live .page {
   position: absolute;
-  inset: auto 0 max(64px, 8.5svh);
+  inset: 0 0 auto;
   margin: 0;
   padding: 0 7cqw;
   background: none;
 }
-.page b {
+.live .pages {
+  position: absolute;
+  inset: 71.5svh 0 0;
+}
+.live .page .date {
+  display: none;
+}
+.page .date,
+.year {
+  font: 400 clamp(46px, 15.5cqw, 80px)/1 var(--serif);
+  letter-spacing: 0.04em;
+  color: #f3c878;
+  text-shadow: 0 0 22px #ffb84f80;
+}
+.live .year {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 29.5svh;
+  display: flex;
+  justify-content: center;
+}
+.year span {
+  height: 1em;
+  width: 0.56em;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 16% 84%, transparent);
+}
+.year i {
   display: block;
-  font: 400 clamp(44px, 15cqw, 76px)/1.05 var(--serif);
-  letter-spacing: 0.06em;
-  background: linear-gradient(180deg, #fff6d6, #e9b75c 70%, #b97a2c);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 14px #ffb84f70);
+  font-style: normal;
+  will-change: transform;
+}
+.year b {
+  display: block;
+  height: 1em;
+  font-weight: 400;
+  text-align: center;
 }
 .page h3 {
-  margin: 1cqw 0 3cqw;
-  font: 500 clamp(24px, 7.4cqw, 38px)/1.12 var(--serif);
-  color: #ffe2a8;
+  margin: 0 0 2.6cqw;
+  font: italic 500 clamp(25px, 7.6cqw, 40px)/1.1 var(--serif);
+  color: #ffe6b4;
+  text-wrap: balance;
 }
 .page p {
   margin: 0 auto;
   max-width: none;
-  font: 400 clamp(18px, 5.1cqw, 26px)/1.36 var(--serif);
+  font: 400 clamp(18px, 5cqw, 26px)/1.34 var(--serif);
   text-wrap: pretty;
 }
-.beads {
-  display: none;
+.live .page p span {
+  display: inline-block;
+  white-space: pre;
 }
-.live .beads {
+/* A golden thread runs from chapter to chapter. */
+.live .thread {
   position: absolute;
-  bottom: max(26px, 3.4svh);
-  left: 0;
-  right: 0;
+  bottom: max(22px, 2.8svh);
+  left: 22%;
+  right: 22%;
+  height: 1px;
   display: flex;
-  justify-content: center;
-  gap: 14px;
+  justify-content: space-between;
+  align-items: center;
+  background: #e9b75c40;
 }
-.beads i {
-  width: 9px;
-  height: 9px;
+.thread:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #e9b75c, #fff0c0);
+  box-shadow: 0 0 8px #ffc766;
+  transform: scaleX(var(--done, 0));
+  transform-origin: left;
+}
+.thread i {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  margin: 0 -3px;
   rotate: 45deg;
+  background: #1a0f0a;
   border: 1px solid #ecc67f;
-  border-radius: 60% 0;
   transition: 0.5s;
 }
-.beads i.lit {
+.thread i.lit {
   background: #ff7d74;
-  border-color: #ffb3a6;
+  border-color: #ffc3b8;
   box-shadow: 0 0 12px 2px #ff6a5fa0;
-  scale: 1.3;
+  scale: 1.35;
 }
-@media (max-height: 650px) {
-  .page b {
-    font-size: 38px;
-  }
+@media (max-height: 700px) {
   .page h3 {
-    font-size: 23px;
-    margin: 0 0 6px;
+    font-size: 22px;
+    margin-bottom: 4px;
   }
   .page p {
-    font-size: 17px;
+    font-size: 16.5px;
+    line-height: 1.26;
   }
-  .live .page {
-    bottom: 48px;
+  .live .pages {
+    inset: 66svh 0 0;
   }
-  .live .beads {
-    bottom: 20px;
+  .live .year {
+    bottom: 35svh;
+    font-size: 42px;
   }
-}
-.page h3 {
-  text-wrap: balance;
+  .live .thread {
+    bottom: 14px;
+  }
 }
 .venue .btn img {
   width: 26px;

@@ -1,66 +1,145 @@
 import { useEffect, useRef } from "react";
+import { taleLight } from "./taleLight";
+import { clamp, ramp, SPAN, storyTime } from "./taleTime";
 
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const digits = "0123456789".split("");
 
-// Five chapters over the glowing film: scrolling moves the drawing and writes the words.
+// Our story, told by light: sparks draw a rose, a book, a sunrise and a heart,
+// the film joins in between, and the year rolls on by itself.
 export default function Tale({
   heading,
+  names,
   chapters,
+  light,
 }: {
   heading: string;
+  names: string;
   chapters: [string, string, string][];
+  light: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const count = chapters.length;
+  const ref = useRef<HTMLDivElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const track = ref.current!;
+    const track = ref.current!,
+      sheet = canvas.current!,
+      sparks = taleLight(sheet, light ? 4200 : 9000, light ? 1.25 : 2);
     track.classList.add("live");
-    const pages = [...track.querySelectorAll<HTMLElement>(".page")],
-      beads = [...track.querySelectorAll<HTMLElement>(".beads i")];
-    let raf = 0;
-    const pose = () => {
+    track.classList.toggle("lit", !!sparks);
+    sparks?.resize();
+    const find = (selector: string) => [...track.querySelectorAll<HTMLElement>(selector)],
+      pages = find(".page"),
+      words = pages.map((page) => [...page.querySelectorAll<HTMLElement>("p span")]),
+      wheels = find(".year i"),
+      [title] = find(".tale-title"),
+      [year] = find(".year"),
+      [thread] = find(".thread"),
+      knots = find(".thread i"),
+      years = chapters.map(([y]) => Number(y));
+    let raf = 0,
+      near = false,
+      eased = NaN;
+    const born = performance.now();
+    function frame(now: number) {
       raf = 0;
       const box = track.getBoundingClientRect(),
-        u = (-box.top / Math.max(1, box.height - innerHeight)) * count;
-      if (u < -2 || u > count + 2) return;
+        goal = storyTime(box.top, box.height, innerHeight);
+      // A little inertia makes the sparks feel alive under the finger.
+      eased = Math.abs(goal - eased) < 1.5 ? eased + (goal - eased) * 0.16 : goal;
+      const u = eased;
+      sparks?.draw(u, (now - born) / 1000);
+      sheet.style.opacity = String(ramp(u, -1.1, -0.7));
+
+      const shown = ramp(u, -0.35, 0.05) * (1 - ramp(u, 0.45, 0.7));
+      title.style.opacity = String(shown);
+      title.style.transform = `translateY(${(1 - ramp(u, -0.35, 0.05)) * 40 - ramp(u, 0.45, 0.7) * 40}px)`;
       pages.forEach((page, i) => {
-        const come = i ? clamp((u - i) / 0.16) : clamp((u + 0.55) / 0.35),
-          go = i === count - 1 ? 0 : clamp((u - i - 0.86) / 0.14),
+        // Chapter one follows the title, the last one stays.
+        const from = i + 0.72 + (i === 2 ? 0.42 : i === 3 ? 0.14 : 0),
+          to = i + 1.66 + (i === 2 ? 0.06 : 0),
+          come = ramp(u, from, from + 0.16),
+          go = i === pages.length - 1 ? 0 : ramp(u, to, to + 0.13),
           show = come * (1 - go);
         page.style.opacity = String(show);
         page.style.visibility = show ? "visible" : "hidden";
-        page.style.transform = `translateY(${(1 - come) * 34 - go * 30}px)`;
-        // Words light up one after another and are all readable by mid-chapter.
-        const lit = i ? (u - i - 0.06) / 0.42 : (u + 0.35) / 0.6,
-          words = page.querySelectorAll<HTMLElement>("p span");
-        words.forEach((word, n) => {
-          const k = lit * (words.length + 4) - n;
-          word.style.opacity = String(0.14 + 0.86 * clamp(k / 4));
+        page.style.transform = `translateY(${(1 - come) * 26 - go * 26}px)`;
+        const list = words[i],
+          reach = clamp((u - from - 0.02) / 0.3) * (list.length + 5);
+        list.forEach((word, n) => {
+          const k = clamp((reach - n) / 5);
+          word.style.opacity = String(k);
+          word.style.transform = `translateY(${(1 - k) * 12}px)`;
         });
-        beads[i].classList.toggle("lit", u > i - 0.02);
       });
+      // The year rolls like an old counter while the pages of the book turn.
+      let value = years[0];
+      for (let i = 1; i < years.length; i++) {
+        const at = i + 0.72;
+        value += (years[i] - years[i - 1]) * ramp(u, at - (i === 2 ? 0 : 0.1), at + (i === 2 ? 0.78 : 0.25));
+      }
+      let carry = value;
+      for (let k = 0; k < wheels.length; k++) {
+        const wheel = wheels[wheels.length - 1 - k],
+          turn = k ? Math.floor(value / 10 ** k) + Math.max(0, carry - 9) : value;
+        carry = ((turn % 10) + 10) % 10;
+        wheel.style.transform = `translateY(${(-carry * 100) / 11}%)`;
+      }
+      year.style.opacity = thread.style.opacity = String(ramp(u, 0.68, 0.9));
+      thread.style.setProperty("--done", String(clamp((u - 0.8) / (SPAN - 1.1))));
+      knots.forEach((knot, i) => knot.classList.toggle("lit", u > i + 0.78));
+      if (near) raf = requestAnimationFrame(frame);
+    }
+    // Draw only while the story is on or near the screen.
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        near = entry.isIntersecting && !document.hidden;
+        if (near && !raf) raf = requestAnimationFrame(frame);
+      },
+      { rootMargin: "30% 0px" },
+    );
+    watch.observe(track);
+    const wake = () => {
+      if (document.hidden) near = false;
+      else {
+        watch.unobserve(track);
+        watch.observe(track);
+      }
     };
-    const queue = () => {
-      raf ||= requestAnimationFrame(pose);
-    };
-    pose();
-    addEventListener("scroll", queue, { passive: true });
-    addEventListener("resize", queue);
+    const resize = () => sparks?.resize();
+    document.addEventListener("visibilitychange", wake);
+    addEventListener("resize", resize);
     return () => {
+      near = false;
       cancelAnimationFrame(raf);
-      removeEventListener("scroll", queue);
-      removeEventListener("resize", queue);
+      watch.disconnect();
+      document.removeEventListener("visibilitychange", wake);
+      removeEventListener("resize", resize);
+      track.classList.remove("live", "lit");
     };
-  }, [count, chapters]);
+  }, [chapters, light]);
   return (
-    <div className="tale" ref={ref} style={{ "--count": count } as React.CSSProperties}>
+    <div className="tale" ref={ref} style={{ "--count": SPAN } as React.CSSProperties}>
       <div className="tale-stage">
-        <small>{heading}</small>
+        <canvas ref={canvas} aria-hidden />
+        <div className="tale-title">
+          <h2>{heading}</h2>
+          <span>{names}</span>
+        </div>
+        <div className="year" aria-hidden>
+          {[0, 1, 2, 3].map((k) => (
+            <span key={k}>
+              <i>
+                {[...digits, "0"].map((n, at) => (
+                  <b key={at}>{n}</b>
+                ))}
+              </i>
+            </span>
+          ))}
+        </div>
         <div className="pages">
           {chapters.map(([year, title, text], i) => (
             <div className="page" key={i}>
-              <b>{year}</b>
+              <b className="date">{year}</b>
               <h3>{title}</h3>
               <p>
                 {text.split(" ").map((word, n) => (
@@ -70,7 +149,7 @@ export default function Tale({
             </div>
           ))}
         </div>
-        <div className="beads" aria-hidden>
+        <div className="thread" aria-hidden>
           {chapters.map((_, i) => (
             <i key={i} />
           ))}
