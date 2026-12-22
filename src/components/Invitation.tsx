@@ -13,6 +13,7 @@ import { Overture, Terrace } from "./Opening";
 import Reply from "./Reply";
 import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
+import { googleCalendar } from "../lib/event";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
@@ -56,8 +57,6 @@ function Ornament() {
 const date = new Date(wedding.date),
   tz = "Asia/Bishkek";
 const pad = (n: number) => String(n).padStart(2, "0");
-const stamp = (d: Date) =>
-  d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 function Countdown({ units }: { units: string }) {
   const [seconds, set] = useState(0);
   useEffect(() => {
@@ -297,14 +296,16 @@ export default function Invitation() {
   };
   const [year, month, day] = wedding.date.slice(0, 10).split("-").map(Number);
   const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
-  const calendar =
-    "https://calendar.google.com/calendar/render?" +
-    new URLSearchParams({
-      action: "TEMPLATE",
-      text: names,
-      dates: stamp(date) + "/" + stamp(new Date(+date + 5 * 3600000)),
-      location: venue + ", " + d.address,
-    });
+  // iPhones open the file in their own calendar, other devices use Google's.
+  const calendars = [
+    { name: "Google Calendar", href: googleCalendar(lang), target: "_blank" },
+    { name: "iPhone / Outlook (.ics)", href: `/calendar/${lang}.ics`, target: undefined },
+  ];
+  const apple =
+    open &&
+    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  const [main, other] = apple ? calendars.reverse() : calendars;
   return (
     <div className={light ? "sheet light" : "sheet"}>
       {open && <Starlight light={light} celebrate={done} />}
@@ -568,8 +569,11 @@ export default function Invitation() {
                 ),
               )}
             </div>
-            <a className="btn" href={calendar} target="_blank" rel="noreferrer">
+            <a className="btn" href={main.href} target={main.target} rel="noreferrer">
               {d.save} ↗
+            </a>
+            <a className="also" href={other.href} target={other.target} rel="noreferrer">
+              {other.name}
             </a>
                 </div>
               </Fly>
