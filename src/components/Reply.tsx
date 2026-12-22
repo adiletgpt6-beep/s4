@@ -182,7 +182,7 @@ export default function Reply({
           <p role="alert">{d.lost}</p>
         ) : (
           <form onSubmit={send} aria-busy={sending} noValidate>
-            <p className="lead">{d.lead}</p>
+            {d.lead && <p className="lead">{d.lead}</p>}
             <label className="field">
               {d.name}
               <input

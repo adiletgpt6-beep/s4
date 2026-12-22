@@ -18,7 +18,7 @@ Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public 
 - The film and effects are chosen for the device automatically; for checks a link can force them with /?quality=light, medium or high. The first 4.55 seconds play on tap, then scrolling controls the film until the final frame.
 - ky (default), ru, kk, uz, tr, en
 
-Sample names, time in Bishkek, venue, map and palette live in src/config.ts. Localized copy and addresses live in src/text.ts. Keep schedule and event labels aligned. Run npm run typecheck after editing.
+For a client copy follow docs/COPY_TEMPLATE.md. Sample names, dates, venue, map and palette live in src/config.ts, localized copy and addresses in src/text.ts. Keep schedule and event labels aligned. After editing run npm run typecheck, build and npm test.
 
 ## Love story
 

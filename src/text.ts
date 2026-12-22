@@ -1,4 +1,5 @@
-import type { Lang } from "./config";
+import { wedding, type Lang } from "./config";
+import { dayMonth } from "./lib/when";
 const strings = {
   rings: [
     "Эки жүрөк, бир тагдыр",
@@ -158,7 +159,7 @@ const strings = {
     "Keep scrolling",
   ],
   form: ["Конок анкетасы", "Анкета гостя", "Қонақ сауалнамасы", "Mehmon anketasi", "Katılım formu", "RSVP"],
-  lead: ["Сураныч, жообуңузду 8-сентябрь күнүнө чейин билдириңиз.", "Пожалуйста, сообщите о своём решении не позднее 8 сентября.", "Жауабыңызды 8 қыркүйек күніне дейін хабарлауыңызды сұраймыз.", "Iltimos, javobingizni 8-sentabr kunigacha bildiring.", "Lütfen yanıtınızı en geç 8 Eylül günü iletin.", "Please let us know whether you can attend by 8 September."],
+  lead: ["Сураныч, жообуңузду {until} күнүнө чейин билдириңиз.", "Пожалуйста, сообщите о своём решении не позднее {until}.", "Жауабыңызды {until} күніне дейін хабарлауыңызды сұраймыз.", "Iltimos, javobingizni {until} kunigacha bildiring.", "Lütfen yanıtınızı en geç {until} günü iletin.", "Please let us know whether you can attend by {until}."],
   name: ["Атыңыз-жөнүңүз", "Ваше имя и фамилия", "Аты-жөніңіз", "Ism-familiyangiz", "Adınız ve soyadınız", "Your full name"],
   sample: ["Мисалы: Айгерим Асанова", "Например: Айгерим Асанова", "Мысалы: Айгерім Асанова", "Masalan: Aygerim Asanova", "Örneğin: Aygerim Asanova", "For example: Aygerim Asanova"],
   coming: ["Тойго келесизби?", "Вы придёте на свадьбу?", "Тойға келесіз бе?", "To‘yga kelasizmi?", "Düğüne katılacak mısınız?", "Will you attend?"],
@@ -281,9 +282,13 @@ const strings = {
 };
 export function dictionary(lang: Lang) {
   const i = { ky: 0, ru: 1, kk: 2, uz: 3, tr: 4, en: 5 }[lang];
-  return Object.fromEntries(
+  const words = Object.fromEntries(
     Object.entries(strings).map(([key, values]) => [key, values[i]]),
   ) as Record<keyof typeof strings, string>;
+  words.lead = wedding.replyBy
+    ? words.lead.replace("{until}", dayMonth(wedding.replyBy, lang))
+    : "";
+  return words;
 }
 export const calendarWords: Partial<
   Record<Lang, { months: string; days: string; short: string }>

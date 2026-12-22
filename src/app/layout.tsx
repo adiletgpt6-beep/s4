@@ -1,3 +1,5 @@
+import type { Metadata, Viewport } from "next";
+import { share, shareLang } from "../lib/share";
 import "@fontsource/great-vibes/400.css";
 import "@fontsource/cormorant-infant/500.css";
 import "@fontsource/manrope/500.css";
@@ -6,13 +8,25 @@ import "./garden.css";
 import "./cinema.css";
 import "./world.css";
 import "./opening.css";
-export const metadata = {
-  title: "Данияр & Айпери · 18.09.2027",
+
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+export const metadata: Metadata = {
+  metadataBase: new URL(site ? `https://${site}` : "http://localhost:3000"),
+  title: share.heading,
+  description: share.description,
   robots: { index: false },
+  openGraph: {
+    type: "website",
+    title: share.heading,
+    description: share.description,
+    images: [{ url: "/share.jpg", width: 1200, height: 630, type: "image/jpeg" }],
+  },
+  twitter: { card: "summary_large_image" },
 };
+export const viewport: Viewport = { themeColor: "#eee0c9" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ky">
+    <html lang={shareLang}>
       <body>{children}</body>
     </html>
   );

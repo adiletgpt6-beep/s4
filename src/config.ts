@@ -2,6 +2,8 @@ export const wedding = {
   names: ["Данияр", "Айпери"],
   latin: ["Daniyar", "Aiperi"],
   date: "2027-09-18T17:00:00+06:00",
+  // Guests are asked to answer by this day; "" hides the sentence.
+  replyBy: "2027-09-08",
   venue: "Ала-Тоо",
   venueLatin: "Ala-Too",
   map: "https://2gis.kg/bishkek/firm/70000001021696566",

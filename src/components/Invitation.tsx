@@ -16,6 +16,7 @@ import Reply from "./Reply";
 import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
 import { googleCalendar } from "../lib/event";
+import { SITE_LANGUAGE } from "../config/invitation-site";
 import { address } from "../lib/guest";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
@@ -84,7 +85,7 @@ function Countdown({ units }: { units: string }) {
   );
 }
 export default function Invitation() {
-  const [lang, change] = useState<Lang>("ky"),
+  const [lang, change] = useState<Lang>(SITE_LANGUAGE ?? "ky"),
     [guest, personalize] = useState(""),
     [stage, show] = useState("cover"),
     [quality, choose] = useState("auto");
@@ -97,6 +98,7 @@ export default function Invitation() {
     [greetings, greet] = useState<Partial<Record<Lang, string>>>({});
   const picked = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
+  const chapters = useMemo(() => tale(lang), [lang]);
   const d = dictionary(lang),
     names = (
       ["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names
@@ -153,7 +155,7 @@ export default function Invitation() {
         )
           return;
         arrange(wanted);
-        if (!picked.current) change(wanted[0]);
+        if (!picked.current && !SITE_LANGUAGE) change(wanted[0]);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -445,7 +447,7 @@ export default function Invitation() {
             </div>
           </section>
           <section className="story">
-            <Tale heading={d.story} names={names} chapters={tale[lang]} light={light} />
+            <Tale heading={d.story} names={names} chapters={chapters} light={light} />
             <article>
               <Ornament />
               <h2 className={dear && dear.text.length > 46 ? "long" : undefined}>{dear?.text ?? d.hello}</h2>
