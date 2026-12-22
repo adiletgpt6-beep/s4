@@ -6,6 +6,7 @@
   margin: 0 auto;
   width: min(100%, 520px);
   height: 100lvh;
+  min-height: calc(100 * var(--svh, 1svh));
   pointer-events: none;
 }
 .sky {
@@ -125,7 +126,7 @@
 .pinned > .scene {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: calc(100 * var(--svh, 1svh));
   padding: 0;
   overflow: clip;
 }
@@ -173,14 +174,14 @@
   padding: 0;
 }
 .countdown.pinned {
-  height: 260svh;
+  height: calc(260 * var(--svh, 1svh));
 }
 .countdown {
-  margin-top: 30svh;
+  margin-top: calc(30 * var(--svh, 1svh));
 }
 .hang {
   position: relative;
-  padding-top: min(44cqw, 20svh);
+  padding-top: min(44cqw, calc(20 * var(--svh, 1svh)));
 }
 .pinned .hang {
   position: absolute;
@@ -196,15 +197,15 @@
   position: relative;
 }
 .calendar.pinned {
-  height: 240svh;
-  margin-top: -150svh;
+  height: calc(240 * var(--svh, 1svh));
+  margin-top: calc(-150 * var(--svh, 1svh));
 }
 .middle {
   padding: 0 6cqw;
 }
 .pinned .middle {
   position: absolute;
-  inset: max(9svh, 76px) 0 auto;
+  inset: max(calc(9 * var(--svh, 1svh)), 76px) 0 auto;
 }
 .card {
   position: relative;
@@ -237,7 +238,7 @@
   position: relative;
 }
 .calendar.pinned + .program {
-  margin-top: -145svh;
+  margin-top: calc(-145 * var(--svh, 1svh));
 }
 
 /* The wreath swings on two silk ribbons. */
@@ -283,7 +284,7 @@
   padding: 0 7cqw;
 }
 .unroll.live {
-  height: 285svh;
+  height: calc(285 * var(--svh, 1svh));
 }
 .roll {
   --fit: 1;
@@ -291,7 +292,7 @@
 }
 .live .roll {
   position: sticky;
-  top: max(9svh, 76px);
+  top: max(calc(9 * var(--svh, 1svh)), 76px);
   transform: scale(var(--fit));
   transform-origin: 50% 0;
 }
@@ -384,15 +385,15 @@
     0 0 16px #47254a;
 }
 .dress.pinned {
-  height: 285svh;
-  margin-top: 10svh;
+  height: calc(285 * var(--svh, 1svh));
+  margin-top: calc(10 * var(--svh, 1svh));
 }
 .dress .heading {
   padding: 0 8cqw;
 }
 .pinned .heading {
   position: absolute;
-  inset: max(12svh, 92px) 0 auto;
+  inset: max(calc(12 * var(--svh, 1svh)), 92px) 0 auto;
 }
 .dress h2 {
   margin-bottom: 3cqw;
@@ -406,7 +407,7 @@
 }
 .pinned .colors {
   position: absolute;
-  inset: auto 0 9svh;
+  inset: auto 0 calc(9 * var(--svh, 1svh));
   margin: 0;
 }
 .dress .colors i {
@@ -417,7 +418,7 @@
     0 6px 14px #3b1b3c80;
 }
 .scape.dinner {
-  max-height: 72svh;
+  max-height: calc(72 * var(--svh, 1svh));
   background-size: cover;
   background-position: 50% 0;
 }
@@ -432,21 +433,21 @@
   pointer-events: none;
 }
 .lights .garland {
-  top: 33svh;
+  top: calc(33 * var(--svh, 1svh));
 }
 
 /* Midnight: the reply becomes a letter. */
 .night {
-  padding: 0 0 26svh;
+  padding: 0 0 calc(26 * var(--svh, 1svh));
 }
 .dress.pinned + .night.pinned {
-  margin-top: -155svh;
+  margin-top: calc(-155 * var(--svh, 1svh));
 }
 .night .garland {
-  top: 17svh;
+  top: calc(17 * var(--svh, 1svh));
 }
 .night.pinned #rsvp {
-  margin-top: 40svh;
+  margin-top: calc(40 * var(--svh, 1svh));
 }
 .scape.garden {
   mask-image: linear-gradient(
@@ -458,7 +459,7 @@
   );
 }
 #rsvp {
-  scroll-margin-top: 24svh;
+  scroll-margin-top: calc(24 * var(--svh, 1svh));
 }
 .reply {
   position: relative;
@@ -476,87 +477,7 @@
   margin-top: 5cqw;
 }
 .reply.done article {
-  animation: rise 0.8s both;
-}
-.sealing article {
-  animation: fold 1s 0.1s cubic-bezier(0.6, 0, 0.4, 1) both;
-  transform-origin: 50% calc(var(--here, 14cqw) + 18cqw);
-}
-@keyframes fold {
-  45% {
-    transform: perspective(900px) rotateX(28deg) scale(0.8, 0.55);
-    opacity: 1;
-  }
-  100% {
-    transform: perspective(900px) rotateX(0) scale(0.5, 0.2);
-    opacity: 0;
-  }
-}
-.envelope {
-  position: absolute;
-  top: var(--here, 14cqw);
-  left: 50%;
-  width: 58cqw;
-  height: 38cqw;
-  margin-left: -29cqw;
-  perspective: 700px;
-  filter: drop-shadow(0 10px 16px #0a0c2a80);
-  animation: arrive 0.6s 0.7s both;
-}
-.envelope i {
-  position: absolute;
-  inset: 0;
-  display: block;
-}
-.envelope:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #d9c29c;
-  border-radius: 3px;
-}
-.note {
-  margin: 2cqw 3cqw;
-  background: #fffaf0;
-  display: grid !important;
-  place-items: center;
-  animation: tuck 0.8s 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
-}
-.note img {
-  width: 80%;
-}
-.note b {
-  font: 400 8cqw var(--script);
-  color: #a8621f;
-}
-.pocket {
-  background:
-    linear-gradient(33.200deg, #fff4dd 49.800%, #cfb184 50%, transparent 50.500%)
-      left / 50.200% 100% no-repeat,
-    linear-gradient(
-        -33.200deg,
-        #fbecd0 49.800%,
-        #cfb184 50%,
-        transparent 50.500%
-      )
-      right / 50.200% 100% no-repeat;
-  border-radius: 3px;
-}
-.flap {
-  bottom: 38% !important;
-  background: linear-gradient(#fff8e8, #f2ddb8);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform-origin: 50% 0;
-  animation: shut 0.6s 1.35s ease-in both;
-}
-.wax {
-  inset: 28% auto auto 50% !important;
-  width: 14cqw;
-  height: 14cqw;
-  margin-left: -7cqw;
-  background: url(/wax.webp) center/contain;
-  filter: drop-shadow(0 2px 3px #58391780);
-  animation: stamp 0.4s 1.9s cubic-bezier(0.5, 0, 0.7, 1) both;
+  animation: rise 0.5s both;
 }
 .courier {
   left: 0;
@@ -565,28 +486,18 @@
   background-position: right bottom;
   opacity: 0;
   z-index: 2;
+  pointer-events: none;
 }
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
-  }
+.sent-as {
+  margin-top: 3cqw;
+  font-size: 15px;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
 }
-@keyframes tuck {
-  from {
-    transform: translateY(-62%);
-  }
-}
-@keyframes shut {
-  from {
-    transform: rotateX(178deg);
-  }
-}
-@keyframes stamp {
-  from {
-    transform: scale(3);
-    opacity: 0;
-  }
+.sent-as q {
+  display: block;
+  margin-top: 1cqw;
+  font-style: italic;
 }
 footer {
   background: none;
@@ -609,5 +520,5 @@ footer {
   display: none;
 }
 #rsvp {
-  min-height: 66svh;
+  min-height: calc(66 * var(--svh, 1svh));
 }

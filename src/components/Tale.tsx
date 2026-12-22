@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { tall } from "./screen";
 import { taleLight } from "./taleLight";
 import { clamp, ramp, SPAN, storyTime } from "./taleTime";
 
@@ -43,7 +44,7 @@ export default function Tale({
     function frame(now: number) {
       raf = 0;
       const box = track.getBoundingClientRect(),
-        goal = storyTime(box.top, box.height, innerHeight);
+        goal = storyTime(box.top, box.height, tall());
       // A little inertia makes the sparks feel alive under the finger.
       eased = Math.abs(goal - eased) < 1.5 ? eased + (goal - eased) * 0.16 : goal;
       const u = eased;

@@ -61,8 +61,8 @@
   background: #ffe6c3;
   color: #633712;
   mask-image: linear-gradient(black 89%, transparent);
-  height: max(100svh, 167cqw);
-  padding-top: max(82px, 11svh);
+  height: max(calc(100 * var(--svh, 1svh)), 167cqw);
+  padding-top: max(82px, calc(11 * var(--svh, 1svh)));
 }
 .horizon {
   position: absolute;
@@ -85,19 +85,19 @@
   top: -8%;
 }
 .hero h1 {
-  font-size: min(16cqw, 8svh);
+  font-size: min(16cqw, calc(8 * var(--svh, 1svh)));
   margin: 3cqw auto 2cqw;
   line-height: 1.05;
 }
 .hero em {
-  font-size: min(7cqw, 3.5svh);
+  font-size: min(7cqw, calc(3.5 * var(--svh, 1svh)));
 }
 .hero .date {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 3cqw;
-  font-size: min(6cqw, 3.2svh);
+  font-size: min(6cqw, calc(3.2 * var(--svh, 1svh)));
 }
 .date:before,
 .date:after {
@@ -315,7 +315,7 @@
 }
 .again {
   position: absolute;
-  bottom: max(4svh, env(safe-area-inset-bottom));
+  bottom: max(calc(4 * var(--svh, 1svh)), env(safe-area-inset-bottom));
   background: #26160ece;
   color: #ffe8bc;
   left: 50%;
@@ -415,7 +415,7 @@
 }
 @media (max-height: 650px) {
   .hero h1 {
-    font-size: min(13cqw, 7.4svh);
+    font-size: min(13cqw, calc(7.4 * var(--svh, 1svh)));
   }
   .hero {
     padding-top: 72px;

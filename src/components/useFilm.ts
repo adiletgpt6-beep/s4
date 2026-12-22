@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { tall } from "./screen";
 import { filmAt, filmLight, filmZoom, storyTime } from "./taleTime";
 const START = 4.55;
 // Keep one decoder mounted from the seal through the end of the invitation.
@@ -31,14 +32,14 @@ export function useFilm(
       raf = 0;
       const range = Math.max(
         1,
-        document.documentElement.scrollHeight - innerHeight,
+        document.documentElement.scrollHeight - tall(),
       );
       // The film rests while the painted sky covers it and resumes for the finale.
       const top = (selector: string) =>
         document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
-      const midnight = top("footer") - innerHeight,
+      const midnight = top("footer") - tall(),
         story = document.querySelector<HTMLElement>(".tale")!,
-        u = storyTime(top(".tale") - scrollY, story.offsetHeight, innerHeight);
+        u = storyTime(top(".tale") - scrollY, story.offsetHeight, tall());
       const progress =
         scrollY < midnight
           ? filmAt(u)
@@ -47,7 +48,7 @@ export function useFilm(
             0.06 * Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
       // Sparks take over from the film for the title, the book and the lake.
       // Once the sunset covers it, the film waits unseen until its own chapter.
-      const lit = story.classList.contains("lit") && scrollY > innerHeight * 0.5;
+      const lit = story.classList.contains("lit") && scrollY > tall() * 0.5;
       el.style.opacity = String(lit ? filmLight(u) : 1);
       // The still under the film must not shine through the drawings.
       el.parentElement!.style.backgroundImage =

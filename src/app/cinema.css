@@ -3,7 +3,7 @@ main {
   overflow: clip;
 }
 .trip {
-  height: 205svh;
+  height: calc(205 * var(--svh, 1svh));
   position: relative;
 }
 .venue {
@@ -12,9 +12,9 @@ main {
   background: linear-gradient(#f0d3a4, #fff3d3 50%, #f8dbbd);
 }
 .trip .road {
-  width: min(100%, 49svh);
+  width: min(100%, calc(49 * var(--svh, 1svh)));
   position: sticky;
-  top: max(13svh, 74px);
+  top: max(calc(13 * var(--svh, 1svh)), 74px);
   margin: 0 auto;
   overflow: hidden;
   transform: none;
@@ -62,14 +62,14 @@ main {
 .jewel {
   display: none;
   position: relative;
-  height: 380svh;
+  height: calc(380 * var(--svh, 1svh));
   padding: 0;
   text-align: center;
   color: #fbe5b6;
   mask-image: linear-gradient(
     transparent,
-    black 22svh,
-    black calc(100% - 9svh),
+    black calc(22 * var(--svh, 1svh)),
+    black calc(100% - calc(9 * var(--svh, 1svh))),
     transparent
   );
   background: #0d0708;
@@ -82,7 +82,7 @@ main {
   --finale: 0;
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: calc(100 * var(--svh, 1svh));
   overflow: hidden;
   isolation: isolate;
   background: radial-gradient(
@@ -94,7 +94,7 @@ main {
 }
 .stage small {
   position: absolute;
-  inset: max(13svh, 92px) 0 auto;
+  inset: max(calc(13 * var(--svh, 1svh)), 92px) 0 auto;
   letter-spacing: 0.25em;
   opacity: var(--intro);
   transform: translateY(calc((1 - var(--intro)) * -24px));
@@ -123,7 +123,7 @@ main {
 }
 .finish {
   position: absolute;
-  inset: auto 0 11svh;
+  inset: auto 0 calc(11 * var(--svh, 1svh));
   opacity: var(--finale);
   transform: translateY(calc((1 - var(--finale)) * 30px));
   visibility: hidden;
@@ -136,8 +136,8 @@ main {
   pointer-events: auto;
 }
 .engraving {
-  font: 400 min(13cqw, 8svh) / 1.2 var(--script);
-  margin: 0 auto 2svh;
+  font: 400 min(13cqw, calc(8 * var(--svh, 1svh))) / 1.2 var(--script);
+  margin: 0 auto calc(2 * var(--svh, 1svh));
   text-shadow:
     0 0 14px #ffae5690,
     0 0 40px #ff7a4d70;
@@ -201,7 +201,7 @@ main {
 }
 .cue {
   position: absolute;
-  inset: auto 0 9svh;
+  inset: auto 0 calc(9 * var(--svh, 1svh));
   font-size: 12px;
   letter-spacing: 0.12em;
   opacity: var(--cue, 1);

@@ -253,16 +253,16 @@
   animation: none;
 }
 .sheet .hero.live {
-  height: 230svh;
+  height: calc(230 * var(--svh, 1svh));
 }
 /* The next scene rises while the evening fades, with no empty stretch between. */
 .sheet .hero.live + .view {
   height: 0;
-  margin-top: -60svh;
+  margin-top: calc(-60 * var(--svh, 1svh));
 }
 .terrace {
   position: relative;
-  height: 100svh;
+  height: calc(100 * var(--svh, 1svh));
   overflow: clip;
   isolation: isolate;
 }
@@ -285,7 +285,7 @@
   z-index: -2;
   bottom: 0;
   left: 50%;
-  width: max(100%, 56.25svh);
+  width: max(100%, calc(56.25 * var(--svh, 1svh)));
   aspect-ratio: 9/16;
   translate: -50% 0;
 }
@@ -331,7 +331,7 @@
 }
 .words {
   position: relative;
-  padding-top: max(82px, 11svh);
+  padding-top: max(82px, calc(11 * var(--svh, 1svh)));
 }
 .words span {
   display: block;
@@ -706,7 +706,7 @@ header > .tongue {
   margin: 0;
 }
 .sheet .story article {
-  margin: 0 8cqw 14svh;
+  margin: 0 8cqw calc(14 * var(--svh, 1svh));
 }
 .tale-stage {
   position: relative;
@@ -720,13 +720,13 @@ header > .tongue {
   display: none;
 }
 .tale.live {
-  height: calc((var(--count) * 0.92 + 1) * 100svh);
-  mask-image: linear-gradient(transparent, black 26svh);
+  height: calc((var(--count) * 0.92 + 1) * calc(100 * var(--svh, 1svh)));
+  mask-image: linear-gradient(transparent, black calc(26 * var(--svh, 1svh)));
 }
 .live .tale-stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: calc(100 * var(--svh, 1svh));
   padding: 0;
   overflow: hidden;
 }
@@ -751,7 +751,7 @@ header > .tongue {
 }
 .live .tale-title {
   position: absolute;
-  inset: auto 4cqw 13svh;
+  inset: auto 4cqw calc(13 * var(--svh, 1svh));
   margin: 0;
 }
 .tale-title h2 {
@@ -786,7 +786,7 @@ header > .tongue {
 }
 .live .pages {
   position: absolute;
-  inset: 71.5svh 0 0;
+  inset: calc(71.5 * var(--svh, 1svh)) 0 0;
 }
 .live .page .date {
   display: none;
@@ -802,7 +802,7 @@ header > .tongue {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 29.5svh;
+  bottom: calc(29.5 * var(--svh, 1svh));
   display: flex;
   justify-content: center;
 }
@@ -842,7 +842,7 @@ header > .tongue {
 /* A golden thread runs from chapter to chapter. */
 .live .thread {
   position: absolute;
-  bottom: max(22px, 2.8svh);
+  bottom: max(22px, calc(2.8 * var(--svh, 1svh)));
   left: 22%;
   right: 22%;
   height: 1px;
@@ -886,10 +886,10 @@ header > .tongue {
     line-height: 1.26;
   }
   .live .pages {
-    inset: 66svh 0 0;
+    inset: calc(66 * var(--svh, 1svh)) 0 0;
   }
   .live .year {
-    bottom: 35svh;
+    bottom: calc(35 * var(--svh, 1svh));
     font-size: 42px;
   }
   .live .thread {

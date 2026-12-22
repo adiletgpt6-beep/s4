@@ -455,8 +455,8 @@ main {
   --accent: #9d4918;
 }
 .hero {
-  height: max(100svh, 155cqw);
-  padding: max(80px, 11svh) 0 0;
+  height: max(calc(100 * var(--svh, 1svh)), 155cqw);
+  padding: max(80px, calc(11 * var(--svh, 1svh))) 0 0;
   background:
     linear-gradient(
       #fff6dfbd,
@@ -671,7 +671,7 @@ time {
   padding: 0 6cqw;
   outline: 0;
   background: none;
-  scroll-margin-top: 25svh;
+  scroll-margin-top: calc(25 * var(--svh, 1svh));
 }
 footer {
   color: #fff1ca;
@@ -722,6 +722,7 @@ footer .signature {
 .intro.details {
   position: fixed;
   inset: 0;
+  min-height: calc(100 * var(--svh, 1svh));
   margin: auto;
   width: min(100%, 520px);
   background: #100a08 url(/rose.webp) center/contain no-repeat;
@@ -767,10 +768,10 @@ main form {
   border-radius: 0;
   box-shadow: none;
   border: none;
-  height: 80svh;
+  height: calc(80 * var(--svh, 1svh));
 }
 .calendar {
-  margin-bottom: 62svh;
+  margin-bottom: calc(62 * var(--svh, 1svh));
 }
 .program {
   mask-image: linear-gradient(transparent, black 10%, black 84%, transparent);
@@ -787,12 +788,12 @@ main form {
   padding-bottom: 40cqw;
 }
 .view {
-  height: 61svh;
+  height: calc(61 * var(--svh, 1svh));
 }
 footer {
   background: linear-gradient(#08050600, #08050680 13%, transparent 32%);
-  height: 100svh;
-  padding: 10svh 0 0;
+  height: calc(100 * var(--svh, 1svh));
+  padding: calc(10 * var(--svh, 1svh)) 0 0;
   color: #ffedc6;
   text-shadow: 0 2px 6px #000;
 }
@@ -801,7 +802,7 @@ footer .signature {
 }
 @media (max-height: 550px) {
   footer .signature {
-    font-size: 8svh;
+    font-size: calc(8 * var(--svh, 1svh));
   }
   .hero small {
     visibility: visible;

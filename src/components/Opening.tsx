@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { tall } from "./screen";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const span = (v: number, a: number, b: number) => {
@@ -205,7 +206,7 @@ export function Terrace({
       sparks: Spark[] = [];
     const colors = ["#ffcf6b", "#ff8f8a", "#c9b2ff", "#fff1c9", "#ff9ed0"];
     function pose() {
-      const vh = innerHeight,
+      const vh = tall(),
         u = -track.getBoundingClientRect().top / vh;
       shown = u < 1.5;
       night = span(u, 0.15, 0.7);

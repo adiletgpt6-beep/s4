@@ -8,6 +8,7 @@ import {
 } from "../lib/invitation-replies";
 
 import { ease, hold } from "./glide";
+import { tall } from "./screen";
 
 type Words = ReturnType<typeof dictionary>;
 
@@ -26,7 +27,8 @@ export default function Reply({
     [reply, respond] = useState(""),
     [count, setCount] = useState(1),
     [wish, setWish] = useState(""),
-    [phase, go] = useState<"form" | "sealing" | "done">("form"),
+    [phase, go] = useState<"form" | "done">("form"),
+    [flying, fly] = useState(false),
     // undefined while a personal link is loading, null for the shared link.
     [personal, know] = useState<PersonalInvitation | null>(),
     [lost, lose] = useState(false),
@@ -34,19 +36,18 @@ export default function Reply({
     [sending, wait] = useState(false),
     [problem, report] = useState<"" | "nameless" | "failed" | "unlinked">("");
   const root = useRef<HTMLDivElement>(null),
-    letter = useRef<HTMLDivElement>(null),
     dove = useRef<HTMLDivElement>(null),
     who = useRef<HTMLInputElement>(null),
     settle = useRef(false);
 
   useLayoutEffect(() => {
     // The thank-you card is much shorter than the form. It appears where the
-    // guest is looking instead of sending the page up or down.
+    // guest was looking instead of sending the page up or down.
     if (phase !== "done" || !settle.current) return;
     settle.current = false;
     const box = root.current!.getBoundingClientRect();
     window.scrollBy({
-      top: box.top - (innerHeight - box.height) / 2,
+      top: box.top - (tall() - box.height) / 2,
       behavior: "instant",
     });
   }, [phase]);
@@ -74,54 +75,37 @@ export default function Reply({
   }, []);
 
   useEffect(() => {
-    if (phase !== "sealing") return;
-    let live = true;
+    if (!flying) return;
+    // The answer is already on the screen. A dove takes it to the car above it.
     const bird = dove.current!,
-      envelope = letter.current!;
-    const timers = [
-      // The dove picks up the sealed letter and carries it to the car.
-      setTimeout(() => {
-        const from = envelope.getBoundingClientRect(),
-          // Light quality has no car: the dove flies off to the upper corner.
-          goal =
-            document.querySelector(".traveller")?.getBoundingClientRect() ??
-            new DOMRect(from.right, from.top - innerHeight * 0.6, 0, 0),
-          size = bird.offsetWidth,
-          box = root.current!.getBoundingClientRect();
-        const px = from.left - box.left + from.width / 2 - size * 0.62,
-          py = from.top - box.top + from.height / 2 - size * 0.52,
-          gx = goal.left - box.left + goal.width / 2 - size / 2,
-          gy = goal.top - box.top + goal.height / 2 - size / 2;
-        const place = (x: number, y: number, s: number, r: number) =>
-          `translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
-        bird.animate(
-          [
-            { transform: place(-size * 1.6, py - 190, 0.8, 18), opacity: 1 },
-            { transform: place(px, py, 1, 4), opacity: 1, offset: 0.36, easing: "ease-in-out" },
-            { transform: place(px, py - 8, 1, 0), opacity: 1, offset: 0.46, easing: "cubic-bezier(.5,0,.4,1)" },
-            { transform: place((px + gx) / 2 - 60, (py + gy) / 2, 0.8, -14), opacity: 1, offset: 0.74 },
-            { transform: place(gx, gy, 0.28, -4), opacity: 1 },
-          ],
-          { duration: 3300, fill: "forwards", easing: "ease-out" },
-        );
-        envelope.animate([{ opacity: 1 }, { opacity: 0, scale: 0.55 }], {
-          delay: 1180,
-          duration: 300,
-          fill: "forwards",
-        });
-      }, 2300),
-      setTimeout(() => window.dispatchEvent(new Event("s4-celebrate")), 5550),
-      setTimeout(() => {
-        if (!live) return;
-        go("done");
-        onDone(true);
-      }, 6300),
-    ];
-    return () => {
-      live = false;
-      timers.forEach(clearTimeout);
+      box = root.current!.getBoundingClientRect(),
+      goal =
+        document.querySelector(".traveller")?.getBoundingClientRect() ??
+        // Light quality has no car: the dove flies off to the upper corner.
+        new DOMRect(box.right - 40, -160, 0, 0),
+      size = bird.offsetWidth,
+      px = box.width / 2 - size * 0.62,
+      py = -size * 0.62,
+      gx = goal.left - box.left + goal.width / 2 - size / 2,
+      gy = goal.top - box.top + goal.height / 2 - size / 2;
+    const place = (x: number, y: number, scale: number, turn: number) =>
+      `translate(${x}px,${y}px) scale(${scale}) rotate(${turn}deg)`;
+    const flight = bird.animate(
+      [
+        { transform: place(-size * 1.6, py - 120, 0.8, 18), opacity: 1 },
+        { transform: place(px, py, 1, 4), opacity: 1, offset: 0.36, easing: "ease-in-out" },
+        { transform: place(px, py - 8, 1, 0), opacity: 1, offset: 0.46, easing: "cubic-bezier(.5,0,.4,1)" },
+        { transform: place((px + gx) / 2 - 60, (py + gy) / 2, 0.8, -14), opacity: 1, offset: 0.74 },
+        { transform: place(gx, gy, 0.28, -4), opacity: 1 },
+      ],
+      { delay: 350, duration: 3000, easing: "ease-out" },
+    );
+    flight.onfinish = () => {
+      window.dispatchEvent(new Event("s4-celebrate"));
+      fly(false);
     };
-  }, [phase, onDone]);
+    return () => flight.cancel();
+  }, [flying]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -156,52 +140,39 @@ export default function Reply({
     } finally {
       wait(false);
     }
-    // The dove leaves only with an answer that has really been saved.
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Only an answer that has really been saved gets here.
     settle.current = true;
-    if (still) {
-      go("done");
-      onDone(true);
-      return;
-    }
-    // The letter folds in the middle of the screen; the page itself stays still.
-    const box = root.current!,
-      fold = box.offsetWidth * 0.38;
-    box.style.setProperty(
-      "--here",
-      Math.max(
-        0,
-        Math.min(
-          box.offsetHeight - fold,
-          innerHeight / 2 - box.getBoundingClientRect().top - fold / 2,
-        ),
-      ) + "px",
+    (document.activeElement as HTMLElement | null)?.blur();
+    go("done");
+    onDone(true);
+    fly(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function edit() {
+    fly(false);
+    go("form");
+    onDone(false);
+    // Bring the reopened form under the header, where all of it can be seen.
+    requestAnimationFrame(() =>
+      ease(() => scrollY + root.current!.getBoundingClientRect().top - 84, 700),
     );
-    go("sealing");
   }
   return (
     <div className={"reply " + phase} ref={root}>
-      <article aria-hidden={phase === "sealing"} inert={phase === "sealing"}>
+      <article>
         {ornament}
         <h2>{phase === "done" ? d.thanks : d.form}</h2>
         {phase === "done" ? (
           <div role="status">
             <p>
-              {name} · {reply === "yes" ? d.yes : d.no}
-              {reply === "yes" && (
-                <>
-                  <br />
-                  {d.count}: {count}
-                </>
-              )}
+              {reply === "yes"
+                ? d.awaited.replace("#", d.guests.split("|")[count === 1 ? 0 : 1].replace("#", String(count)))
+                : d.accepted}
             </p>
-            <button
-              className="btn"
-              onClick={() => {
-                go("form");
-                onDone(false);
-              }}
-            >
+            <p className="sent-as">
+              {name} · {reply === "yes" ? d.yes : d.no}
+              {wish.trim() && <q>{wish.trim()}</q>}
+            </p>
+            <button className="btn" onClick={edit}>
               {d.edit}
             </button>
           </div>
@@ -302,19 +273,7 @@ export default function Reply({
           </form>
         )}
       </article>
-      {phase === "sealing" && (
-        <>
-          <div className="envelope" ref={letter} aria-hidden>
-            <i className="note">
-              <b>{name}</b>
-            </i>
-            <i className="pocket" />
-            <i className="flap" />
-            <i className="wax" />
-          </div>
-          <div className="sprite courier" ref={dove} aria-hidden />
-        </>
-      )}
+      {flying && <div className="sprite courier" ref={dove} aria-hidden />}
     </div>
   );
 }

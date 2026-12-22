@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { tall } from "./screen";
 import { paint } from "./sky";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -34,7 +35,7 @@ export function Sky({ light }: { light: boolean }) {
       slow = 0;
     function draw(now: number) {
       raf = 0;
-      const vh = innerHeight,
+      const vh = tall(),
         start = first.getBoundingClientRect().top,
         end = footer.getBoundingClientRect().top;
       // The same sky opens the invitation: golden evening turns to night over the couple.
@@ -370,7 +371,7 @@ export function Scene({ children }: { children: React.ReactNode }) {
     let raf = 0;
     function update() {
       raf = 0;
-      const vh = innerHeight,
+      const vh = tall(),
         w = stage.clientWidth,
         u = -track.getBoundingClientRect().top / vh;
       if (u < -1.1 || u > track.offsetHeight / vh + 0.1) return;
@@ -502,7 +503,7 @@ export function Scroll({ children }: { children: React.ReactNode }) {
     function update() {
       raf = 0;
       const r = track.getBoundingClientRect(),
-        vh = innerHeight,
+        vh = tall(),
         full = inner.offsetHeight;
       const come = 1 - clamp(-r.top / vh / 0.5);
       roll.style.translate = come ** 3 * 125 + "% 0";

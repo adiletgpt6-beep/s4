@@ -199,7 +199,25 @@ const strings = {
     "Teşekkürler!",
     "Thank you!",
   ],
-  edit: ["Өзгөртүү", "Изменить", "Өзгерту", "O‘zgartirish", "Değiştir", "Edit"],
+  edit: ["Жоопту өзгөртүү", "Изменить ответ", "Жауапты өзгерту", "Javobni o‘zgartirish", "Yanıtı değiştir", "Edit response"],
+  // One guest | several guests
+  guests: ["# конок|# конок", "# гостя|# гостей", "# қонақ|# қонақ", "# nafar mehmon|# nafar mehmon", "# misafir|# misafir", "# guest|# guests"],
+  awaited: [
+    "Тойдо # күтөбүз. Көрүшкөнчө!",
+    "На свадьбе ждём #. До встречи!",
+    "Тойда # күтеміз. Тойда көріскенше!",
+    "To‘yda # kutamiz. To‘yda ko‘rishguncha!",
+    "Düğünde # bekliyoruz. Düğünde görüşmek üzere!",
+    "We’ll see # at the wedding.",
+  ],
+  accepted: [
+    "Жообуңуз кабыл алынды.",
+    "Ваш ответ принят.",
+    "Жауабыңыз қабылданды.",
+    "Javobingiz qabul qilindi.",
+    "Yanıtınız kaydedildi.",
+    "Your response has been saved.",
+  ],
   love: [
     "Сүйүү менен",
     "С любовью",

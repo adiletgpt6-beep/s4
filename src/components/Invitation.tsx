@@ -12,6 +12,7 @@ import Music from "./Music";
 import { Overture, Terrace } from "./Opening";
 import Reply from "./Reply";
 import { ease, glide } from "./glide";
+import { keepScreen } from "./screen";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
@@ -182,6 +183,7 @@ export default function Invitation() {
     video.current?.pause();
     show("details");
   }, []);
+  useEffect(keepScreen, []);
   const veil = useRef<HTMLDivElement>(null);
   useFilm(video, stage, finish);
   useEffect(() => {
