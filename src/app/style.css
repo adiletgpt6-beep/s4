@@ -111,12 +111,7 @@ video,
   object-fit: cover;
 }
 .seal {
-  background: linear-gradient(
-    #fff5df80,
-    transparent 40%,
-    transparent 73%,
-    #ffefcd40
-  );
+  background: none;
 }
 .coverText {
   position: absolute;

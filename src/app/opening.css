@@ -5,6 +5,14 @@
   overflow: hidden;
   pointer-events: none;
 }
+.overture:not(.leaving) {
+  background: linear-gradient(
+    #fff5df80,
+    transparent 40%,
+    transparent 73%,
+    #ffefcd40
+  );
+}
 .overture canvas {
   position: absolute;
   inset: 0;
@@ -22,6 +30,21 @@
     #8a5a3c80 30%,
     #2e1a2ca6 62%
   );
+}
+.gloom {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 56%, #2a1626, #120a18 75%);
+  opacity: 0;
+}
+.burst {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  margin: 0 auto;
+  width: min(100%, 520px);
+  height: 100%;
+  pointer-events: none;
 }
 .bloom {
   position: absolute;
@@ -104,17 +127,43 @@
   filter: drop-shadow(0 0 5px #fffaf0) drop-shadow(0 0 9px #fff6e0);
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Night until the spark has lit the seal; day comes by itself if it never does. */
+  .gloom {
+    animation: dawn 1s 5s both;
+  }
+  .lit .gloom {
+    animation: dawn-lit 1.5s 1.75s ease-in-out both;
+  }
+  .leaving .gloom {
+    animation: hush 1.25s both;
+  }
+  .overture:not(.lit) :is(.bloom, .visitor),
+  .overture:not(.lit) ~ .seal * {
+    animation-play-state: paused;
+  }
+  .visitor {
+    opacity: 0;
+  }
+  .lit .visitor {
+    opacity: 1;
+    transition: opacity 0.4s 2.7s;
+  }
+  .overture ~ .seal .pulse {
+    animation:
+      surface 1s 2.2s both,
+      glow 2.5s 3.2s ease-in-out infinite;
+  }
   .bloom {
-    animation: bloom 1.7s var(--late, 0.15s) cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
+    animation: bloom 1.7s var(--late, 1.95s) cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
   }
   .bloom.two {
-    --late: 0.3s;
+    --late: 2.1s;
   }
   .bloom.three {
-    --late: 0.5s;
+    --late: 2.3s;
   }
   .bloom.four {
-    --late: 0.65s;
+    --late: 2.45s;
   }
   .bloom .vine {
     animation: sway 4.6s ease-in-out infinite alternate;
@@ -124,23 +173,23 @@
     animation-delay: -2.4s;
   }
   .visitor {
-    animation: visit 3.4s 1s cubic-bezier(0.4, 0, 0.3, 1) both;
+    animation: visit 3.4s 2.7s cubic-bezier(0.4, 0, 0.3, 1) both;
   }
   .visitor .butterfly {
     animation:
-      wings 0.32s ease-in-out 13,
-      wings 2.6s 4.4s ease-in-out infinite;
+      wings 0.32s ease-in-out 18,
+      wings 2.6s 6.1s ease-in-out infinite;
   }
   .coverText small {
-    animation: settle 1.1s 0.5s both;
+    animation: settle 1.1s 2.2s both;
   }
   .coverText strong {
     animation:
-      write 1.9s 0.8s cubic-bezier(0.5, 0, 0.4, 1) both,
-      foil 5.5s 2.6s ease-in-out infinite;
+      write 1.9s 2.4s cubic-bezier(0.5, 0, 0.4, 1) both,
+      foil 5.5s 4.4s ease-in-out infinite;
   }
   .coverText .guest {
-    animation: settle 1.1s 2.2s both;
+    animation: settle 1.1s 2.05s both;
   }
   .leaving .bloom {
     animation: scatter 1.1s cubic-bezier(0.6, 0, 0.9, 0.5) both;
@@ -157,6 +206,38 @@
   }
   .leaving .ripple + .ripple {
     animation-delay: 0.16s;
+  }
+}
+@keyframes surface {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dawn {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dawn-lit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes hush {
+  25% {
+    opacity: 0.62;
+  }
+  55% {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
   }
 }
 @keyframes bloom {
@@ -501,10 +582,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .hand {
-    animation: gesture 4.6s 2.6s ease-in-out infinite backwards;
+    animation: gesture 4.6s 4.2s ease-in-out infinite backwards;
   }
   .press {
-    animation: press 4.6s 2.6s ease-out infinite;
+    animation: press 4.6s 4.2s ease-out infinite;
   }
 }
 @keyframes gesture {

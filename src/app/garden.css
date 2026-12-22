@@ -38,24 +38,6 @@
     transform: translateX(75%);
   }
 }
-.film:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, #fffce4, #ffd87390);
-  opacity: 0;
-  animation: flash 1.7s 2.9s both;
-  pointer-events: none;
-}
-@keyframes flash {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  48% {
-    opacity: 0.95;
-  }
-}
 .hero {
   isolation: isolate;
   background: #ffe6c3;

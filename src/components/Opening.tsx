@@ -1,12 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { tall } from "./screen";
 
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
-const span = (v: number, a: number, b: number) => {
+export const clamp = (v: number) => Math.max(0, Math.min(1, v));
+export const span = (v: number, a: number, b: number) => {
   const t = clamp((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Spark = {
   x: number;
   y: number;
@@ -18,7 +18,7 @@ type Spark = {
   hue: string;
   phase: number;
 };
-function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+export function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   const d = Math.min(2, devicePixelRatio),
     w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -31,7 +31,7 @@ function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
 }
 const glints = new Map<string, HTMLCanvasElement>();
 // Pre-drawn glowing dot: far cheaper than a canvas shadow for every spark.
-function glint(color: string) {
+export function glint(color: string) {
   let c = glints.get(color);
   if (!c) {
     c = document.createElement("canvas");
@@ -48,10 +48,17 @@ function glint(color: string) {
   return c;
 }
 
+// Centre of the wax seal, as in the CSS of the seal button.
+export const sealY = (w: number, h: number) => h / 2 + Math.max(w * 0.135, h * 0.076);
+
+// Night, then a golden spark flies in and touches the seal: the embossed flowers
+// catch fire from it and the day comes up.
+const HIT = 1.15;
 // The envelope is alive: light glides over the embossed paper, flowers drift in, gold dust floats.
 export function Overture({ leaving }: { leaving: boolean }) {
   const root = useRef<HTMLDivElement>(null),
-    burst = useRef<() => void>(() => {});
+    burst = useRef<() => void>(() => {}),
+    [lit, wakeUp] = useState(false);
   useEffect(() => {
     if (calm()) return;
     const box = root.current!,
@@ -61,6 +68,8 @@ export function Overture({ leaving }: { leaving: boolean }) {
     let raf = 0,
       last = performance.now(),
       open = false,
+      born = 0,
+      tapped = 0,
       touch = 0,
       px = 0.5,
       py = 0.3,
@@ -78,9 +87,58 @@ export function Overture({ leaving }: { leaving: boolean }) {
       hue: hues[Math.floor(Math.random() * 3)],
       phase: Math.random() * 6,
     });
+    const glow = new Image(),
+      wave = document.createElement("canvas"),
+      wc = wave.getContext("2d")!;
+    // Never keep the guest in the dark for a slow picture.
+    const light = () => {
+      if (born) return;
+      born = performance.now();
+      wakeUp(true);
+      wake();
+    };
+    glow.src = "/seal-glow.webp";
+    glow.decode().then(light, light);
+    const late = setTimeout(light, 1500);
+    /** Flowers shining in a ring that spreads from the seal. */
+    function shine(w: number, h: number, edge: number, alpha: number, x: number, y: number, hole: number) {
+      if (alpha <= 0.01 || !glow.naturalWidth) return;
+      const W = Math.round(w),
+        H = Math.round(h);
+      if (wave.width !== W || wave.height !== H) {
+        wave.width = W;
+        wave.height = H;
+      }
+      wc.globalCompositeOperation = "copy";
+      const g = wc.createRadialGradient(x, y, 0, x, y, Math.max(1, edge));
+      g.addColorStop(0, `rgba(0,0,0,${1 - hole})`);
+      g.addColorStop(0.62, `rgba(0,0,0,${1 - hole * 0.5})`);
+      g.addColorStop(0.8, "#000");
+      g.addColorStop(1, "transparent");
+      wc.fillStyle = g;
+      wc.fillRect(0, 0, W, H);
+      wc.globalCompositeOperation = "source-in";
+      // The same crop as the cover picture.
+      const k = Math.max(W / glow.naturalWidth, H / glow.naturalHeight),
+        gw = glow.naturalWidth * k,
+        gh = glow.naturalHeight * k;
+      wc.drawImage(glow, (W - gw) / 2, (H - gh) / 2, gw, gh);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(wave, 0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+    /** Flight of the spark: a wide curve that winds into the seal. */
+    const flight = (u: number, w: number, h: number) => {
+      const e = 1 - (1 - u) ** 2.2,
+        a = -0.9 + e * 7.4,
+        r = (1 - e) * w * 0.95;
+      return [w / 2 + Math.cos(a) * r, sealY(w, h) + Math.sin(a) * r * 1.15];
+    };
+    let shed = 0;
     let dust = Array.from({ length: 46 }, mote);
     burst.current = () => {
       open = true;
+      tapped = performance.now();
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       for (let i = 0; i < 130; i++) {
@@ -113,6 +171,50 @@ export function Overture({ leaving }: { leaving: boolean }) {
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = "source-over";
       dust = dust.filter((m) => m.life > 0);
+      const cx = w / 2,
+        cy = sealY(w, h),
+        far = Math.hypot(w, h),
+        age = born ? (now - born) / 1000 : 0;
+      if (tapped) {
+        const s = (now - tapped) / 1000;
+        shine(w, h, 40 + far * 1.15 * (1 - (1 - clamp(s / 0.9)) ** 2), 1 - span(s, 0.7, 1.4), cx, cy, 0.1);
+      } else if (age > HIT) {
+        const s = age - HIT;
+        shine(w, h, far * 1.1 * (1 - (1 - clamp(s / 1.5)) ** 2), 1 - span(s, 1.2, 2.5), cx, cy, 0.25);
+        // Afterwards the flowers glow under the wandering light.
+        shine(w, h, w * 0.62, 0.55 * span(s, 1.8, 3), lx * w, ly * h, 0);
+      }
+      if (!tapped && age > 0 && age < HIT + 0.7) {
+        const u = clamp(age / HIT),
+          [x, y] = flight(u, w, h);
+        ctx.globalCompositeOperation = "lighter";
+        if (u < 1) {
+          for (let i = 26; i > 0; i--) {
+            const back = u - i * 0.011;
+            if (back < 0) continue;
+            const [bx, by] = flight(back, w, h),
+              r = 11 * (1 - i / 27);
+            ctx.globalAlpha = 0.5 * (1 - i / 27);
+            ctx.drawImage(glint("#ffc25e"), bx - r, by - r, r * 2, r * 2);
+          }
+          for (shed += dt; shed > 0.35; shed -= 0.35)
+            dust.push({
+              ...mote(),
+              x: x / w + (Math.random() - 0.5) * 0.02,
+              y: y / h + (Math.random() - 0.5) * 0.01,
+              vy: 0.0003 + Math.random() * 0.0012,
+              r: 2 + Math.random() * 4,
+              fade: 0.014 + Math.random() * 0.014,
+            });
+        }
+        // The spark, and the flash as it touches the wax.
+        const flash = u < 1 ? 0.12 : 0.12 + 0.6 * span(age, HIT, HIT + 0.22),
+          r = w * flash;
+        ctx.globalAlpha = u < 1 ? 1 : 0.9 * (1 - span(age, HIT + 0.1, HIT + 0.7));
+        ctx.drawImage(glint("#ffd27a"), x - r, y - r, r * 2, r * 2);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      }
       for (const m of dust) {
         m.x += (m.vx + Math.sin(t + m.phase) * 0.0002) * dt;
         m.y += m.vy * dt;
@@ -132,7 +234,7 @@ export function Overture({ leaving }: { leaving: boolean }) {
         const r = m.r * (open ? 1.5 : 1);
         ctx.drawImage(glint(m.hue), m.x * w - r, m.y * h - r, r * 2, r * 2);
       }
-      if (dust.length) raf = requestAnimationFrame(draw);
+      if (dust.length || !born || (tapped && now - tapped < 1300)) raf = requestAnimationFrame(draw);
     }
     const move = (e: PointerEvent) => {
       const r = box.getBoundingClientRect();
@@ -149,6 +251,7 @@ export function Overture({ leaving }: { leaving: boolean }) {
     document.addEventListener("visibilitychange", wake);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(late);
       window.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", wake);
     };
@@ -157,8 +260,9 @@ export function Overture({ leaving }: { leaving: boolean }) {
     if (leaving) burst.current();
   }, [leaving]);
   return (
-    <div className={leaving ? "overture leaving" : "overture"} ref={root} aria-hidden>
+    <div className={["overture", lit && "lit", leaving && "leaving"].filter(Boolean).join(" ")} ref={root} aria-hidden>
       <div className="lamp" />
+      <div className="gloom" />
       <canvas />
       {["one", "two", "three", "four"].map((name) => (
         <div key={name} className={"bloom " + name}>

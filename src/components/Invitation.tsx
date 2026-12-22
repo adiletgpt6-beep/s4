@@ -10,6 +10,7 @@ import { wedding, languages, type Lang } from "../config";
 import { calendarWords, dictionary } from "../text";
 import Music from "./Music";
 import { Overture, Terrace } from "./Opening";
+import Burst from "./Burst";
 import Demo, { useDemo } from "./Demo";
 import Reply from "./Reply";
 import { ease, glide } from "./glide";
@@ -299,6 +300,7 @@ export default function Invitation() {
     <div className={["sheet", light && "light", demo && "on-demo"].filter(Boolean).join(" ")}>
       {demo && (cover || open) && <Demo words={d} lang={lang} />}
       {open && <Starlight light={light} celebrate={done} />}
+      <Burst video={video} stage={stage} />
       <div className="veil-night" ref={veil} aria-hidden />
       <header>
         <Tongue lang={lang} order={order} onPick={switchLanguage} />
