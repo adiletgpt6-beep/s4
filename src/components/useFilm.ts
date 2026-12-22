@@ -35,16 +35,21 @@ export function useFilm(
       // The film rests while the painted sky covers it and resumes for the finale.
       const top = (selector: string) =>
         document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
-      const dawn = top(".countdown"),
-        midnight = top("footer") - innerHeight;
+      const midnight = top("footer") - innerHeight,
+        story = document.querySelector<HTMLElement>(".tale")!,
+        chapter =
+          (5 * (scrollY - top(".tale"))) /
+          Math.max(1, story.offsetHeight - innerHeight);
+      // Film position at the start of each chapter: walk, meeting, smile, rose, heart.
+      const marks = [0, 0.2, 0.42, 0.57, 0.66, 0.73];
+      const at = Math.max(0, Math.min(4.999, chapter)),
+        i = Math.floor(at);
       const progress =
-        scrollY < dawn
-          ? 0.62 * Math.max(0, scrollY / dawn)
-          : scrollY < midnight
-            ? 0.62
-            : 0.62 +
-              0.38 *
-                Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
+        scrollY < midnight
+          ? marks[i] + (marks[i + 1] - marks[i]) * (at - i)
+          : // The finale rests on the couple holding hands inside the heart.
+            0.7 +
+            0.06 * Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
       if (!Number.isFinite(el.duration)) return;
       target = START + (el.duration - 0.025 - START) * progress;
       seek();

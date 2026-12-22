@@ -1,56 +1,119 @@
-import { useRef, useState, useEffect } from "react";
-// Soft music-box arpeggios. Nothing starts until the guest asks for sound.
-function score() {
-  const ctx = new AudioContext();
-  const chords = [
-    [50, 57, 66, 69, 73, 69],
-    [47, 54, 62, 66, 69, 66],
-    [43, 50, 59, 62, 69, 62],
-    [45, 52, 61, 64, 71, 64],
-  ];
-  let step = 0;
-  function note() {
-    const row = chords[Math.floor(step / 6) % 4],
-      midi = row[step++ % 6];
-    const t = ctx.currentTime,
-      o = ctx.createOscillator(),
-      g = ctx.createGain();
-    o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.065, t + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.stop(t + 3.3);
-  }
-  note();
-  const id = setInterval(note, 480);
-  return () => {
-    clearInterval(id);
-    void ctx.close();
+import { useEffect, useRef, useState } from "react";
+
+// The song is cut to loop on the beat. The file repeats its first second at the end,
+// so the loop points may sit anywhere inside without an audible seam.
+const LOOP = 32.735,
+  START = 0.4;
+type Player = { play: () => void; pause: () => void; close: () => void };
+
+function player(onFail: () => void): Player {
+  // "playback" asks for a deep buffer: no crackle while the 3D scenes are busy.
+  const ctx = new AudioContext({ latencyHint: "playback" });
+  const session = (navigator as Navigator & { audioSession?: { type: string } })
+    .audioSession;
+  if (session) session.type = "playback";
+  const volume = ctx.createGain();
+  volume.gain.value = 0;
+  volume.connect(ctx.destination);
+  void ctx.resume();
+  let wanted = false,
+    ready = false,
+    timer = 0;
+  const fade = (to: number, seconds: number) => {
+    const g = volume.gain,
+      t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(to, t + seconds);
+  };
+  fetch("/song.m4a")
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.arrayBuffer();
+    })
+    .then((data) => ctx.decodeAudioData(data))
+    .then((buffer) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = START;
+      source.loopEnd = START + LOOP;
+      source.connect(volume);
+      source.start();
+      ready = true;
+      if (wanted) fade(0.8, 2.2);
+    })
+    .catch(() => {
+      if (ctx.state !== "closed") onFail();
+    });
+  return {
+    play() {
+      wanted = true;
+      clearTimeout(timer);
+      void ctx.resume();
+      if (ready) fade(0.8, 1.2);
+    },
+    pause() {
+      wanted = false;
+      fade(0, 0.35);
+      timer = window.setTimeout(() => void ctx.suspend(), 450);
+    },
+    close() {
+      clearTimeout(timer);
+      void ctx.close();
+    },
   };
 }
+
 export default function Music({ label }: { label: string }) {
   const [on, toggle] = useState(false),
-    stop = useRef<ReturnType<typeof score> | null>(null);
+    music = useRef<Player | null>(null),
+    silenced = useRef(false);
+  function set(next: boolean) {
+    if (next)
+      music.current ??= player(() => {
+        music.current?.close();
+        music.current = null;
+        toggle(false);
+      });
+    if (next) music.current!.play();
+    else music.current?.pause();
+    toggle(next);
+  }
+  const start = useRef(set);
   useEffect(() => {
-    function sync() {
-      stop.current?.();
-      stop.current = on && !document.hidden ? score() : null;
-    }
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      document.removeEventListener("visibilitychange", sync);
-      stop.current?.();
+    start.current = set;
+  });
+  useEffect(() => {
+    // Breaking the seal starts the song, unless the guest has switched it off.
+    const open = () => {
+      if (!silenced.current) start.current(true);
     };
+    window.addEventListener("s4-open", open);
+    return () => {
+      window.removeEventListener("s4-open", open);
+      music.current?.close();
+      music.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const sync = () => {
+      if (!on) return;
+      if (document.hidden) music.current?.pause();
+      else music.current?.play();
+    };
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
   }, [on]);
   return (
     <button
       className="circle"
       aria-label={label}
       aria-pressed={on}
-      onClick={() => toggle(!on)}
+      onClick={() => {
+        silenced.current = on;
+        set(!on);
+      }}
     >
       <svg
         viewBox="0 0 24 24"

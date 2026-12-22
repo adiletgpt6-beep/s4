@@ -10,7 +10,7 @@ The film and stills are included. A paper envelope is used if assets are missing
 
     bash scripts/media.sh path/to/envelope.mp4 path/to/rose.mp4
 
-Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public directory. The script generates three silent adaptive renditions and three stills. Optional music is synthesized in the browser.
+Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public directory. The script generates three silent adaptive renditions and three stills. The music is public/song.m4a, cut to a 32.735 s loop plus one repeated second (see src/components/Music.tsx).
 
 ## Preview
 

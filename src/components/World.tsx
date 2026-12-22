@@ -19,7 +19,8 @@ export function Sky({ light }: { light: boolean }) {
       sky = light ? undefined : paint(canvas);
     if (!sky) canvas.style.display = "none";
     const get = (s: string) => document.querySelector<HTMLElement>(s)!;
-    const first = get(".countdown"),
+    const hero = get(".hero"),
+      first = get(".countdown"),
       footer = get("footer");
     const hours: [HTMLElement, number][] = [
       [first, 0],
@@ -36,7 +37,13 @@ export function Sky({ light }: { light: boolean }) {
       const vh = innerHeight,
         start = first.getBoundingClientRect().top,
         end = footer.getBoundingClientRect().top;
-      const shown = (1 - span(start, vh * 0.3, vh)) * span(end, vh * 0.2, vh);
+      // The same sky opens the invitation: golden evening turns to night over the couple.
+      const prologue = still ? 0 : -hero.getBoundingClientRect().top / vh;
+      const evening = still ? 0 : 1 - span(prologue, 1.18, 1.52);
+      const shown = Math.max(
+        evening,
+        (1 - span(start, vh * 0.3, vh)) * span(end, vh * 0.2, vh),
+      );
       box.style.opacity = String(shown);
       box.style.visibility = shown ? "visible" : "hidden";
       if (!shown || document.hidden) return;
@@ -45,6 +52,7 @@ export function Sky({ light }: { light: boolean }) {
         const top = el.getBoundingClientRect().top;
         if (i) day = mix(day, hour, i === 4 ? span(top, vh * 0.1, -vh * 0.5) : span(top, vh * 0.75, -vh * 0.05));
       });
+      if (evening) day = 0.5 + 0.5 * span(prologue, 0.12, 0.95);
       box.style.setProperty("--day", String(day));
       box.style.setProperty("--night", String(span(day, 0.55, 1)));
       if (!sky) return;
@@ -56,7 +64,7 @@ export function Sky({ light }: { light: boolean }) {
           slow = 0;
         }
         last = now;
-        sky.draw(still ? 8 : now * 0.001, day, -start / vh);
+        sky.draw(still ? 8 : now * 0.001, day, evening ? prologue : -start / vh);
       }
       if (!still) queue();
     }
@@ -534,19 +542,18 @@ export function Scroll({ children }: { children: React.ReactNode }) {
   );
 }
 const drawings = [
-  // Toast
+  // Welcome bouquet
   <g key="0">
-    <g transform="rotate(-14 24 30)">
-      <path d="M18 12h11l-1 13q-1 6-4.500 6T19 25Z" fill="#fff6dc" />
-      <path d="M18.500 18h10l-.6 7q-1 5-4.400 5T19 25Z" fill="#f3b94f" />
-      <path d="M23.500 31v12M18.500 44h10" />
-    </g>
-    <g transform="rotate(14 40 30)">
-      <path d="M35 12h11l-1 13q-1 6-4.500 6T36 25Z" fill="#fff6dc" />
-      <path d="M35.500 18h10l-.6 7q-1 5-4.400 5T36 25Z" fill="#f3b94f" />
-      <path d="M40.500 31v12M35.500 44h10" />
-    </g>
-    <path d="M32 5v5M26 7l2 4M38 7l-2 4" stroke="#d98f2b" />
+    <path d="M24 33L31 55h3L41 33Z" fill="#f6dfb4" />
+    <path d="M26 41l12 4M27 45l9 3" stroke="#c98f4a" />
+    <path d="M15 27q-6-2-7-9 8 0 10 6M49 27q6-2 7-9-8 0-10 6M32 14q-4-5 0-10 4 5 0 10" fill="#9fae62" />
+    {[[22, 27], [42, 27], [32, 31], [26, 18], [38, 18]].map(([x, y], i) => (
+      <g key={i}>
+        <circle cx={x} cy={y} r="7" fill={["#f3a6a0", "#fff1d8", "#d9695c", "#fff1d8", "#f3a6a0"][i]} />
+        <path d={`M${x - 3} ${y}q3-5 6 0q-1 4-4 3q-2-2 1-3`} />
+      </g>
+    ))}
+    <path d="M32 45q-8-6-9 0t9 0q8-6 9 0t-9 0" fill="#d9695c" />
   </g>,
   // Flower arch
   <g key="1">
@@ -558,20 +565,31 @@ const drawings = [
     ))}
     <path d="M32 40c-5-4-8-6-8-10 0-4 6-5 8-1 2-4 8-3 8 1 0 4-3 6-8 10Z" fill="#c9503f" />
   </g>,
-  // Dance
+  // Festive table: a steaming dish
   <g key="2">
-    <path d="M27 24Q15 40 12 53h27Q36 36 30 24Z" fill="#fff8ea" />
-    <path d="M34 23h9l3 13-2 17h-4l-2-14-3 14h-3Z" fill="#38395a" />
-    <circle cx="28" cy="17" r="5" fill="#f5cfb0" />
-    <path d="M22 17q0-7 7-6l-2 4q-3 2-2 7Z" fill="#6a3e29" />
-    <circle cx="38" cy="15" r="5" fill="#efc39f" />
-    <path d="M34 13q3-6 8-2 2 2 1 5l-3-3Z" fill="#33211b" />
-    <path d="M30 27l9 2M50 12v9M50 12l6-2v9" />
-    <circle cx="48.500" cy="21.500" r="2" fill="#a5562c" />
-    <circle cx="54.500" cy="19.500" r="2" fill="#a5562c" />
+    <path d="M10 35h44q-2 15-15 16H25Q12 50 10 35Z" fill="#fff6e2" />
+    <path d="M12 41q5 4 10 0t10 0 10 0 9 0" stroke="#d98f2b" />
+    <path d="M14 35q3-10 11-8 5-7 12-1 10-3 13 9Z" fill="#f0b451" />
+    <circle cx="25" cy="31" r="2.6" fill="#d9695c" />
+    <circle cx="39" cy="31" r="2.600" fill="#9fae62" />
+    <path d="M24 20q-4-4 0-8t0-7M33 18q-4-4 0-8t0-7M42 20q-4-4 0-8t0-7" stroke="#d98f2b" />
+    <path d="M24 51h16l3 5H21Z" fill="#f6dfb4" />
+  </g>,
+  // Music: a komuz
+  <g key="3">
+    <g transform="rotate(38 32 32)">
+      <path d="M30 4h4l1 27h-6Z" fill="#c98f4a" />
+      <path d="M28.500 28q-9 6-9 16 0 13 12.500 14 12.500-1 12.500-14 0-10-9-16Z" fill="#eebd6b" />
+      <path d="M30.800 7v44M33.200 7v44" strokeWidth=".8" />
+      <path d="M27 51h10M27 8h-4M37 8h4M27 12h-4M37 12h4" />
+      <circle cx="32" cy="42" r="3" fill="#fff1d8" />
+    </g>
+    <path d="M12 24v-11l8-2v10" />
+    <circle cx="10" cy="24" r="2.400" fill="#d9695c" />
+    <circle cx="18" cy="21.500" r="2.400" fill="#d9695c" />
   </g>,
   // Cake
-  <g key="3">
+  <g key="4">
     <path d="M12 38h40v13H12ZM18 25h28v13H18ZM24 14h16v11H24Z" fill="#fff6e6" />
     <path d="M12 41q5 5 10 0t10 0 10 0 10 0M18 28q3.500 4 7 0t7 0 7 0 7 0" stroke="#e59a8d" />
     <path d="M32 13c-3-2-5-4-5-6 0-3 4-3 5-1 1-2 5-2 5 1 0 2-2 4-5 6Z" fill="#cf4d45" />

@@ -1,99 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { dictionary } from "../text";
 
 type Words = ReturnType<typeof dictionary>;
-
-// A golden pen: strokes thin out when the finger moves fast.
-function SignPad({
-  words,
-  onSign,
-}: {
-  words: Words;
-  onSign: (image: string) => void;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null),
-    [signed, mark] = useState(false);
-  const clear = useCallback(() => {
-    const c = ref.current!;
-    c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
-    mark(false);
-    onSign("");
-  }, [onSign]);
-  useEffect(() => {
-    const canvas = ref.current!,
-      ctx = canvas.getContext("2d")!,
-      ratio = Math.min(2, devicePixelRatio);
-    canvas.width = canvas.clientWidth * ratio;
-    canvas.height = canvas.clientHeight * ratio;
-    const ink = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    for (const [at, color] of [
-      [0, "#8a4c1c"],
-      [0.35, "#d29a3c"],
-      [0.6, "#a8621f"],
-      [1, "#dba94d"],
-    ] as const)
-      ink.addColorStop(at, color);
-    ctx.lineCap = ctx.lineJoin = "round";
-    let pen: { x: number; y: number; mx: number; my: number; w: number } | null =
-      null;
-    const at = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      return [
-        ((e.clientX - r.left) / r.width) * canvas.width,
-        ((e.clientY - r.top) / r.height) * canvas.height,
-      ];
-    };
-    const down = (e: PointerEvent) => {
-      const [x, y] = at(e);
-      canvas.setPointerCapture(e.pointerId);
-      pen = { x, y, mx: x, my: y, w: 3 * ratio };
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(x, y, 1.6 * ratio, 0, 7);
-      ctx.fill();
-      mark(true);
-    };
-    const move = (e: PointerEvent) => {
-      if (!pen) return;
-      const [x, y] = at(e),
-        mx = (x + pen.x) / 2,
-        my = (y + pen.y) / 2;
-      const speed = Math.hypot(x - pen.x, y - pen.y) / ratio;
-      pen.w += (Math.max(1.5, 4.2 - speed * 0.16) * ratio - pen.w) * 0.35;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = pen.w;
-      ctx.beginPath();
-      ctx.moveTo(pen.mx, pen.my);
-      ctx.quadraticCurveTo(pen.x, pen.y, mx, my);
-      ctx.stroke();
-      Object.assign(pen, { x, y, mx, my });
-    };
-    const up = () => {
-      if (!pen) return;
-      pen = null;
-      onSign(canvas.toDataURL());
-    };
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("lostpointercapture", up);
-    return () => {
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("lostpointercapture", up);
-    };
-  }, [onSign]);
-  return (
-    <div className="signpad">
-      {!signed && <span>{words.sign}</span>}
-      <canvas ref={ref} role="img" aria-label={words.sign} />
-      {signed && (
-        <button type="button" onClick={clear}>
-          {words.clear} ↺
-        </button>
-      )}
-    </div>
-  );
-}
 
 export default function Reply({
   words: d,
@@ -107,9 +15,9 @@ export default function Reply({
   onDone: (done: boolean) => void;
 }) {
   const [name, setName] = useState(guest),
-    [reply, respond] = useState("yes"),
+    [reply, respond] = useState(""),
     [count, setCount] = useState(1),
-    [ink, setInk] = useState(""),
+    [wish, setWish] = useState(""),
     [phase, go] = useState<"form" | "sealing" | "done">("form");
   const root = useRef<HTMLDivElement>(null),
     letter = useRef<HTMLDivElement>(null),
@@ -164,7 +72,7 @@ export default function Reply({
 
   function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !reply) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) {
       go("done");
@@ -182,17 +90,21 @@ export default function Reply({
     <div className={"reply " + phase} ref={root}>
       <article aria-hidden={phase === "sealing"} inert={phase === "sealing"}>
         {ornament}
-        <h2>{phase === "done" ? d.thanks : d.question}</h2>
+        <h2>{phase === "done" ? d.thanks : d.form}</h2>
         {phase === "done" ? (
           <div role="status">
-            {ink && <img className="autograph" src={ink} alt="" />}
             <p>
-              {name} · {reply === "yes" ? d.yes + " × " + count : d.no}
+              {name} · {reply === "yes" ? d.yes : d.no}
+              {reply === "yes" && (
+                <>
+                  <br />
+                  {d.count}: {count}
+                </>
+              )}
             </p>
             <button
               className="btn"
               onClick={() => {
-                setInk("");
                 go("form");
                 onDone(false);
               }}
@@ -202,52 +114,77 @@ export default function Reply({
           </div>
         ) : (
           <form onSubmit={send}>
-            <input
-              required
-              maxLength={80}
-              pattern={String.raw`.*\S.*`}
-              aria-label={d.name}
-              placeholder={d.name}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <SignPad words={d} onSign={setInk} />
-            <div className="choice">
+            <p className="lead">{d.lead}</p>
+            <label className="field">
+              {d.name}
+              <input
+                required
+                maxLength={80}
+                pattern={String.raw`.*\S.*`}
+                autoComplete="name"
+                placeholder={d.sample}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <fieldset className="choice">
+              <legend>{d.coming}</legend>
               {["yes", "no"].map((key) => (
                 <label key={key} className={reply === key ? "on" : ""}>
                   <input
                     type="radio"
                     name="reply"
+                    required
                     checked={reply === key}
                     onChange={() => respond(key)}
                   />
+                  <i>
+                    <svg viewBox="0 0 24 24" aria-hidden>
+                      <path d="M12 20S3.5 14.6 3.5 8.9A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.5 2.5C20.5 14.6 12 20 12 20Z" />
+                    </svg>
+                  </i>
                   {key === "yes" ? d.yes : d.no}
                 </label>
               ))}
-            </div>
+            </fieldset>
             {reply === "yes" && (
-              <div className="counter">
+              <div className="amount">
                 {d.count}
-                <button
-                  type="button"
-                  aria-label="−1"
-                  disabled={count <= 1}
-                  onClick={() => setCount(count - 1)}
-                >
-                  −
-                </button>
-                {count}
-                <button
-                  type="button"
-                  aria-label="+1"
-                  disabled={count >= 20}
-                  onClick={() => setCount(count + 1)}
-                >
-                  +
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    aria-label="−1"
+                    disabled={count <= 1}
+                    onClick={() => setCount(count - 1)}
+                  >
+                    −
+                  </button>
+                  <output key={count}>{count}</output>
+                  <button
+                    type="button"
+                    aria-label="+1"
+                    disabled={count >= 20}
+                    onClick={() => setCount(count + 1)}
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             )}
-            <button className="btn">{d.seal}</button>
+            {reply && (
+              <label className="field note-field">
+                {reply === "yes" ? d.wish : d.reason}
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={wish}
+                  onChange={(e) => setWish(e.target.value)}
+                />
+              </label>
+            )}
+            <button className="btn" disabled={!reply}>
+              {d.send}
+            </button>
           </form>
         )}
         <div className="demo">{d.demo}</div>
@@ -256,7 +193,7 @@ export default function Reply({
         <>
           <div className="envelope" ref={letter} aria-hidden>
             <i className="note">
-              {ink ? <img src={ink} alt="" /> : <b>{name}</b>}
+              <b>{name}</b>
             </i>
             <i className="pocket" />
             <i className="flap" />

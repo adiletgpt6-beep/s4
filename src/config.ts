@@ -2,10 +2,11 @@ export const wedding = {
   names: ["Азамат", "Айдана"],
   latin: ["Azamat", "Aidana"],
   date: "2027-09-18T17:00:00+06:00",
-  venue: "NAVAT",
-  map: "https://www.google.com/maps/search/?api=1&query=NAVAT+114%2F1+Kievskaya+Bishkek",
+  venue: "Ала-Тоо",
+  venueLatin: "Ala-Too",
+  map: "https://2gis.kg/bishkek/firm/70000001021696566",
   colors: ["#eedfbe", "#cba37b", "#bf8580", "#8a4544", "#523239"],
-  schedule: ["17:00", "18:00", "19:00", "21:00"],
+  schedule: ["17:00", "17:30", "18:30", "20:00", "21:30"],
 };
 export const languages = {
   ky: "Кыргызча",

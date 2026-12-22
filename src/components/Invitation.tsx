@@ -1,4 +1,5 @@
 "use client";
+import { preload } from "react-dom";
 import { Garland, Journey, Starlight, Petals } from "./Garden";
 import Keepsakes from "./Keepsakes";
 import { useFilm } from "./useFilm";
@@ -8,7 +9,11 @@ import { useEffect, useRef, useState } from "react";
 import { wedding, languages, type Lang } from "../config";
 import { calendarWords, dictionary } from "../text";
 import Music from "./Music";
+import { Overture, Terrace } from "./Opening";
 import Reply from "./Reply";
+import Tale from "./Tale";
+import Tongue, { Hand } from "./Tongue";
+import { tale } from "../tale";
 import { Fly, Medallion, Scene, Scroll, Sky, Swing, Traveller } from "./World";
 
 const qualities = ["auto", "light", "medium", "high"];
@@ -85,6 +90,9 @@ export default function Invitation() {
     names = (
       ["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names
     ).join(" & ");
+  const venue = ["uz", "tr", "en"].includes(lang)
+    ? wedding.venueLatin
+    : wedding.venue;
   const open = stage === "details",
     cover = stage === "cover";
   useEffect(() => {
@@ -138,6 +146,9 @@ export default function Invitation() {
     setLight(level === "light");
     el.src = "/" + level + ".mp4?v=2";
     show("film");
+    // Fetch the terrace while the seal opens, so it appears complete.
+    for (const layer of ["hills", "front", "left"])
+      preload(`/eve-${layer}.webp`, { as: "image" });
     el.play().catch(() => {
       if (attempt === run.current) fail();
     });
@@ -190,10 +201,27 @@ export default function Invitation() {
     try {
       localStorage.setItem("s4-lang", l);
     } catch {}
-    if (anchor)
-      requestAnimationFrame(() =>
-        window.scrollBy(0, anchor.getBoundingClientRect().top - y),
-      );
+    requestAnimationFrame(() => {
+      if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - y);
+      // The new words surface softly instead of snapping in.
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let n = 0;
+      document
+        .querySelectorAll<HTMLElement>(
+          ".coverText,.hint,.words,h2,h3,main p,main .btn,.card small,.clock small,label,footer p",
+        )
+        .forEach((el) => {
+          const box = el.getBoundingClientRect();
+          if (box.bottom < 0 || box.top > innerHeight) return;
+          el.animate(
+            [
+              { opacity: 0, filter: "blur(7px)" },
+              { opacity: 1, filter: "blur(0)" },
+            ],
+            { duration: 620, delay: 45 * n++, easing: "ease-out", fill: "backwards" },
+          );
+        });
+    });
   }
   // Many browsers ship without Kyrgyz, Kazakh or Uzbek dates and fall back to English.
   const fmt = (options: Intl.DateTimeFormatOptions, dt = date) => {
@@ -213,30 +241,13 @@ export default function Invitation() {
       action: "TEMPLATE",
       text: names,
       dates: stamp(date) + "/" + stamp(new Date(+date + 5 * 3600000)),
-      location: wedding.venue + ", " + d.address,
+      location: venue + ", " + d.address,
     });
   return (
     <div className={light ? "sheet light" : "sheet"}>
       {open && <Starlight light={light} celebrate={done} />}
       <header>
-        {stage !== "film" ? (
-          <label className="lang">
-            {lang.toUpperCase()} ﹀
-            <select
-              aria-label="Language"
-              value={lang}
-              onChange={(e) => switchLanguage(e.target.value as Lang)}
-            >
-              {Object.entries(languages).map(([code, title]) => (
-                <option key={code} value={code}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <button onClick={finish}>{d.skip} ›</button>
-        )}
+        <Tongue lang={lang} onPick={switchLanguage} />
         {open && <a href="#rsvp">{d.reply}</a>}
         <Music label={d.sound} />
       </header>
@@ -254,9 +265,16 @@ export default function Invitation() {
             else if (video.current) video.current.style.visibility = "hidden";
           }}
         />
+        {!open && stage !== "error" && <Overture leaving={!cover} />}
         {cover && (
           <>
-            <button className="seal" onClick={begin}>
+            <button
+              className="seal"
+              onClick={() => {
+                window.dispatchEvent(new Event("s4-open"));
+                begin();
+              }}
+            >
               <span className="coverText">
                 <small>{d.title}</small>
                 <strong>{names}</strong>
@@ -265,10 +283,17 @@ export default function Invitation() {
               <span className="pulse">
                 <i />
               </span>
+              <span className="press" />
+              <Hand />
               <span className="hint">{d.tap}</span>
             </button>
             {chooser}
           </>
+        )}
+        {stage === "film" && (
+          <button className="skip" onClick={finish}>
+            {d.skip}
+          </button>
         )}
         {stage === "error" && (
           <div className="issue">
@@ -283,30 +308,34 @@ export default function Invitation() {
           </div>
         )}
       </div>
+      {open && <div className="gleam" aria-hidden />}
       {open && <Sky light={light} />}
       {open && (
         <main>
           {!light && <Keepsakes />}
           <section className="hero">
-            <div className="horizon" aria-hidden />
-            <div className="sprite vine left" aria-hidden />
-            <div className="sprite vine right" aria-hidden />
-            <Petals />
-            <div className="flight" aria-hidden>
-              <div className="sprite butterfly" />
-            </div>
-            <small>{d.title}</small>
-            <h1>
-              {names.split(" & ")[0]}
-              <em>&amp;</em>
-              {names.split(" & ")[1]}
-            </h1>
-            <div className="date">
-              {pad(day)} · {pad(month)} · {year}
-            </div>
-            <a href="#cinema-entry" aria-label={d.title}>
-              ⌄
-            </a>
+            <Terrace light={light}>
+              <div className="sprite vine left" aria-hidden />
+              <div className="sprite vine right" aria-hidden />
+              <Petals />
+              <div className="flight" aria-hidden>
+                <div className="sprite butterfly" />
+              </div>
+              <div className="words">
+                <small>{d.title}</small>
+                <h1>
+                  <span>{names.split(" & ")[0]}</span>
+                  <em>&amp;</em>
+                  <span>{names.split(" & ")[1]}</span>
+                </h1>
+                <div className="date">
+                  {pad(day)} · {pad(month)} · {year}
+                </div>
+              </div>
+              <a className="onward" href="#cinema-entry" aria-label={d.scroll}>
+                ⌄
+              </a>
+            </Terrace>
           </section>
           <div className="view" aria-hidden="true" id="cinema-entry" />
           <section className="jewel rings">
@@ -327,18 +356,7 @@ export default function Invitation() {
             </div>
           </section>
           <section className="story">
-            <small>{d.story}</small>
-            <div className="picture">
-              <button
-                onClick={() => {
-                  window.scrollTo(0, 0);
-
-                  begin();
-                }}
-              >
-                {d.retry} ↻
-              </button>
-            </div>
+            <Tale heading={d.story} chapters={tale[lang]} />
             <article>
               <Ornament />
               <h2>{guest ? guest + "!" : d.hello}</h2>
@@ -478,18 +496,22 @@ export default function Invitation() {
             </Scroll>
           </section>
           <section className="venue">
-            <Journey venue={wedding.venue} />
+            <Journey venue={venue} />
             <article>
               <small>{d.place}</small>
-              <h2>{wedding.venue}</h2>
-              <p>{d.address}</p>
+              <h2>«{venue}»</h2>
+              <p>
+                {d.hall}
+                <br />
+                {d.address}
+              </p>
               <a
                 className="btn"
                 href={wedding.map}
                 target="_blank"
                 rel="noreferrer"
               >
-                {d.map} ↗
+                <img src="/2gis.webp" alt="2ГИС" width="26" height="26" /> {d.map} ↗
               </a>
             </article>
           </section>
@@ -566,17 +588,6 @@ export default function Invitation() {
           <footer>
             <small>{d.love}</small>
             <div className="signature">{names}</div>
-            <button
-              className="again"
-              onClick={() => {
-                window.scrollTo(0, 0);
-                video.current?.removeAttribute("src");
-                video.current?.load();
-                show("cover");
-              }}
-            >
-              {d.retry} ↻
-            </button>
           </footer>
         </main>
       )}

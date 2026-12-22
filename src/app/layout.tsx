@@ -5,6 +5,7 @@ import "./style.css";
 import "./garden.css";
 import "./cinema.css";
 import "./world.css";
+import "./opening.css";
 export const metadata = {
   title: "Азамат & Айдана · 18.09.2027",
   robots: { index: false },
