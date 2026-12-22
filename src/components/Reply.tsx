@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { dictionary } from "../text";
 import {
   InvitationNotConnectedError,
@@ -6,6 +6,8 @@ import {
   submitInvitationReply,
   type PersonalInvitation,
 } from "../lib/invitation-replies";
+
+import { ease, hold } from "./glide";
 
 type Words = ReturnType<typeof dictionary>;
 
@@ -30,10 +32,24 @@ export default function Reply({
     [lost, lose] = useState(false),
     [saved, keep] = useState(false),
     [sending, wait] = useState(false),
-    [problem, report] = useState<"" | "failed" | "unlinked">("");
+    [problem, report] = useState<"" | "nameless" | "failed" | "unlinked">("");
   const root = useRef<HTMLDivElement>(null),
     letter = useRef<HTMLDivElement>(null),
-    dove = useRef<HTMLDivElement>(null);
+    dove = useRef<HTMLDivElement>(null),
+    who = useRef<HTMLInputElement>(null),
+    settle = useRef(false);
+
+  useLayoutEffect(() => {
+    // The thank-you card is much shorter than the form. It appears where the
+    // guest is looking instead of sending the page up or down.
+    if (phase !== "done" || !settle.current) return;
+    settle.current = false;
+    const box = root.current!.getBoundingClientRect();
+    window.scrollBy({
+      top: box.top - (innerHeight - box.height) / 2,
+      behavior: "instant",
+    });
+  }, [phase]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,7 +125,17 @@ export default function Reply({
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || (reply !== "yes" && reply !== "no") || sending) return;
+    if ((reply !== "yes" && reply !== "no") || sending) return;
+    if (!name.trim()) {
+      const field = who.current!;
+      report("nameless");
+      field.focus({ preventScroll: true });
+      ease(
+        () => scrollY + field.getBoundingClientRect().top - innerHeight * 0.3,
+        700,
+      );
+      return;
+    }
     report("");
     wait(true);
     try {
@@ -132,17 +158,26 @@ export default function Reply({
     }
     // The dove leaves only with an answer that has really been saved.
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    settle.current = true;
     if (still) {
       go("done");
       onDone(true);
-    } else go("sealing");
-    requestAnimationFrame(() => {
-      const box = root.current!;
-      window.scrollTo({
-        top: scrollY + box.getBoundingClientRect().top - innerHeight * 0.3,
-        behavior: still ? "instant" : "smooth",
-      });
-    });
+      return;
+    }
+    // The letter folds in the middle of the screen; the page itself stays still.
+    const box = root.current!,
+      fold = box.offsetWidth * 0.38;
+    box.style.setProperty(
+      "--here",
+      Math.max(
+        0,
+        Math.min(
+          box.offsetHeight - fold,
+          innerHeight / 2 - box.getBoundingClientRect().top - fold / 2,
+        ),
+      ) + "px",
+    );
+    go("sealing");
   }
   return (
     <div className={"reply " + phase} ref={root}>
@@ -173,20 +208,30 @@ export default function Reply({
         ) : lost ? (
           <p role="alert">{d.lost}</p>
         ) : (
-          <form onSubmit={send} aria-busy={sending}>
+          <form onSubmit={send} aria-busy={sending} noValidate>
             <p className="lead">{d.lead}</p>
             <label className="field">
               {d.name}
               <input
+                ref={who}
                 required
+                aria-invalid={problem === "nameless"}
                 maxLength={120}
                 readOnly={!!personal}
                 pattern={String.raw`.*\S.*`}
                 autoComplete="name"
                 placeholder={d.sample}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (problem === "nameless") report("");
+                }}
               />
+              {problem === "nameless" && (
+                <span className="problem" role="alert">
+                  {d.nameless}
+                </span>
+              )}
             </label>
             <fieldset className="choice">
               <legend>{d.coming}</legend>
@@ -197,7 +242,10 @@ export default function Reply({
                     name="reply"
                     required
                     checked={reply === key}
-                    onChange={() => respond(key)}
+                    onChange={(e) => {
+                      hold(e.target.parentElement!);
+                      respond(key);
+                    }}
                   />
                   <i>
                     <svg viewBox="0 0 24 24" aria-hidden>
@@ -246,7 +294,7 @@ export default function Reply({
             <button className="btn" disabled={!reply || sending || personal === undefined}>
               {d.send}
             </button>
-            {problem && (
+            {problem && problem !== "nameless" && (
               <p className="problem" role="alert">
                 {d[problem]}
               </p>

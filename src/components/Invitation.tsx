@@ -11,6 +11,7 @@ import { calendarWords, dictionary } from "../text";
 import Music from "./Music";
 import { Overture, Terrace } from "./Opening";
 import Reply from "./Reply";
+import { ease, glide } from "./glide";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
@@ -181,6 +182,7 @@ export default function Invitation() {
     video.current?.pause();
     show("details");
   }, []);
+  const veil = useRef<HTMLDivElement>(null);
   useFilm(video, stage, finish);
   useEffect(() => {
     // Skipping the film goes straight to the song.
@@ -304,9 +306,27 @@ export default function Invitation() {
   return (
     <div className={light ? "sheet light" : "sheet"}>
       {open && <Starlight light={light} celebrate={done} />}
+      <div className="veil-night" ref={veil} aria-hidden />
       <header>
         <Tongue lang={lang} order={order} onPick={switchLanguage} />
-        {open && <a href="#rsvp">{d.reply}</a>}
+        {open && (
+          <a
+            href="#rsvp"
+            onClick={(e) => {
+              e.preventDefault();
+              const form = document.querySelector("#rsvp")!;
+              // Show the whole card below the header where it fits.
+              glide(() => {
+                const box = form.getBoundingClientRect();
+                return (
+                  scrollY + box.top - Math.max(76, (innerHeight - box.height) / 2)
+                );
+              }, veil.current!);
+            }}
+          >
+            {d.reply}
+          </a>
+        )}
         <Music label={d.sound} />
       </header>
 
@@ -398,7 +418,16 @@ export default function Invitation() {
                   {pad(day)} · {pad(month)} · {year}
                 </div>
               </div>
-              <a className="onward" href="#cinema-entry" aria-label={d.scroll}>
+              <a
+                className="onward"
+                href="#cinema-entry"
+                aria-label={d.scroll}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const next = document.querySelector("#cinema-entry")!;
+                  ease(() => scrollY + next.getBoundingClientRect().top, 2600);
+                }}
+              >
                 ⌄
               </a>
             </Terrace>

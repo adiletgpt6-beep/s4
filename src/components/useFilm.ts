@@ -46,7 +46,8 @@ export function useFilm(
             0.7 +
             0.06 * Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
       // Sparks take over from the film for the title, the book and the lake.
-      const lit = story.classList.contains("lit");
+      // Once the sunset covers it, the film waits unseen until its own chapter.
+      const lit = story.classList.contains("lit") && scrollY > innerHeight * 0.5;
       el.style.opacity = String(lit ? filmLight(u) : 1);
       // The still under the film must not shine through the drawings.
       el.parentElement!.style.backgroundImage =

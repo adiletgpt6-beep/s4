@@ -159,6 +159,14 @@ const strings = {
   wish: ["Каалоо же эскертүү (милдеттүү эмес)", "Пожелание или комментарий (необязательно)", "Тілек немесе ескерту (міндетті емес)", "Tilak yoki izoh (ixtiyoriy)", "Dilek veya not (isteğe bağlı)", "Wishes or comments (optional)"],
   reason: ["Келе албай жатканыңыздын себеби (милдеттүү эмес)", "Причина отказа (необязательно)", "Келе алмау себебі (міндетті емес)", "Kela olmaslik sababi (ixtiyoriy)", "Katılamama nedeni (isteğe bağlı)", "Reason you can’t attend (optional)"],
   send: ["Жөнөтүү", "Отправить", "Жіберу", "Yuborish", "Gönder", "Send response"],
+  nameless: [
+    "Атыңызды жана фамилияңызды жазыңыз.",
+    "Напишите, пожалуйста, ваше имя и фамилию.",
+    "Аты-жөніңізді жазыңыз.",
+    "Ism va familiyangizni yozing.",
+    "Lütfen adınızı ve soyadınızı yazın.",
+    "Please write your full name.",
+  ],
   failed: [
     "Жооп сакталган жок. Кайра аракет кылыңыз.",
     "Ответ не сохранился. Попробуйте ещё раз.",

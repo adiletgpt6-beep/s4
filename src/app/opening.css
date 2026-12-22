@@ -253,7 +253,12 @@
   animation: none;
 }
 .sheet .hero.live {
-  height: 252svh;
+  height: 230svh;
+}
+/* The next scene rises while the evening fades, with no empty stretch between. */
+.sheet .hero.live + .view {
+  height: 0;
+  margin-top: -60svh;
 }
 .terrace {
   position: relative;
@@ -716,6 +721,7 @@ header > .tongue {
 }
 .tale.live {
   height: calc((var(--count) * 0.92 + 1) * 100svh);
+  mask-image: linear-gradient(transparent, black 26svh);
 }
 .live .tale-stage {
   position: sticky;
@@ -1049,6 +1055,25 @@ header > .tongue {
 }
 .reply .btn:disabled {
   opacity: 0.45;
+}
+.veil-night {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 42%, #33307a, #15163f 70%);
+  transition: opacity 0.9s ease-out;
+  will-change: opacity;
+}
+.veil-night.shut {
+  opacity: 1;
+  transition: opacity 0.4s ease-in;
+}
+.reply .field .problem {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
 }
 .reply .problem {
   margin-top: 14px;

@@ -39,7 +39,7 @@ export function Sky({ light }: { light: boolean }) {
         end = footer.getBoundingClientRect().top;
       // The same sky opens the invitation: golden evening turns to night over the couple.
       const prologue = still ? 0 : -hero.getBoundingClientRect().top / vh;
-      const evening = still ? 0 : 1 - span(prologue, 1.18, 1.52);
+      const evening = still ? 0 : 1 - span(prologue, 0.96, 1.28);
       const shown = Math.max(
         evening,
         (1 - span(start, vh * 0.3, vh)) * span(end, vh * 0.2, vh),
@@ -52,7 +52,7 @@ export function Sky({ light }: { light: boolean }) {
         const top = el.getBoundingClientRect().top;
         if (i) day = mix(day, hour, i === 4 ? span(top, vh * 0.1, -vh * 0.5) : span(top, vh * 0.75, -vh * 0.05));
       });
-      if (evening) day = 0.5 + 0.5 * span(prologue, 0.12, 0.95);
+      if (evening) day = 0.5 + 0.5 * span(prologue, 0.08, 0.78);
       box.style.setProperty("--day", String(day));
       box.style.setProperty("--night", String(span(day, 0.55, 1)));
       if (!sky) return;

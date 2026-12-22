@@ -207,11 +207,11 @@ export function Terrace({
     function pose() {
       const vh = innerHeight,
         u = -track.getBoundingClientRect().top / vh;
-      shown = u < 1.75;
-      night = span(u, 0.2, 0.85);
-      const fly = clamp((u - 0.45) / 1.05),
+      shown = u < 1.5;
+      night = span(u, 0.15, 0.7);
+      const fly = clamp((u - 0.35) / 0.95),
         rush = fly * fly,
-        gone = span(u, 1.18, 1.52),
+        gone = span(u, 0.96, 1.28),
         away = span(u, 0.06, 0.42);
       const shade = `brightness(${1 - night * 0.52}) saturate(${1 - night * 0.18}) hue-rotate(${-night * 14}deg)`;
       hills.style.transform = `scale(${1 + 0.05 * u + 0.4 * rush})`;
@@ -227,7 +227,7 @@ export function Terrace({
       cue.style.opacity = String(1 - span(u, 0, 0.15));
       cue.style.pointerEvents = u > 0.1 ? "none" : "";
       canvas.style.opacity = String(1 - gone);
-      if (night > 0.45 && !light && u < 1.5) wake();
+      if (night > 0.45 && !light && u < 1.26) wake();
     }
     function launch(w: number, h: number) {
       const x = w * (0.16 + Math.random() * 0.68),

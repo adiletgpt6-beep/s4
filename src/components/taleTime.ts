@@ -33,7 +33,6 @@ export const filmAt = (u: number) =>
 /** How visible the film is: it gives way to the sparks for the title, the book and the lake. */
 export const filmLight = (u: number) =>
   Math.max(
-    1 - ramp(u, -1.05, -0.6),
     ramp(u, 0.6, 0.98) * (1 - ramp(u, 2.72, 2.98)),
     ramp(u, 4.92, 5.22),
   );
