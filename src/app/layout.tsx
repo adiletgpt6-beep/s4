@@ -7,7 +7,7 @@ import "./cinema.css";
 import "./world.css";
 import "./opening.css";
 export const metadata = {
-  title: "Азамат & Айдана · 18.09.2027",
+  title: "Данияр & Айпери · 18.09.2027",
   robots: { index: false },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -1,6 +1,6 @@
 export const wedding = {
-  names: ["Азамат", "Айдана"],
-  latin: ["Azamat", "Aidana"],
+  names: ["Данияр", "Айпери"],
+  latin: ["Daniyar", "Aiperi"],
   date: "2027-09-18T17:00:00+06:00",
   venue: "Ала-Тоо",
   venueLatin: "Ala-Too",
