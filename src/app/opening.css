@@ -893,6 +893,9 @@ header > .tongue {
   overflow: hidden;
   mask-image: linear-gradient(transparent, #000 16% 84%, transparent);
 }
+.light .year span {
+  mask-image: none;
+}
 .year i {
   display: block;
   font-style: normal;

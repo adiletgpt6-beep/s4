@@ -1,4 +1,4 @@
-import { sharpness } from "../lib/device";
+import { phone, sharpness } from "../lib/device";
 import { clamp, filmZoom, ramp } from "./taleTime";
 import { ROSE } from "./rose";
 
@@ -382,7 +382,8 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
     alive = count,
     cost = 0;
   function resize() {
-    const ratio = sharpness(),
+    // Soft sparks forgive a small canvas, and a weak phone gains the most from it.
+    const ratio = sharpness() * (phone() === 1 ? 0.62 : 1),
       w = canvas.clientWidth,
       h = canvas.clientHeight;
     canvas.width = Math.round(w * ratio);

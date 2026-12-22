@@ -32,6 +32,7 @@ export default function Tale({
     sparks?.resize();
     const find = (selector: string) => [...track.querySelectorAll<HTMLElement>(selector)],
       pages = find(".page"),
+      reached = pages.map(() => NaN),
       words = pages.map((page) => [...page.querySelectorAll<HTMLElement>("p span")]),
       wheels = find(".year i"),
       [title] = find(".tale-title"),
@@ -41,6 +42,7 @@ export default function Tale({
       years = chapters.map(([y]) => Number(y));
     let raf = 0,
       near = false,
+      turn = false,
       eased = NaN;
     const born = performance.now();
     function frame(now: number) {
@@ -50,7 +52,8 @@ export default function Tale({
       // A little inertia makes the sparks feel alive under the finger.
       eased = Math.abs(goal - eased) < 1.5 ? eased + (goal - eased) * 0.16 : goal;
       const u = eased;
-      sparks?.draw(u, (now - born) / 1000);
+      // A weak phone draws the sparks on every second frame, so the page itself scrolls smoothly.
+      if (!light || (turn = !turn)) sparks?.draw(u, (now - born) / 1000);
       sheet.style.opacity = String(ramp(u, -1.1, -0.7));
 
       const shown = ramp(u, -0.35, 0.05) * (1 - ramp(u, 0.45, 0.7));
@@ -63,11 +66,15 @@ export default function Tale({
           come = ramp(u, from, from + 0.16),
           go = i === pages.length - 1 ? 0 : ramp(u, to, to + 0.13),
           show = come * (1 - go);
-        page.style.opacity = String(show);
         page.style.visibility = show ? "visible" : "hidden";
+        // Hidden pages and finished lines cost nothing.
+        if (!show) return;
+        page.style.opacity = String(show);
         page.style.transform = `translateY(${(1 - come) * 26 - go * 26}px)`;
         const list = words[i],
           reach = clamp((u - from - 0.02) / 0.3) * (list.length + 5);
+        if (reach === reached[i]) return;
+        reached[i] = reach;
         list.forEach((word, n) => {
           const k = clamp((reach - n) / 5);
           word.style.opacity = String(k);
