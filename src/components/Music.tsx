@@ -17,6 +17,22 @@ type Player = {
   close: () => void;
 };
 
+// Fetched and decoded while the guest looks at the seal, so a tap is heard at once.
+const OPENING = "/opening.m4a?v=2";
+let ready: Promise<AudioBuffer> | null = null;
+const prelude = () => {
+  ready ??= fetch(OPENING)
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.arrayBuffer();
+    })
+    .then((data) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(data));
+  ready.catch(() => {
+    ready = null;
+  });
+  return ready;
+};
+
 function player(onFail: () => void): Player {
   // "playback" asks for a deep buffer: no crackle while the 3D scenes are busy.
   const ctx = new AudioContext({ latencyHint: "playback" });
@@ -31,13 +47,15 @@ function player(onFail: () => void): Player {
   };
   const volume = channel(ctx.destination, 0),
     song = channel(volume, 0),
-    prelude = channel(volume, 1);
-  void ctx.resume();
+    clip = channel(volume, 1);
+  const awake = ctx.resume();
   let scene: "song" | "opening" = "song",
     timer = 0,
     handover = 0,
     playing = false,
-    melody: AudioBufferSourceNode | null = null;
+    began = 0,
+    melody: { source: AudioBufferSourceNode; level: GainNode; began: number } | null =
+      null;
   const fade = (node: GainNode, to: number, seconds: number) => {
     const g = node.gain,
       t = ctx.currentTime;
@@ -53,7 +71,7 @@ function player(onFail: () => void): Player {
       })
       .then((data) => ctx.decodeAudioData(data));
   const music = load("/song.m4a"),
-    intro = load("/opening.m4a");
+    intro = prelude();
   intro.catch(() => {});
   // The song starts from its first beat when it is first needed.
   const sing = (seconds: number) =>
@@ -79,7 +97,7 @@ function player(onFail: () => void): Player {
     play() {
       clearTimeout(timer);
       void ctx.resume();
-      fade(volume, 0.8, 0.6);
+      fade(volume, 0.8, scene === "opening" ? 0.03 : 0.6);
       if (scene === "song") void sing(1.6);
     },
     pause() {
@@ -90,11 +108,12 @@ function player(onFail: () => void): Player {
       scene = "opening";
       fade(song, 0, 0.4);
     },
-    // Called when the picture really starts moving, so sound and film match.
+    // Called whenever the picture really starts moving, also after a hitch,
+    // so sound and film match.
     film(at) {
-      if (scene !== "opening" || melody || handover) return;
-      const began = performance.now() - at * 1000,
-        passed = () => (performance.now() - began) / 1000;
+      if (scene !== "opening") return;
+      began = performance.now() - at * 1000;
+      clearTimeout(handover);
       handover = window.setTimeout(
         () => {
           if (scene !== "opening") return;
@@ -103,13 +122,25 @@ function player(onFail: () => void): Player {
         },
         Math.max(0, HANDOVER - at) * 1000,
       );
-      intro
-        .then((buffer) => {
+      // The clip is entered at the picture's own position, plus the time the
+      // speaker or headphones need, so the two stay together however late it starts.
+      Promise.all([intro, awake])
+        .then(([buffer]) => {
           if (scene !== "opening" || ctx.state === "closed") return;
-          melody = ctx.createBufferSource();
-          melody.buffer = buffer;
-          melody.connect(prelude);
-          melody.start(0, passed());
+          if (melody) {
+            // Too small a slip to notice.
+            if (Math.abs(melody.began - began) < 50) return;
+            fade(melody.level, 0, 0.06);
+            melody.source.stop(ctx.currentTime + 0.08);
+          }
+          const source = ctx.createBufferSource(),
+            level = channel(clip, melody ? 0 : 1);
+          if (melody) fade(level, 1, 0.06);
+          source.buffer = buffer;
+          source.connect(level);
+          const lag = Math.min(0.4, ctx.outputLatency || ctx.baseLatency || 0);
+          source.start(0, (performance.now() - began) / 1000 + lag);
+          melody = { source, level, began };
         })
         .catch(() => {
           // Without the clip's sound the song simply begins right away.
@@ -123,8 +154,8 @@ function player(onFail: () => void): Player {
       // The guest skipped the film.
       clearTimeout(handover);
       scene = "song";
-      fade(prelude, 0, 0.9);
-      melody?.stop(ctx.currentTime + 1);
+      fade(clip, 0, 0.9);
+      melody?.source.stop(ctx.currentTime + 1);
       void sing(RISE);
     },
     close() {
@@ -159,7 +190,7 @@ export default function Music({ label }: { label: string }) {
   useEffect(() => {
     // Breaking the seal plays the clip's own sound, unless the guest has switched
     // the sound off. As the envelope opens, it flows into the song.
-    void fetch("/opening.m4a").catch(() => {});
+    void prelude().catch(() => {});
     const open = () => {
       if (silenced.current) return;
       start.current(true, true);

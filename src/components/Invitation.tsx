@@ -18,6 +18,7 @@ import { tale } from "../tale";
 import { Fly, Medallion, Scene, Scroll, Sky, Swing, Traveller } from "./World";
 
 const qualities = ["auto", "light", "medium", "high"];
+const film = (level: string) => "/" + level + ".mp4?v=2";
 function plan() {
   const n = navigator as Navigator & {
     deviceMemory?: number;
@@ -152,6 +153,18 @@ export default function Invitation() {
     document.title = names + " · " + d.title;
   }, [lang, names, d.title]);
   useEffect(() => {
+    // Have the film waiting behind the seal, so a tap moves the picture at once.
+    if (stage !== "cover") return;
+    const id = setTimeout(() => {
+      const el = video.current!,
+        src = film(quality === "auto" ? plan() : quality);
+      if (el.getAttribute("src") === src) return;
+      el.preload = "auto";
+      el.src = src;
+    }, 250);
+    return () => clearTimeout(id);
+  }, [stage, quality]);
+  useEffect(() => {
     if (stage !== "film") return;
     const el = video.current!;
     let last = -1,
@@ -186,7 +199,9 @@ export default function Invitation() {
     el.playsInline = true;
     const level = quality === "auto" ? plan() : quality;
     setLight(level === "light");
-    el.src = "/" + level + ".mp4?v=2";
+    // Keep what the cover has already loaded.
+    if (stage !== "cover" || el.error || el.getAttribute("src") !== film(level))
+      el.src = film(level);
     show("film");
     // Fetch the terrace while the seal opens, so it appears complete.
     for (const layer of ["hills", "front", "left"])
@@ -310,6 +325,7 @@ export default function Invitation() {
               );
           }}
           onError={() => {
+            if (cover) return;
             if (!open) fail();
             else if (video.current) video.current.style.visibility = "hidden";
           }}
