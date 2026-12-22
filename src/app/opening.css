@@ -1185,6 +1185,16 @@ header > .tongue {
   display: flex;
   gap: 8px;
   pointer-events: none;
+  transition:
+    opacity 0.26s ease,
+    transform 0.26s ease,
+    visibility 0s;
+}
+.demo.away {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px);
+  transition-delay: 0s, 0s, 0.26s;
 }
 .demo a {
   display: flex;

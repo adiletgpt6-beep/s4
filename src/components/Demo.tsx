@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Lang } from "../config";
 import { INVITATION_SITE_ID, TEMPLATE_SOURCE } from "../config/invitation-site";
 import type { dictionary } from "../text";
@@ -33,8 +33,21 @@ export default function Demo({
   words: ReturnType<typeof dictionary>;
   lang: Lang;
 }) {
+  const [away, setAway] = useState(false);
+  // Step aside while the guest reads down, come back on scroll up.
+  useEffect(() => {
+    let from = window.scrollY;
+    const scrolled = () => {
+      const y = window.scrollY;
+      if (y >= 40 && Math.abs(y - from) < 12) return;
+      setAway(y >= 40 && y > from);
+      from = y;
+    };
+    window.addEventListener("scroll", scrolled, { passive: true });
+    return () => window.removeEventListener("scroll", scrolled);
+  }, []);
   return (
-    <nav className="demo" aria-label="Sakinah">
+    <nav className={away ? "demo away" : "demo"} aria-label="Sakinah">
       <a href={`${CATALOG}?lang=${lang}`}>
         <svg viewBox="0 0 24 24" width="15" aria-hidden>
           <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
