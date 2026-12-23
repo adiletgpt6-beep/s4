@@ -118,7 +118,7 @@
    Neighbouring tracks overlap, so one scene leaves as the next arrives. */
 .scene {
   position: relative;
-  padding: 24cqw 0;
+  padding: calc(24 * var(--cw)) 0;
 }
 .scape {
   aspect-ratio: 1;
@@ -181,7 +181,7 @@
 }
 .hang {
   position: relative;
-  padding-top: min(44cqw, calc(20 * var(--svh, 1svh)));
+  padding-top: min(44 * var(--cw), calc(20 * var(--svh, 1svh)));
 }
 .pinned .hang {
   position: absolute;
@@ -201,7 +201,7 @@
   margin-top: calc(-150 * var(--svh, 1svh));
 }
 .middle {
-  padding: 0 6cqw;
+  padding: 0 calc(6 * var(--cw));
 }
 .pinned .middle {
   position: absolute;
@@ -209,7 +209,7 @@
 }
 .card {
   position: relative;
-  padding: 12cqw 6cqw;
+  padding: calc(12 * var(--cw)) calc(6 * var(--cw));
   background: linear-gradient(112deg, #f9e9c8, #fff9e8 44%, #fff1cf);
   box-shadow: 0 12px 30px #572f1530;
   outline: 1px solid #b9874859;
@@ -246,7 +246,7 @@
   position: relative;
   width: 86%;
   margin: auto;
-  transform-origin: 50% -60cqw;
+  transform-origin: 50% calc(-60 * var(--cw));
   pointer-events: auto;
   touch-action: pan-y;
   cursor: grab;
@@ -259,8 +259,8 @@
   position: absolute;
   bottom: 88%;
   left: 27%;
-  width: 2.2cqw;
-  height: 150cqw;
+  width: calc(2.2 * var(--cw));
+  height: calc(150 * var(--cw));
   background: linear-gradient(
     90deg,
     #8fa08a,
@@ -281,7 +281,7 @@
 
 /* Afternoon: the programme unrolls. */
 .program {
-  padding: 0 7cqw;
+  padding: 0 calc(7 * var(--cw));
 }
 .unroll.live {
   height: calc(285 * var(--svh, 1svh));
@@ -299,15 +299,15 @@
 .live .paper {
   overflow: hidden;
   height: 0;
-  margin: -1.6cqw 0;
+  margin: calc(-1.6 * var(--cw)) 0;
   filter: drop-shadow(0 9px 12px #572f1530);
 }
 .rod {
   display: block;
   position: relative;
   z-index: 1;
-  height: 4.6cqw;
-  margin: 0 -3.5cqw;
+  height: calc(4.6 * var(--cw));
+  margin: 0 calc(-3.5 * var(--cw));
   border-radius: 30px;
   background: linear-gradient(#8a5021, #f0c67c 32%, #c98a3c 58%, #713d17);
   box-shadow: 0 5px 9px #57341150;
@@ -317,7 +317,7 @@
   content: "";
   position: absolute;
   top: -18%;
-  left: -2cqw;
+  left: calc(-2 * var(--cw));
   height: 136%;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -325,7 +325,7 @@
 }
 .rod:after {
   left: auto;
-  right: -2cqw;
+  right: calc(-2 * var(--cw));
 }
 .program .paper article,
 .sheet:not(.light) .program.visible > article {
@@ -336,11 +336,11 @@
   display: none;
 }
 .program ol {
-  margin-top: 6cqw;
+  margin-top: calc(6 * var(--cw));
 }
 .program li {
-  gap: 5cqw;
-  padding: 2.6cqw 0;
+  gap: calc(5 * var(--cw));
+  padding: calc(2.6 * var(--cw)) 0;
 }
 .program li:before,
 .program li:after {
@@ -348,12 +348,12 @@
 }
 .program li time {
   display: block;
-  font: 500 3.6cqw Manrope;
+  font: 500 calc(3.6 * var(--cw)) Manrope;
   letter-spacing: 0.12em;
   width: auto;
 }
 .medallion {
-  width: 17cqw;
+  width: calc(17 * var(--cw));
   flex-shrink: 0;
   filter: drop-shadow(0 2px 3px #6b3d1a33);
 }
@@ -376,7 +376,7 @@
 
 /* Golden hour, then dusk. */
 .venue {
-  padding-top: 4cqw;
+  padding-top: calc(4 * var(--cw));
 }
 .dress {
   color: #fff6df;
@@ -389,21 +389,21 @@
   margin-top: calc(10 * var(--svh, 1svh));
 }
 .dress .heading {
-  padding: 0 8cqw;
+  padding: 0 calc(8 * var(--cw));
 }
 .pinned .heading {
   position: absolute;
   inset: max(calc(12 * var(--svh, 1svh)), 92px) 0 auto;
 }
 .dress h2 {
-  margin-bottom: 3cqw;
+  margin-bottom: calc(3 * var(--cw));
 }
 .dress p {
-  font-size: 5.4cqw;
+  font-size: calc(5.4 * var(--cw));
 }
 .dress .colors {
   position: relative;
-  margin-top: 6cqw;
+  margin-top: calc(6 * var(--cw));
 }
 .pinned .colors {
   position: absolute;
@@ -412,7 +412,7 @@
 }
 .dress .colors i {
   display: block;
-  width: 14cqw;
+  width: calc(14 * var(--cw));
   box-shadow:
     0 0 0 2px #fff3ce,
     0 6px 14px #3b1b3c80;
@@ -424,7 +424,7 @@
 }
 .lights {
   position: relative;
-  height: 32cqw;
+  height: calc(32 * var(--cw));
 }
 .pinned .lights {
   position: absolute;
@@ -465,16 +465,16 @@
   position: relative;
 }
 .reply article {
-  padding: 9cqw 6cqw 7cqw;
+  padding: calc(9 * var(--cw)) calc(6 * var(--cw)) calc(7 * var(--cw));
 }
 .reply h2 {
-  margin-bottom: 3cqw;
+  margin-bottom: calc(3 * var(--cw));
 }
 .reply .ornament {
-  margin-bottom: 4cqw;
+  margin-bottom: calc(4 * var(--cw));
 }
 .reply .btn {
-  margin-top: 5cqw;
+  margin-top: calc(5 * var(--cw));
 }
 .reply.done article {
   animation: rise 0.5s both;
@@ -482,21 +482,21 @@
 .courier {
   left: 0;
   top: 0;
-  width: 44cqw;
+  width: calc(44 * var(--cw));
   background-position: right bottom;
   opacity: 0;
   z-index: 2;
   pointer-events: none;
 }
 .sent-as {
-  margin-top: 3cqw;
+  margin-top: calc(3 * var(--cw));
   font-size: 15px;
   opacity: 0.75;
   overflow-wrap: anywhere;
 }
 .sent-as q {
   display: block;
-  margin-top: 1cqw;
+  margin-top: calc(1 * var(--cw));
   font-style: italic;
 }
 footer {
@@ -507,14 +507,14 @@ footer {
     display: none;
   }
   .program {
-    padding-bottom: 24cqw;
+    padding-bottom: calc(24 * var(--cw));
   }
 }
 .light .program {
-  padding-bottom: 10cqw;
+  padding-bottom: calc(10 * var(--cw));
 }
 .dress:not(.pinned) .scene {
-  padding-bottom: 120cqw;
+  padding-bottom: calc(120 * var(--cw));
 }
 .dress:not(.pinned) .lights {
   display: none;

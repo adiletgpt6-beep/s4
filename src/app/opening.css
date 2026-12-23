@@ -100,8 +100,8 @@
 .ripple {
   position: absolute;
   left: 50%;
-  top: calc(50% + max(13.5cqw, 7.6dvh));
-  width: max(43cqw, 24.2dvh);
+  top: calc(50% + max(13.5 * var(--cw), 7.6dvh));
+  width: max(43 * var(--cw), 24.2dvh);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
@@ -432,7 +432,7 @@
   filter: drop-shadow(0 1px 6px #fff3d5);
 }
 .hero h1 {
-  margin: 2cqw auto;
+  margin: calc(2 * var(--cw)) auto;
 }
 .hero .words em {
   margin: 0;
@@ -553,12 +553,12 @@
 .hand,
 .press {
   position: absolute;
-  top: calc(50% + max(13.5cqw, 7.6dvh));
+  top: calc(50% + max(13.5 * var(--cw), 7.6dvh));
   pointer-events: none;
 }
 .hand {
-  left: calc(50% + max(17cqw, 9.6dvh));
-  width: clamp(76px, 23cqw, 108px);
+  left: calc(50% + max(17 * var(--cw), 9.6dvh));
+  width: clamp(76px, 23 * var(--cw), 108px);
   aspect-ratio: 132/64;
   translate: 0 -35%;
   filter: drop-shadow(0 5px 5px #502d2490);
@@ -571,7 +571,7 @@
 }
 .press {
   left: 50%;
-  width: max(34cqw, 19dvh);
+  width: max(34 * var(--cw), 19dvh);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
@@ -787,7 +787,7 @@ header > .tongue {
   margin: 0;
 }
 .sheet .story article {
-  margin: 0 8cqw calc(14 * var(--svh, 1svh));
+  margin: 0 calc(8 * var(--cw)) calc(14 * var(--svh, 1svh));
 }
 .tale-stage {
   position: relative;
@@ -828,16 +828,16 @@ header > .tongue {
   height: 100%;
 }
 .tale-title {
-  margin-bottom: 8cqw;
+  margin-bottom: calc(8 * var(--cw));
 }
 .live .tale-title {
   position: absolute;
-  inset: auto 4cqw calc(13 * var(--svh, 1svh));
+  inset: auto calc(4 * var(--cw)) calc(13 * var(--svh, 1svh));
   margin: 0;
 }
 .tale-title h2 {
   margin: 0;
-  font: italic 500 clamp(36px, 12cqw, 64px)/1.05 var(--serif);
+  font: italic 500 clamp(36px, 12 * var(--cw), 64px)/1.05 var(--serif);
   background: linear-gradient(180deg, #fff6d6, #f0c26c 75%, #c98b3a);
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -853,16 +853,16 @@ header > .tongue {
   color: #f0d6a4;
 }
 .page {
-  padding: 7cqw;
-  margin: 5cqw;
+  padding: calc(7 * var(--cw));
+  margin: calc(5 * var(--cw));
   background: #140b08cc;
-  border-radius: 6cqw;
+  border-radius: calc(6 * var(--cw));
 }
 .live .page {
   position: absolute;
   inset: 0 0 auto;
   margin: 0;
-  padding: 0 7cqw;
+  padding: 0 calc(7 * var(--cw));
   background: none;
 }
 .live .pages {
@@ -874,7 +874,7 @@ header > .tongue {
 }
 .page .date,
 .year {
-  font: 400 clamp(46px, 15.5cqw, 80px)/1 var(--serif);
+  font: 400 clamp(46px, 15.5 * var(--cw), 80px)/1 var(--serif);
   letter-spacing: 0.04em;
   color: #f3c878;
   text-shadow: 0 0 22px #ffb84f80;
@@ -908,15 +908,15 @@ header > .tongue {
   text-align: center;
 }
 .page h3 {
-  margin: 0 0 2.6cqw;
-  font: italic 500 clamp(25px, 7.6cqw, 40px)/1.1 var(--serif);
+  margin: 0 0 calc(2.6 * var(--cw));
+  font: italic 500 clamp(25px, 7.6 * var(--cw), 40px)/1.1 var(--serif);
   color: #ffe6b4;
   text-wrap: balance;
 }
 .page p {
   margin: 0 auto;
   max-width: none;
-  font: 400 clamp(18px, 5cqw, 26px)/1.34 var(--serif);
+  font: 400 clamp(18px, 5 * var(--cw), 26px)/1.34 var(--serif);
   text-wrap: pretty;
 }
 .live .page p span {
@@ -993,10 +993,10 @@ header > .tongue {
   text-align: left;
 }
 .reply .lead {
-  margin: 0 auto 6cqw;
+  margin: 0 auto calc(6 * var(--cw));
   max-width: 300px;
   text-align: center;
-  font: italic 500 clamp(17px, 4.6cqw, 21px)/1.32 var(--serif);
+  font: italic 500 clamp(17px, 4.6 * var(--cw), 21px)/1.32 var(--serif);
   opacity: 0.85;
 }
 .reply form .field {
@@ -1036,7 +1036,7 @@ header > .tongue {
   color: #6b4a2f80;
 }
 .choice {
-  margin: 7cqw 0 0;
+  margin: calc(7 * var(--cw)) 0 0;
   padding: 0;
   border: 0;
   min-width: 0;
@@ -1098,7 +1098,7 @@ header > .tongue {
   transform: scale(1);
 }
 .amount {
-  margin: 5cqw 0 6cqw;
+  margin: calc(5 * var(--cw)) 0 calc(6 * var(--cw));
   font-size: 15px;
   animation: settle 0.5s both;
 }
@@ -1134,7 +1134,7 @@ header > .tongue {
 }
 .reply form .btn {
   display: flex;
-  margin: 6cqw auto 0;
+  margin: calc(6 * var(--cw)) auto 0;
   transition: opacity 0.3s;
 }
 .reply .btn:disabled {
@@ -1215,6 +1215,6 @@ header > .tongue {
   overflow-wrap: break-word;
 }
 .story article h2.long {
-  font-size: 6cqw;
+  font-size: calc(6 * var(--cw));
   line-height: 1.25;
 }

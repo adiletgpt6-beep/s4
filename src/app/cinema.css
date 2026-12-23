@@ -7,7 +7,7 @@ main {
   position: relative;
 }
 .venue {
-  padding: 12cqw 5cqw 18cqw;
+  padding: calc(12 * var(--cw)) calc(5 * var(--cw)) calc(18 * var(--cw));
   mask-image: linear-gradient(transparent, black 2%);
   background: linear-gradient(#f0d3a4, #fff3d3 50%, #f8dbbd);
 }
@@ -34,8 +34,8 @@ main {
   top: 52%;
   left: auto;
   right: 12%;
-  font: 500 4.6cqw/1.1 var(--serif);
-  padding: 1.5cqw 3cqw;
+  font: 500 calc(4.6 * var(--cw))/1.1 var(--serif);
+  padding: calc(1.5 * var(--cw)) calc(3 * var(--cw));
   color: #603615;
   border: 1px solid #be9256;
   border-radius: 2px;
@@ -136,7 +136,7 @@ main {
   pointer-events: auto;
 }
 .engraving {
-  font: 400 min(13cqw, calc(8 * var(--svh, 1svh))) / 1.2 var(--script);
+  font: 400 min(13 * var(--cw), calc(8 * var(--svh, 1svh))) / 1.2 var(--script);
   margin: 0 auto calc(2 * var(--svh, 1svh));
   text-shadow:
     0 0 14px #ffae5690,
@@ -162,7 +162,7 @@ main {
   .trip .road {
     position: relative;
     top: auto;
-    margin-bottom: 10cqw;
+    margin-bottom: calc(10 * var(--cw));
   }
   .road .destination {
     transition: none;

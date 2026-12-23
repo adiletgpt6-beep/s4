@@ -7,6 +7,9 @@
   --gold: #b5854e;
   --script: "Great Vibes", cursive;
   --serif: "Cormorant Infant", Georgia, serif;
+  /* One percent of the sheet's width. Not cqw: in Chrome before 129 and older Safari a size
+     container carries its fixed layers (header, sky, film) away with the page. */
+  --cw: min(1vw, 5.2px);
 }
 body {
   margin: 0;
@@ -33,7 +36,7 @@ a {
   padding: 0;
 }
 .sheet {
-  container-type: inline-size;
+  display: flow-root;
   margin: auto;
   max-width: 520px;
   background: #fffaf1;
@@ -128,32 +131,32 @@ small {
   text-transform: uppercase;
   letter-spacing: 0.21em;
   font:
-    500 clamp(10px, 2.65cqw, 13px)/1.6 Manrope,
+    500 clamp(10px, 2.65 * var(--cw), 13px)/1.6 Manrope,
     sans-serif;
 }
 strong,
 h1,
 .signature {
   display: block;
-  font: 400 12cqw/1.32 var(--script);
+  font: 400 calc(12 * var(--cw))/1.32 var(--script);
   margin: 10px auto 0;
 }
 .guest {
   display: block;
-  font: 500 6.2cqw/1.15 var(--serif);
+  font: 500 calc(6.2 * var(--cw))/1.15 var(--serif);
   max-width: 82%;
-  margin: 0 auto 2.4cqw;
+  margin: 0 auto calc(2.4 * var(--cw));
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .guest.long {
-  font-size: 4.6cqw;
+  font-size: calc(4.6 * var(--cw));
 }
 .pulse {
   position: absolute;
   left: 50%;
-  top: calc(50% + max(13.5cqw, 7.6dvh));
-  width: max(43cqw, 24.2dvh);
+  top: calc(50% + max(13.5 * var(--cw), 7.6dvh));
+  width: max(43 * var(--cw), 24.2dvh);
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -171,26 +174,26 @@ h1,
 .ornament {
   display: block;
   width: 44%;
-  margin: 0 auto 7cqw;
+  margin: 0 auto calc(7 * var(--cw));
   color: var(--gold);
 }
 h2,
 h3 {
-  font: 500 10cqw/1.05 var(--serif);
-  margin: 0 auto 6cqw;
+  font: 500 calc(10 * var(--cw))/1.05 var(--serif);
+  margin: 0 auto calc(6 * var(--cw));
 }
 h3 {
-  font-size: 8cqw;
+  font-size: calc(8 * var(--cw));
 }
 p {
-  font: 500 6cqw/1.38 var(--serif);
+  font: 500 calc(6 * var(--cw))/1.38 var(--serif);
   margin: 0 auto;
   max-width: 16em;
 }
 .signature {
-  font-size: 10cqw;
+  font-size: calc(10 * var(--cw));
   color: var(--accent);
-  margin-top: 7cqw;
+  margin-top: calc(7 * var(--cw));
 }
 .calendar,
 #rsvp {
@@ -200,7 +203,7 @@ p {
 }
 .calendar h2,
 .dark h2 {
-  margin-top: 4cqw;
+  margin-top: calc(4 * var(--cw));
 }
 .calendar h2:first-letter {
   text-transform: uppercase;
@@ -209,19 +212,19 @@ p {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   align-items: center;
-  row-gap: 1.3cqw;
-  font: 500 6cqw var(--serif);
-  margin: 8cqw auto 0;
+  row-gap: calc(1.3 * var(--cw));
+  font: 500 calc(6 * var(--cw)) var(--serif);
+  margin: calc(8 * var(--cw)) auto 0;
 }
 .grid small {
   letter-spacing: 0.04em;
   color: var(--accent);
-  padding-bottom: 2cqw;
+  padding-bottom: calc(2 * var(--cw));
 }
 .grid span {
-  width: 10cqw;
-  height: 10cqw;
-  line-height: 10cqw;
+  width: calc(10 * var(--cw));
+  height: calc(10 * var(--cw));
+  line-height: calc(10 * var(--cw));
   justify-self: center;
 }
 .selected,
@@ -234,26 +237,26 @@ p {
   display: inline-block;
   padding: 14px 25px;
   font-size: 14px;
-  margin-top: 8cqw;
+  margin-top: calc(8 * var(--cw));
 }
 ol {
   padding: 0;
   list-style: none;
   width: fit-content;
   text-align: left;
-  margin: 10cqw auto 0;
+  margin: calc(10 * var(--cw)) auto 0;
 }
 li {
   display: flex;
-  gap: 12cqw;
+  gap: calc(12 * var(--cw));
   align-items: center;
-  font: 500 5.7cqw/1.25 var(--serif);
+  font: 500 calc(5.7 * var(--cw))/1.25 var(--serif);
   position: relative;
-  padding: 4cqw 0;
+  padding: calc(4 * var(--cw)) 0;
 }
 time {
   font-variant-numeric: tabular-nums;
-  width: 14cqw;
+  width: calc(14 * var(--cw));
   color: var(--accent);
 }
 li:before,
@@ -261,13 +264,13 @@ li:after {
   content: "";
   position: absolute;
   background: var(--gold);
-  left: 20cqw;
+  left: calc(20 * var(--cw));
   width: 1px;
   height: 100%;
 }
 li:after {
-  width: 2cqw;
-  height: 2cqw;
+  width: calc(2 * var(--cw));
+  height: calc(2 * var(--cw));
   transform: translateX(-45%) rotate(45deg);
 }
 .clock,
@@ -278,18 +281,18 @@ li:after {
   align-items: center;
 }
 .clock {
-  font: 500 10cqw var(--serif);
+  font: 500 calc(10 * var(--cw)) var(--serif);
 }
 .clock small {
   letter-spacing: 0.05em;
 }
 .colors {
-  margin-top: 8cqw;
+  margin-top: calc(8 * var(--cw));
   justify-content: center;
-  gap: 2cqw;
+  gap: calc(2 * var(--cw));
 }
 .colors i {
-  width: 13cqw;
+  width: calc(13 * var(--cw));
   aspect-ratio: 1;
   border-radius: 50%;
   outline: 1px solid #b2824950;
@@ -357,7 +360,7 @@ input[type="radio"] {
     top: 70px;
   }
   .coverText strong {
-    font-size: min(11cqw, 8vh);
+    font-size: min(11 * var(--cw), 8vh);
   }
 }
 @media (max-height: 480px) {
@@ -406,7 +409,7 @@ main {
   --accent: #9d4918;
 }
 .hero {
-  height: max(calc(100 * var(--svh, 1svh)), 155cqw);
+  height: max(calc(100 * var(--svh, 1svh)), 155 * var(--cw));
   padding: max(80px, calc(11 * var(--svh, 1svh))) 0 0;
   background:
     linear-gradient(
@@ -421,16 +424,16 @@ main {
   text-shadow: 0 1px 9px #fff3d5;
 }
 .hero h1 {
-  font: 400 16cqw/1.04 var(--script);
-  margin: 5cqw 0 3cqw;
+  font: 400 calc(16 * var(--cw))/1.04 var(--script);
+  margin: calc(5 * var(--cw)) 0 calc(3 * var(--cw));
 }
 .hero em {
   display: block;
-  font: italic 7cqw/1.2 var(--serif);
+  font: italic calc(7 * var(--cw))/1.2 var(--serif);
   color: #915321;
 }
 .date {
-  font: 500 6.4cqw var(--serif);
+  font: 500 calc(6.4 * var(--cw)) var(--serif);
   letter-spacing: 0.09em;
 }
 .hero a {
@@ -446,7 +449,7 @@ main {
   border-radius: 50%;
 }
 .countdown {
-  padding: 12cqw 0 52cqw;
+  padding: calc(12 * var(--cw)) 0 calc(52 * var(--cw));
   background:
     linear-gradient(#ffeacf 0%, #ffeacfb8 35%, transparent 72%, #fae7d0),
     var(--pic-villa) center 64%/130% auto;
@@ -466,28 +469,28 @@ main {
   width: 100%;
 }
 .wreath h3 {
-  font: italic 6.5cqw var(--serif);
+  font: italic calc(6.5 * var(--cw)) var(--serif);
   max-width: 56%;
-  margin: 0 auto 3cqw;
+  margin: 0 auto calc(3 * var(--cw));
 }
 .clock {
   margin: 0 auto;
   width: 62%;
-  font-size: 7cqw;
+  font-size: calc(7 * var(--cw));
   font-variant-numeric: tabular-nums;
 }
 .clock small {
-  font-size: 2.2cqw;
+  font-size: calc(2.2 * var(--cw));
 }
 .story {
-  padding: 8cqw 6cqw 12cqw;
+  padding: calc(8 * var(--cw)) calc(6 * var(--cw)) calc(12 * var(--cw));
   background: linear-gradient(#fae7d0, #e5c6b6 40%, #fff2d6);
 }
 .picture {
   background: var(--pic-rose) center 46% / cover;
-  height: 126cqw;
-  border-radius: 48cqw 48cqw 0 0;
-  margin-top: 7cqw;
+  height: calc(126 * var(--cw));
+  border-radius: calc(48 * var(--cw)) calc(48 * var(--cw)) 0 0;
+  margin-top: calc(7 * var(--cw));
   border: 5px double #f8d793;
   position: relative;
   box-shadow: 0 10px 30px #6a341937;
@@ -506,7 +509,7 @@ main {
 }
 article,
 .calendar {
-  padding: 12cqw 6cqw;
+  padding: calc(12 * var(--cw)) calc(6 * var(--cw));
   background: linear-gradient(112deg, #f9e9c8, #fff9e8 44%, #fff1cf);
   box-shadow: 0 7px 18px #572f1526;
   outline: 1px solid #b9874859;
@@ -514,19 +517,19 @@ article,
   position: relative;
 }
 .story article {
-  margin: -7cqw 2cqw 0;
+  margin: calc(-7 * var(--cw)) calc(2 * var(--cw)) 0;
   transform: rotate(-1deg);
 }
 article p {
-  font-size: 5.4cqw;
+  font-size: calc(5.4 * var(--cw));
 }
 .calendar {
-  margin: 0 6cqw;
+  margin: 0 calc(6 * var(--cw));
   position: relative;
   z-index: 1;
 }
 .program {
-  padding: 24cqw 7cqw 54cqw;
+  padding: calc(24 * var(--cw)) calc(7 * var(--cw)) calc(54 * var(--cw));
   background:
     linear-gradient(#fff2d6, transparent 85%, #eddbd6),
     var(--pic-dinner) center bottom/cover;
@@ -537,16 +540,16 @@ article p {
   position: absolute;
   left: -3%;
   width: 106%;
-  height: 4cqw;
+  height: calc(4 * var(--cw));
   border-radius: 30px;
   background: linear-gradient(#b57c32, #ffe6a6 37%, #dfac52 65%, #885023);
   box-shadow: 0 2px 5px #57341164;
 }
 .program article:before {
-  top: -2cqw;
+  top: calc(-2 * var(--cw));
 }
 .program article:after {
-  bottom: -2cqw;
+  bottom: calc(-2 * var(--cw));
 }
 .program h2 {
   font-style: italic;
@@ -555,7 +558,7 @@ time {
   flex-shrink: 0;
 }
 .venue {
-  padding: 6cqw 6cqw 16cqw;
+  padding: calc(6 * var(--cw)) calc(6 * var(--cw)) calc(16 * var(--cw));
   background: linear-gradient(#eddbd6, #f8dbbd);
 }
 .road {
@@ -571,8 +574,8 @@ time {
   right: 4%;
   top: 20%;
   background: #fff3d6;
-  padding: 2cqw 4cqw;
-  font: 500 5cqw var(--serif);
+  padding: calc(2 * var(--cw)) calc(4 * var(--cw));
+  font: 500 calc(5 * var(--cw)) var(--serif);
   transform: rotate(-8deg);
   box-shadow: 0 2px 10px #82472859;
 }
@@ -589,15 +592,15 @@ time {
   box-shadow: 0 2px 8px #6d371959;
 }
 .venue article {
-  margin: -6cqw 3cqw 0;
+  margin: calc(-6 * var(--cw)) calc(3 * var(--cw)) 0;
   transform: rotate(-2deg);
 }
 .venue h2 {
-  margin-top: 4cqw;
+  margin-top: calc(4 * var(--cw));
   letter-spacing: 0.06em;
 }
 .dress {
-  padding: 13cqw 10cqw 112cqw;
+  padding: calc(13 * var(--cw)) calc(10 * var(--cw)) calc(112 * var(--cw));
   background:
     linear-gradient(
       #f8dbbd,
@@ -612,21 +615,21 @@ time {
   box-shadow: 0 0 0 2px #fff3ce;
 }
 .night {
-  padding: 82cqw 0 0;
+  padding: calc(82 * var(--cw)) 0 0;
   background:
     linear-gradient(#3a3461, transparent 25%),
     var(--pic-night) center top/100% auto no-repeat,
     #202450;
 }
 #rsvp {
-  padding: 0 6cqw;
+  padding: 0 calc(6 * var(--cw));
   outline: 0;
   background: none;
   scroll-margin-top: calc(25 * var(--svh, 1svh));
 }
 footer {
   color: #fff1ca;
-  padding: 16cqw 0 85cqw;
+  padding: calc(16 * var(--cw)) 0 calc(85 * var(--cw));
   background:
     linear-gradient(#202450, transparent 60%),
     var(--pic-night) center bottom/cover;
@@ -705,7 +708,7 @@ main form {
 }
 .story article {
   color: var(--ink);
-  margin-bottom: 26cqw;
+  margin-bottom: calc(26 * var(--cw));
 }
 .story small {
   background: #160f0bbd;
@@ -729,14 +732,14 @@ main form {
 }
 .venue {
   mask-image: linear-gradient(transparent, black 6%);
-  padding-top: 22cqw;
+  padding-top: calc(22 * var(--cw));
 }
 .dress {
   mask-image: linear-gradient(black 84%, transparent);
 }
 .night {
   mask-image: linear-gradient(transparent, black 18%, black 78%, transparent);
-  padding-bottom: 40cqw;
+  padding-bottom: calc(40 * var(--cw));
 }
 .view {
   height: calc(61 * var(--svh, 1svh));
@@ -749,7 +752,7 @@ footer {
   text-shadow: 0 2px 6px #000;
 }
 footer .signature {
-  margin-top: 2cqw;
+  margin-top: calc(2 * var(--cw));
 }
 @media (max-height: 550px) {
   footer .signature {
