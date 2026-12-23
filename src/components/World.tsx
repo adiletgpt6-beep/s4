@@ -514,7 +514,10 @@ export function Scroll({ children }: { children: React.ReactNode }) {
       roll.style.visibility = come === 1 ? "hidden" : "";
       const open = span(-r.top, vh * 0.4, vh * 1.35);
       paper.style.height = full * open + "px";
-      roll.style.setProperty("--fit", String(Math.min(1, (vh * 0.86 - 110) / full)));
+      const fit = Math.min(1, (vh * 0.86 - 110) / full);
+      roll.style.setProperty("--fit", String(fit));
+      // Scaling leaves the layout as it was: without this a low screen would lose the roll too early.
+      roll.style.marginBottom = (fit - 1) * full * open + "px";
       track.querySelectorAll<HTMLElement>("li").forEach((li) =>
         li.classList.toggle("seen", li.offsetTop + li.offsetHeight * 0.6 < full * open),
       );

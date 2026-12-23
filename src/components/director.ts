@@ -183,7 +183,7 @@ function survey() {
     const place = clock(at, { el, top: box.top + scrollY, height: box.height, screen, bars });
     ids.push(id);
     x.push(bar);
-    y.push(Math.max(y.at(-1) ?? 0, Math.min(end, place)));
+    y.push(Math.max(y[y.length - 1] ?? 0, Math.min(end, place)));
   });
   return { ids, x, y, end: bar, place: line(x, y) };
 }
@@ -223,7 +223,7 @@ export function direct(o: {
     if (!old) return;
     // The page has changed its height (the rings have just been loaded, the phone was turned):
     // stay at the same moment of the same scene.
-    let i = Math.max(0, old.x.findLastIndex((v) => v <= bar));
+    let i = Math.max(0, old.x.filter((v) => v <= bar).length - 1);
     while (i && !route.ids.includes(old.ids[i])) i--;
     const now = route.ids.indexOf(old.ids[i]),
       span = (r: typeof old, n: number) => (r.x[n + 1] ?? r.x[n]) - r.x[n],

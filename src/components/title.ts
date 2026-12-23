@@ -41,6 +41,7 @@ export function gild(stage: HTMLElement, page: HTMLElement, { from, done }: { fr
     copy.textContent = el.textContent;
     for (const key of ["fontFamily", "fontSize", "fontStyle", "fontWeight", "lineHeight", "letterSpacing", "textTransform", "padding"] as const)
       copy.style[key] = s[key];
+    copy.style.setProperty("text-wrap", s.getPropertyValue("text-wrap"));
     copy.style.left = box.left - base.left + "px";
     copy.style.top = box.top - base.top + "px";
     copy.style.width = box.width + "px";
