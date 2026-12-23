@@ -11,6 +11,7 @@ import Music from "./Music";
 import { Overture, Terrace } from "./Opening";
 import Burst from "./Burst";
 import Demo, { useDemo } from "./Demo";
+import { Curtain, Reel, Remote, useMovie } from "./Movie";
 import Reply from "./Reply";
 import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
@@ -189,6 +190,7 @@ export default function Invitation() {
   }, []);
   useEffect(keepScreen, []);
   const demo = useDemo();
+  const movie = useMovie(open);
   const veil = useRef<HTMLDivElement>(null);
   useFilm(video, stage, finish);
   useEffect(() => {
@@ -308,11 +310,22 @@ export default function Invitation() {
     const list = options.weekday === "long" ? own.days : own.short;
     return list.split(" ")[(local.getUTCDay() + 6) % 7];
   };
+  function answer() {
+    const form = document.querySelector("#rsvp")!;
+    // Show the whole card below the header where it fits.
+    glide(() => {
+      const box = form.getBoundingClientRect();
+      return scrollY + box.top - Math.max(76, (innerHeight - box.height) / 2);
+    }, veil.current!);
+  }
   const [year, month, day] = wedding.date.slice(0, 10).split("-").map(Number);
   const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   const calendar = calendarLink(lang, open ? navigator.userAgent : "");
   return (
-    <div className={["sheet", light && "light", demo && "on-demo"].filter(Boolean).join(" ")}>
+    <div
+      className={["sheet", light && "light", demo && "on-demo"].filter(Boolean).join(" ")}
+      data-movie={movie.show || undefined}
+    >
       {demo && (cover || open) && <Demo words={d} lang={lang} />}
       {open && <Starlight light={light} celebrate={done} />}
       <Burst video={video} stage={stage} />
@@ -324,21 +337,16 @@ export default function Invitation() {
             href="#rsvp"
             onClick={(e) => {
               e.preventDefault();
-              const form = document.querySelector("#rsvp")!;
-              // Show the whole card below the header where it fits.
-              glide(() => {
-                const box = form.getBoundingClientRect();
-                return (
-                  scrollY + box.top - Math.max(76, (innerHeight - box.height) / 2)
-                );
-              }, veil.current!);
+              answer();
             }}
           >
             {d.reply}
           </a>
         )}
+        <Remote movie={movie} words={d} />
         <Music label={d.sound} />
       </header>
+      {open && <Curtain movie={movie} words={d} />}
 
       <div className={"intro " + stage}>
         <video
@@ -429,18 +437,20 @@ export default function Invitation() {
                   {pad(day)} · {pad(month)} · {year}
                 </div>
               </div>
-              <a
-                className="onward"
-                href="#cinema-entry"
-                aria-label={d.scroll}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const next = document.querySelector("#cinema-entry")!;
-                  ease(() => scrollY + next.getBoundingClientRect().top, 2600);
-                }}
-              >
-                ⌄
-              </a>
+              <div className="onward">
+                {movie.ready && <Reel onClick={movie.start}>{d.movie}</Reel>}
+                <a
+                  href="#cinema-entry"
+                  aria-label={d.scroll}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const next = document.querySelector("#cinema-entry")!;
+                    ease(() => scrollY + next.getBoundingClientRect().top, 2600);
+                  }}
+                >
+                  ⌄
+                </a>
+              </div>
             </Terrace>
           </section>
           <div className="view" aria-hidden="true" id="cinema-entry" />
@@ -699,6 +709,18 @@ export default function Invitation() {
           <footer>
             <small>{d.love}</small>
             <div className="signature">{names}</div>
+            {movie.show === "end" && (
+              <div className="encore">
+                {!done && (
+                  <button type="button" className="play gold" onClick={answer}>
+                    <span>{d.answer}</span>
+                  </button>
+                )}
+                <Reel sign="again" onClick={movie.start}>
+                  {d.again}
+                </Reel>
+              </div>
+            )}
           </footer>
         </main>
       )}

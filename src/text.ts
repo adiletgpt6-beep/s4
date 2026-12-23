@@ -36,6 +36,11 @@ const strings = {
   ],
   skip: ["Өткөрүү", "Пропустить", "Өткізу", "O‘tkazish", "Atla", "Skip"],
   sound: ["Музыка", "Музыка", "Әуен", "Musiqa", "Müzik", "Music"],
+  movie: ["Кино катары көрүү", "Смотреть как фильм", "Фильм ретінде көру", "Film kabi ko‘rish", "Film gibi izle", "Watch as a film"],
+  goOn: ["Кинону улантуу", "Продолжить фильм", "Фильмді жалғастыру", "Filmni davom ettirish", "Filme devam et", "Continue the film"],
+  pause: ["Пауза", "Пауза", "Кідірту", "Pauza", "Duraklat", "Pause"],
+  again: ["Башынан көрүү", "Посмотреть сначала", "Басынан көру", "Boshidan ko‘rish", "Baştan izle", "Watch from the beginning"],
+  answer: ["Келериңизди ырастаңыз", "Подтвердить участие", "Қатысуды растау", "Ishtirokni tasdiqlash", "Katılımı onayla", "Confirm attendance"],
   hello: [
     "Урматтуу коноктор!",
     "Дорогие гости!",

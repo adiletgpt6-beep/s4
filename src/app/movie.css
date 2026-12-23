@@ -1,0 +1,274 @@
+/* "Watch as a film" (src/components/Movie.tsx, director.ts). */
+.play {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 19px 1px 5px;
+  overflow: hidden;
+  border: 1px solid #cf9f60;
+  border-radius: 32px;
+  background: linear-gradient(160deg, #fffdf5f7, #fbeacdf7);
+  color: #533723;
+  font: 500 20px/1 var(--serif);
+  text-shadow: none;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 4px #fff9eb4d,
+    0 8px 22px #40200047;
+  pointer-events: auto;
+}
+.play i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #b06a45, #683b29);
+  color: #fff1cf;
+  box-shadow: inset 0 1px 1px #ffd9a4;
+}
+.play svg {
+  width: 21px;
+}
+.play.gold {
+  padding: 0 25px 1px;
+  border-color: #fff0c9;
+  background: linear-gradient(140deg, #ffedc2, #e9bb6c 55%, #cf9650);
+  color: #4a2a14;
+}
+.play:active {
+  scale: 0.97;
+}
+.play:focus-visible,
+.remote:focus-visible {
+  outline: 2px solid #84452f;
+  outline-offset: 3px;
+}
+.hero .onward {
+  position: absolute;
+  inset: auto 0 12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  transition: opacity 0.3s;
+}
+.hero .onward a {
+  position: static;
+  flex: none;
+  transform: none;
+}
+.remote svg {
+  width: 22px;
+}
+
+/* The film: black bars, a golden title in the dark, a line that shows how much is left. */
+.sheet {
+  /* The bar above holds the two buttons. The stops of the camera take both bars into account. */
+  --above: calc(max(15px, env(safe-area-inset-top)) + 52px);
+  --below: max(calc(5 * var(--svh, 1svh)), env(safe-area-inset-bottom));
+}
+.curtain {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: var(--above) 0 var(--below);
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s 1s;
+}
+.lid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.2%;
+  background: #080405;
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.lid:first-child {
+  top: 0;
+  transform: translateY(-101%);
+}
+.lid + .lid {
+  bottom: 0;
+  transform: translateY(101%);
+}
+:is([data-movie="dark"], [data-movie="play"]) .curtain {
+  visibility: visible;
+  transition: none;
+}
+[data-movie="dark"] .lid {
+  transform: none;
+  transition: transform 0.52s cubic-bezier(0.5, 0, 0.3, 1);
+}
+[data-movie="play"] .lid {
+  transition: transform 1.3s cubic-bezier(0.3, 0.6, 0.15, 1);
+}
+[data-movie="play"] .lid:first-child {
+  transform: translateY(calc(-100% + var(--above)));
+}
+[data-movie="play"] .lid + .lid {
+  transform: translateY(calc(100% - var(--below)));
+}
+.curtain canvas,
+.title {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.title b {
+  position: absolute;
+  display: block;
+  opacity: var(--lit, 0);
+  color: #ecc583;
+}
+.title .name {
+  opacity: 1;
+  background: linear-gradient(100deg, #eeb863, #fff0c4 45%, #dd9f4c 90%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: brightness(calc(1 + 0.3 * var(--flash, 0)))
+    drop-shadow(0 0 calc(5px + 11px * var(--flash, 0)) #e08a2fb3);
+}
+[data-movie="play"] .title {
+  opacity: 0;
+  transition: opacity 0.8s 0.25s;
+}
+.reel {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #f3c87829;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+[data-movie="play"] .reel {
+  opacity: 1;
+  transition-delay: 1s;
+}
+.reel i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #a8693a, #ffe5b4);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* Nothing but the picture while the film is on; after a stop there is one large button.
+   Everything comes back a moment later, never under the finger that has just stopped the film. */
+header > .tongue,
+header > a {
+  transition:
+    opacity 0.35s ease 0.4s,
+    visibility 0s 0.4s;
+}
+:is([data-movie="dark"], [data-movie="play"]) header > :is(.tongue, a),
+:is([data-movie="dark"], [data-movie="play"], [data-movie="pause"]) :is(.demo, .hero .onward) {
+  opacity: 0 !important;
+  visibility: hidden;
+  transition-delay: 0s, 0.35s;
+}
+/* The film scrolls by itself and needs no hints for the finger. */
+[data-movie="play"] .stage :is(.cue, .gauge, .spin) {
+  visibility: hidden;
+}
+:is([data-movie="dark"], [data-movie="play"]) header .circle {
+  border-color: #d8a96247;
+  background: #1c0f0a59;
+  color: #f3d9a4;
+  box-shadow: none;
+}
+.live .thread {
+  transition: bottom 0.6s;
+}
+[data-movie="play"] .live .thread {
+  bottom: calc(var(--below) + 13px);
+}
+[data-movie="pause"] .live .thread {
+  visibility: hidden;
+}
+.more {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  animation: more 0.45s 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+@keyframes more {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(26px);
+  }
+}
+.sheet:has(.field :is(input, textarea):focus) .more {
+  visibility: hidden;
+}
+footer {
+  position: relative;
+}
+.encore {
+  position: absolute;
+  inset: auto 0 calc(7 * var(--svh, 1svh));
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.on-demo .encore {
+  bottom: max(calc(7 * var(--svh, 1svh)), 74px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .onward .play {
+    animation: settle 1s 2.3s both;
+  }
+  .encore .play {
+    animation: more 0.9s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  .encore .play + .play {
+    animation-delay: 0.75s;
+  }
+  .sheet:not(.light) .play:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, #fff8dcb3 50%, transparent 62%);
+    transform: translateX(-110%);
+    animation: glance 6s 4s ease-in-out infinite;
+  }
+}
+@keyframes glance {
+  26%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+/* Four buttons in a row on the narrowest phones. */
+@media (max-width: 359px) {
+  header:has(.remote) {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  header:has(.remote) > a {
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+  header:has(.remote) .tongue-button svg:first-child {
+    display: none;
+  }
+  .onward .play {
+    font-size: 18px;
+    padding-right: 15px;
+  }
+}
+@media (max-height: 520px) {
+  .hero .onward {
+    bottom: 64px;
+  }
+}

@@ -1,6 +1,6 @@
 /**
  * A guest's way through the invitation: every language, a personal link, the calendar,
- * the reply form and the link preview. Works for the template and for its copies.
+ * the reply form, the film mode and the link preview. Works for the template and for its copies.
  *
  *   npm run build && npx next start -p 3200
  *   BASE_URL=http://localhost:3200 npm test
@@ -19,6 +19,9 @@ const ID = read("config/invitation-site.ts").match(/INVITATION_SITE_ID: string =
 const LANGUAGE = read("config/invitation-site.ts").match(/SITE_LANGUAGE: Lang \| null = (?:"(\w+)"|null)/)[1] || "ky";
 const config = read("config.ts");
 const pair = (key) => JSON.parse(config.match(new RegExp(key + ": (\\[[^\\]]*\\])"))[1]);
+// The same words in every language, in the order of text.ts.
+const word = (key, lang) =>
+  JSON.parse(read("text.ts").match(new RegExp(`\\n  ${key}: (\\[[^\\]]*\\])`))[1])[["ky", "ru", "kk", "uz", "tr", "en"].indexOf(lang)];
 const NAMES = pair("names"),
   LATIN = pair("latin"),
   START = new Date(config.match(/date: "([^"]+)"/)[1]);
@@ -62,6 +65,8 @@ async function files() {
   const picture = await get("/share.jpg");
   assert.equal(picture.headers.get("content-type"), "image/jpeg");
   assert.ok((await picture.arrayBuffer()).byteLength < 300_000, "link picture is too heavy for messengers");
+  for (const name of readdirSync(join(SRC, "app")).filter((name) => name.endsWith(".css")))
+    assert.ok(!/container(-type)?:/.test(read("app/" + name)), `${name}: in older browsers a container carries the fixed header and sky away`);
   for (const [lang] of CASES)
     assert.ok((await (await get(`/calendar/${lang}.ics`)).text()).includes("DTSTART:" + STAMP), "calendar " + lang);
   if (ID !== "s4") {
@@ -101,6 +106,7 @@ async function guest(browser, [lang, width, height, device], index) {
   assert.ok(!/[{}]|undefined|NaN/.test(words), "unfilled words");
   const calendars = await page.locator(".calendar a").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   assert.equal(calendars.length, 1, "one calendar button");
+  assert.equal(await page.locator(".onward .play").innerText(), word("movie", lang), "film button");
   if (ownCalendar) assert.equal(calendars[0], `/calendar/${lang}.ics`);
   else {
     const google = new URL(calendars[0]);
@@ -131,6 +137,84 @@ async function guest(browser, [lang, width, height, device], index) {
   return `${lang} ${width}px ${device}`;
 }
 
+/** "Watch as a film": the title, a stop by touch, going on, the end. */
+async function film(browser, lang, width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true }),
+    page = await context.newPage(),
+    errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route("https://priglasitelnuiadmin.vercel.app/**", (route) => route.fulfill({ status: 404, headers: cors }));
+  const enter = async () => {
+    await page.goto(`${BASE}/?quality=light&lang=${lang}`);
+    await page.waitForTimeout(700);
+    await page.locator(".seal").click();
+    await page.locator(".skip").click();
+    await page.locator("main").waitFor({ state: "attached" });
+  };
+  const show = (state, timeout = 10000) =>
+    page.waitForFunction((state) => (document.querySelector(".sheet").dataset.movie ?? "") === state, state, { timeout });
+  const place = () => page.evaluate(() => scrollY);
+  const travel = (selector, screens) =>
+    page.evaluate(
+      ([selector, screens]) =>
+        scrollTo({ top: document.querySelector(selector).getBoundingClientRect().top + scrollY + screens * innerHeight, behavior: "instant" }),
+      [selector, screens],
+    );
+  await enter();
+  // The first scene opens, then the button appears.
+  await page.waitForTimeout(3300);
+  await page.locator(".onward .play").click();
+  await show("dark");
+  await page.waitForTimeout(3400);
+  const gold = await page.locator(".title .name").allInnerTexts();
+  assert.deepEqual(gold, ["uz", "tr", "en"].includes(lang) ? LATIN : NAMES, "names written in gold");
+  const ink = await page.locator(".words h1 > span").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+  assert.deepEqual(
+    await page.locator(".title .name").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top))),
+    ink,
+    "gold lies exactly over the page",
+  );
+  await show("play");
+  await page.waitForTimeout(2500);
+  // A touch only stops the film, even where a button is hidden under the finger.
+  await page.touchscreen.tap(width * 0.7, 37);
+  await show("pause");
+  const stopped = await place();
+  assert.ok(stopped > 0, "the page moves by itself");
+  await page.waitForTimeout(1300);
+  assert.equal(await place(), stopped, "a touch must only stop the film");
+  await page.locator(".more").click();
+  await show("play");
+  await page.waitForTimeout(700);
+  assert.ok((await place()) > stopped, "the film goes on");
+  await page.keyboard.press("Escape");
+  await show("pause");
+  // It goes on from the place where the guest has left the page.
+  await travel(".unroll", 1.3);
+  await show("away");
+  const left = await place();
+  await page.locator(".remote").click();
+  await page.waitForTimeout(900);
+  assert.ok(Math.abs((await place()) - left) < height * 0.4, "the film goes on from here");
+  await page.locator(".remote").click();
+  await travel("footer", -0.3);
+  await page.waitForTimeout(400);
+  await page.locator(".remote").click();
+  await show("end", 20000);
+  assert.deepEqual(await page.locator(".encore .play").allTextContents(), [word("answer", lang), word("again", lang)]);
+  await page.locator(".encore .gold").click();
+  await page.waitForFunction(() => {
+    const box = document.querySelector(".reply").getBoundingClientRect();
+    return box.top > 0 && box.top < innerHeight / 2;
+  }, undefined, { timeout: 8000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enter();
+  assert.equal(await page.locator(".play").count(), 0, "no film for guests who asked for less motion");
+  assert.deepEqual(errors, []);
+  await context.close();
+  return `film ${lang} ${width}px`;
+}
+
 (async () => {
   let failed = 0;
   const report = (name, job) =>
@@ -145,6 +229,7 @@ async function guest(browser, [lang, width, height, device], index) {
   const browser = await chromium.launch();
   for (let i = 0; i < CASES.length; i += 3)
     await Promise.all(CASES.slice(i, i + 3).map((test, k) => report(test.join(" "), guest(browser, test, i + k))));
+  await Promise.all([["ru", 390, 844], ["ky", 320, 568]].map((test) => report("film " + test, film(browser, ...test))));
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

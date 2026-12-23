@@ -5,6 +5,18 @@ import { net } from "../lib/device";
 // so the loop points may sit anywhere inside without an audible seam.
 const LOOP = 32.735,
   START = 0.4;
+// Its strong beats: one bar lasts BAR seconds, the first bar begins at FIRST, the loop is 18 bars.
+export const BAR = LOOP / 18;
+const FIRST = 0.88;
+/** The song as the film mode needs it (director.ts); silent until <Music> is there. */
+export const song = {
+  /** Bars since the first strong beat, undefined while no song is heard. */
+  bar: (): number | undefined => undefined,
+  /** Plays the song from its beginning, unless the guest has switched the sound off. */
+  again: () => {},
+};
+/** The bar with which the song starts again. */
+export const UPBEAT = (START - FIRST) / BAR;
 // The opening clip has its own sound, which swells as the envelope opens at 3.7 s
 // and then rings out. The song rises from under that swell.
 const HANDOVER = 3.05,
@@ -15,6 +27,8 @@ type Player = {
   opening: () => void;
   film: (at: number) => void;
   inside: () => void;
+  again: () => void;
+  bar: () => number | undefined;
   close: () => void;
 };
 
@@ -47,13 +61,14 @@ function player(onFail: () => void): Player {
     return g;
   };
   const volume = channel(ctx.destination, 0),
-    song = channel(volume, 0),
+    singer = channel(volume, 0),
     clip = channel(volume, 1);
   const awake = ctx.resume();
   let scene: "song" | "opening" = "song",
     timer = 0,
     handover = 0,
-    playing = false,
+    // `zero`: the moment of the song's very first sample.
+    voice: { source: AudioBufferSourceNode; level: GainNode; zero: number } | null = null,
     began = 0,
     melody: { source: AudioBufferSourceNode; level: GainNode; began: number } | null =
       null;
@@ -76,21 +91,28 @@ function player(onFail: () => void): Player {
     intro = prelude();
   intro.catch(() => {});
   // The song starts from its first beat when it is first needed.
-  const sing = (seconds: number) =>
+  const sing = (seconds: number, again = false) =>
     music
       .then((buffer) => {
         if (scene !== "song" || ctx.state === "closed") return;
-        if (!playing) {
-          const source = ctx.createBufferSource();
+        if (voice && again) {
+          fade(voice.level, 0, 0.45);
+          voice.source.stop(ctx.currentTime + 0.5);
+          voice = null;
+        }
+        if (!voice) {
+          const source = ctx.createBufferSource(),
+            level = channel(singer, 1),
+            from = again ? START : 0;
           source.buffer = buffer;
           source.loop = true;
           source.loopStart = START;
           source.loopEnd = START + LOOP;
-          source.connect(song);
-          source.start();
-          playing = true;
+          source.connect(level);
+          source.start(0, from);
+          voice = { source, level, zero: ctx.currentTime - from };
         }
-        fade(song, 1, seconds);
+        fade(singer, 1, seconds);
       })
       .catch(() => {
         if (ctx.state !== "closed") onFail();
@@ -108,7 +130,7 @@ function player(onFail: () => void): Player {
     },
     opening() {
       scene = "opening";
-      fade(song, 0, 0.4);
+      fade(singer, 0, 0.4);
     },
     // Called whenever the picture really starts moving, also after a hitch,
     // so sound and film match.
@@ -160,6 +182,15 @@ function player(onFail: () => void): Player {
       melody?.source.stop(ctx.currentTime + 1);
       void sing(RISE);
     },
+    again() {
+      if (scene === "song") void sing(0.12, true);
+    },
+    bar() {
+      if (!voice || scene !== "song" || ctx.state !== "running") return;
+      // What is heard now left the player a moment ago.
+      const lag = Math.min(0.4, ctx.outputLatency || ctx.baseLatency || 0);
+      return (ctx.currentTime - lag - voice.zero - FIRST) / BAR;
+    },
     close() {
       clearTimeout(timer);
       clearTimeout(handover);
@@ -200,6 +231,12 @@ export default function Music({ label }: { label: string }) {
     };
     const inside = () => music.current?.inside();
     const film = (e: Event) => music.current?.film((e as CustomEvent<number>).detail);
+    song.bar = () => music.current?.bar();
+    song.again = () => {
+      if (silenced.current) return;
+      start.current(true);
+      music.current?.again();
+    };
     window.addEventListener("s4-film", film);
     window.addEventListener("s4-open", open);
     window.addEventListener("s4-inside", inside);
@@ -224,6 +261,7 @@ export default function Music({ label }: { label: string }) {
   return (
     <button
       className="circle"
+      data-movie-key
       aria-label={label}
       aria-pressed={on}
       onClick={() => {

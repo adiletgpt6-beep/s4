@@ -335,7 +335,7 @@ export function Terrace({
       words.style.transform = `translateY(${-away * 26}%) scale(${1 + away * 0.12})`;
       words.style.opacity = String(1 - away);
       cue.style.opacity = String(1 - span(u, 0, 0.15));
-      cue.style.pointerEvents = u > 0.1 ? "none" : "";
+      cue.style.visibility = u > 0.14 ? "hidden" : "";
       canvas.style.opacity = String(1 - gone);
       if (night > 0.45 && !light && u < 1.26) wake();
     }

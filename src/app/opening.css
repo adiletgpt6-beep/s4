@@ -1206,8 +1206,11 @@ header > .tongue {
 .sheet:has(.field :is(input, textarea):focus) .demo {
   visibility: hidden;
 }
-.on-demo .live .thread {
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px);
+/* On the smallest phones the text needs this place. */
+@media (min-height: 601px) {
+  .on-demo .live .thread {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px);
+  }
 }
 
 .story article h2 {

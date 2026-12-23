@@ -24,6 +24,16 @@ For a client copy follow docs/COPY_TEMPLATE.md. Sample names, dates, venue, map 
 
 src/components/Tale.tsx runs the section, taleTime.ts is its clock (sparks, words and film), taleLight.ts draws the rose, book, lake and heart with WebGL points. Texts and years are in src/tale.ts; the drawings follow this sample story, so change them together. Without WebGL or with reduced motion the chapters stay as plain cards over the film.
 
+## Watch as a film
+
+The button on the first screen plays the whole invitation by itself, a little over two minutes. `src/components/director.ts` moves only the scroll, so every scene plays exactly as under a finger. `ROUTE` is the director's cut: scene, moment on the scene's own clock, bars of music to get there. Texts get as long as they need in every language (20 letters a second), a missing scene (the rings on a weak phone) is left out.
+
+The song is the clock: `BAR` and `FIRST` in Music.tsx are its strong beats, measured from the file. After replacing song.m4a measure them again, otherwise the film still runs, only not on the beat. Without sound it keeps the same pace.
+
+Any touch, wheel or key stops the film, buttons on the cards work as usual. It goes on from the place where the guest has left the page. After the end the last page offers to confirm attendance and to watch again. Guests who asked their phone for less motion get no button. `title.ts` writes the names in gold dust, `Movie.tsx` holds the buttons, `src/app/movie.css` the look.
+
+Keep `.sheet` free of `container-type`, `transform` and `filter`: in older browsers they would carry the fixed header, sky and film away with the page (use `var(--cw)`, one percent of the sheet's width).
+
 ## Catalogue buttons
 
 "Templates" and "Order" (src/components/Demo.tsx) appear only on the original template: site ID `s4` and the address in TEMPLATE_SOURCE. A copy with its own ID and domain never shows them, nothing has to be removed.
