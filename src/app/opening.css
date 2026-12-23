@@ -1164,17 +1164,6 @@ header > .tongue {
   color: #8a3333;
 }
 
-.calendar .also {
-  display: block;
-  width: fit-content;
-  margin: 2px auto -8px;
-  padding: 12px;
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  opacity: 0.75;
-}
-
 /* Catalogue buttons of the original template, never shown in client copies. */
 .demo {
   position: fixed;

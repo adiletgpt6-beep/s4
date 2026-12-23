@@ -22,7 +22,26 @@ const pair = (key) => JSON.parse(config.match(new RegExp(key + ": (\\[[^\\]]*\\]
 const NAMES = pair("names"),
   LATIN = pair("latin"),
   START = new Date(config.match(/date: "([^"]+)"/)[1]);
-const CASES = [["ky", 320, 640], ["ru", 360, 740], ["kk", 375, 667], ["uz", 390, 844], ["tr", 430, 932], ["en", 768, 1024]];
+const STAMP = START.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+const CASES = [
+  ["ky", 320, 640, "android"],
+  ["ru", 360, 740, "huawei"],
+  ["kk", 375, 667, "iphone"],
+  ["uz", 390, 844, "windows"],
+  ["tr", 430, 932, "macChrome"],
+  ["en", 768, 1024, "macSafari"],
+];
+// Devices with a calendar of their own take the file, all others go to Google's.
+const chrome = (system, more = "") => `Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 ${more}Safari/537.36`;
+const DEVICES = {
+  android: [chrome("Linux; Android 10; K", "Mobile "), false],
+  huawei: [chrome("Linux; Android 10; JNY-LX1; HMSCore 6.15.0.312", "HuaweiBrowser/15.0.4.312 Mobile "), true],
+  iphone: ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", true],
+  windows: [chrome("Windows NT 10.0; Win64; x64"), false],
+  macChrome: [chrome("Macintosh; Intel Mac OS X 10_15_7"), false],
+  // An iPad introduces itself in the same way.
+  macSafari: ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15", true],
+};
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -43,9 +62,8 @@ async function files() {
   const picture = await get("/share.jpg");
   assert.equal(picture.headers.get("content-type"), "image/jpeg");
   assert.ok((await picture.arrayBuffer()).byteLength < 300_000, "link picture is too heavy for messengers");
-  const stamp = START.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   for (const [lang] of CASES)
-    assert.ok((await (await get(`/calendar/${lang}.ics`)).text()).includes("DTSTART:" + stamp), "calendar " + lang);
+    assert.ok((await (await get(`/calendar/${lang}.ics`)).text()).includes("DTSTART:" + STAMP), "calendar " + lang);
   if (ID !== "s4") {
     // A client's site must not keep the sample couple.
     const sample = ["Данияр", "Айпери", "Daniyar", "Aiperi"].filter((name) => ![...NAMES, ...LATIN].includes(name));
@@ -55,8 +73,9 @@ async function files() {
   }
 }
 
-async function guest(browser, [lang, width, height], index) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: width < 600 });
+async function guest(browser, [lang, width, height, device], index) {
+  const [userAgent, ownCalendar] = DEVICES[device];
+  const context = await browser.newContext({ userAgent, viewport: { width, height }, hasTouch: true, isMobile: width < 600 });
   const page = await context.newPage(),
     errors = [],
     sent = [];
@@ -80,6 +99,14 @@ async function guest(browser, [lang, width, height], index) {
   await page.locator("main").waitFor({ state: "attached" });
   const words = await page.locator("main").innerText();
   assert.ok(!/[{}]|undefined|NaN/.test(words), "unfilled words");
+  const calendars = await page.locator(".calendar a").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  assert.equal(calendars.length, 1, "one calendar button");
+  if (ownCalendar) assert.equal(calendars[0], `/calendar/${lang}.ics`);
+  else {
+    const google = new URL(calendars[0]);
+    assert.equal(google.host, "calendar.google.com");
+    assert.ok(google.searchParams.get("dates").startsWith(STAMP), "date for Google Calendar");
+  }
   await page.locator("header a").click();
   // Wait until the page has arrived at the form and stands still.
   await page.waitForFunction(() => {
@@ -90,6 +117,8 @@ async function guest(browser, [lang, width, height], index) {
   }, undefined, { polling: 100, timeout: 15000 });
   // Half of the guests come, half cannot.
   await page.locator(".choice label").nth(index % 2).click();
+  // The form keeps the choice in place while it unfolds. No guest presses "send" sooner.
+  await page.waitForTimeout(700);
   await page.locator('.reply button[type="submit"], .reply form .btn').first().click();
   await page.locator(".reply [role=status]").waitFor();
   const reply = sent.find((event) => event.event === "reply");
@@ -99,7 +128,7 @@ async function guest(browser, [lang, width, height], index) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "page is wider than the screen");
   assert.deepEqual(errors, []);
   await context.close();
-  return `${lang} ${width}px`;
+  return `${lang} ${width}px ${device}`;
 }
 
 (async () => {

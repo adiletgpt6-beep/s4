@@ -14,7 +14,7 @@ import Demo, { useDemo } from "./Demo";
 import Reply from "./Reply";
 import { ease, glide } from "./glide";
 import { keepScreen } from "./screen";
-import { googleCalendar } from "../lib/event";
+import { calendarLink } from "../lib/event";
 import { SITE_LANGUAGE } from "../config/invitation-site";
 import { filmLevel, lean, measureNet, net, phone, watchFrames } from "../lib/device";
 import { address } from "../lib/guest";
@@ -310,16 +310,7 @@ export default function Invitation() {
   };
   const [year, month, day] = wedding.date.slice(0, 10).split("-").map(Number);
   const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
-  // iPhones open the file in their own calendar, other devices use Google's.
-  const calendars = [
-    { name: "Google Calendar", href: googleCalendar(lang), target: "_blank" },
-    { name: "iPhone / Outlook (.ics)", href: `/calendar/${lang}.ics`, target: undefined },
-  ];
-  const apple =
-    open &&
-    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
-  const [main, other] = apple ? calendars.reverse() : calendars;
+  const calendar = calendarLink(lang, open ? navigator.userAgent : "");
   return (
     <div className={["sheet", light && "light", demo && "on-demo"].filter(Boolean).join(" ")}>
       {demo && (cover || open) && <Demo words={d} lang={lang} />}
@@ -586,11 +577,13 @@ export default function Invitation() {
                 ),
               )}
             </div>
-            <a className="btn" href={main.href} target={main.target} rel="noreferrer">
+            <a
+              className="btn"
+              href={calendar}
+              target={calendar.startsWith("/") ? undefined : "_blank"}
+              rel="noreferrer"
+            >
               {d.save} ↗
-            </a>
-            <a className="also" href={other.href} target={other.target} rel="noreferrer">
-              {other.name}
             </a>
                 </div>
               </Fly>
