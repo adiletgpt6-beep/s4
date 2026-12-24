@@ -5,6 +5,8 @@
  *   npm run build && npx next start -p 3200
  *   BASE_URL=http://localhost:3200 npm test
  *
+ * One part alone: npm test -- files | guests | film | flight
+ *
  * The client admin is answered by the test itself: nothing is ever saved there.
  */
 const { chromium } = require("playwright");
@@ -21,7 +23,17 @@ const config = read("config.ts");
 const pair = (key) => JSON.parse(config.match(new RegExp(key + ": (\\[[^\\]]*\\])"))[1]);
 // The same words in every language, in the order of text.ts.
 const word = (key, lang) =>
-  JSON.parse(read("text.ts").match(new RegExp(`\\n  ${key}: (\\[[^\\]]*\\])`))[1])[["ky", "ru", "kk", "uz", "tr", "en"].indexOf(lang)];
+  JSON.parse(read("text.ts").match(new RegExp(`\\n  ${key}: (\\[[^\\]]*\\])`))[1].replace(/,(\s*\])$/, "$1"))[
+    ["ky", "ru", "kk", "uz", "tr", "en"].indexOf(lang)
+  ];
+// The timetable of the flight (src/valley/plan.ts).
+const PLAN = ((text) => ({
+  stops: ((from, step) => [0, 1, 2, 3, 4].map((k) => from + k * step))(...text.match(/\[([\d.]+) \+ k \* ([\d.]+)/).slice(1).map(Number)),
+  house: Number(text.match(/house: \[([\d.]+)/)[1]),
+  silk: Number(text.match(/silk: \[([\d.]+)/)[1]),
+  end: Number(text.match(/end: ([\d.]+)/)[1]),
+}))(read("valley/plan.ts"));
+const VENUE = [/venue: "([^"]+)"/, /venueLatin: "([^"]+)"/].map((key) => config.match(key)[1]);
 const NAMES = pair("names"),
   LATIN = pair("latin"),
   START = new Date(config.match(/date: "([^"]+)"/)[1]);
@@ -215,8 +227,94 @@ async function film(browser, lang, width, height) {
   return `film ${lang} ${width}px`;
 }
 
+/** The flight through the valley: the right words at every stop, the buttons, the answer. */
+async function flight(browser, lang, width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, userAgent: DEVICES.iphone[0] }),
+    page = await context.newPage(),
+    errors = [],
+    sent = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route("https://priglasitelnuiadmin.vercel.app/**", (route) => {
+    const request = route.request();
+    if (request.method() === "POST") sent.push(request.postDataJSON());
+    return route.fulfill({ status: request.method() === "GET" ? 404 : 204, headers: cors });
+  });
+  await page.goto(`${BASE}/?phone=3&net=3&valley=on&lang=${lang}`);
+  await page.waitForTimeout(600);
+  await page.locator(".seal").click();
+  await page.locator(".skip").click();
+  await page.locator(".voyage").waitFor({ state: "attached", timeout: 40000 });
+  assert.equal(await page.locator(".countdown, .program, .trip, .dress, .traveller").count(), 0, "painted scenes are gone");
+  const seen = () =>
+    page.locator(".hoop, .moment").evaluateAll((all) => all.filter((el) => getComputedStyle(el).visibility === "visible" && el.style.opacity > 0.9).map((el) => el.innerText.replace(/\s+/g, " ").trim()));
+  const travel = async (m) => {
+    await page.evaluate(
+      ([m, all]) => {
+        const box = document.querySelector(".voyage").getBoundingClientRect();
+        scrollTo({ top: box.top + scrollY + (m * box.height) / all, behavior: "instant" });
+      },
+      [m, PLAN.end + 1],
+    );
+    await page.waitForTimeout(1300);
+    return seen();
+  };
+  const inside = (words, text) => assert.ok(words.some((w) => w.toLowerCase().includes(text.toLowerCase())), `"${text}" is not on the screen: ${words}`);
+  inside(await travel(0.5), word("left", lang));
+  inside(await travel(2.2), word("save", lang));
+  assert.equal(await page.locator(".voyage .evening a").getAttribute("href"), `/calendar/${lang}.ics`);
+  const events = word("events", lang).split("|");
+  for (const k of [0, 3, 4]) {
+    const words = (await travel(PLAN.stops[k] + 0.2)).filter((w) => /\d\d:\d\d/.test(w));
+    assert.equal(words.length, 1, "one card at a time");
+    inside(words, events[k]);
+  }
+  inside(await travel(PLAN.house + 0.35), ["uz", "tr", "en"].includes(lang) ? VENUE[1] : VENUE[0]);
+  const map = page.locator(".voyage .address a");
+  assert.equal(await map.getAttribute("href"), config.match(/map: "([^"]+)"/)[1]);
+  assert.ok(await map.evaluate((a) => ((b) => a.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)))(a.getBoundingClientRect())), "the map button can be pressed");
+  inside(await travel(PLAN.silk + 0.4), word("dress", lang));
+  // The answer flies to the moon.
+  await page.locator("header a").click();
+  await page.waitForTimeout(3500);
+  await page.locator(".reply input:not([type=radio])").fill("Асан");
+  await page.locator(".choice label").first().click();
+  await page.waitForTimeout(700);
+  await page.locator(".reply form .btn").click();
+  await page.locator(".reply [role=status]").waitFor();
+  assert.equal(sent.find((event) => event.event === "reply")?.name, "Асан");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "page is wider than the screen");
+  assert.deepEqual(errors, []);
+  await context.close();
+  return `flight ${lang} ${width}px`;
+}
+
+/** The valley cannot be loaded: the painted scenes stay, and nobody notices anything. */
+async function grounded(browser) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }),
+    page = await context.newPage(),
+    errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route("https://priglasitelnuiadmin.vercel.app/**", (route) => route.fulfill({ status: 404, headers: cors }));
+  let asked = 0;
+  await page.route("**/valley/world.bin", (route) => (asked++, route.fulfill({ status: 503 })));
+  await page.goto(`${BASE}/?phone=3&net=3&valley=on&lang=ru`);
+  await page.waitForTimeout(600);
+  await page.locator(".seal").click();
+  await page.locator(".skip").click();
+  for (let i = 0; i < 40 && !asked; i++) await page.waitForTimeout(300);
+  assert.ok(asked, "the valley is asked for");
+  await page.waitForFunction(() => !document.querySelector(".valley[data-wait]"), undefined, { timeout: 8000 });
+  assert.equal(await page.locator(".countdown, .program, .dress").count(), 3, "painted scenes stay");
+  assert.equal(await page.locator(".voyage").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+  return "painted scenes when the valley cannot be loaded";
+}
+
 (async () => {
   let failed = 0;
+  const only = process.argv[2],
+    wants = (part) => !only || only === part;
   const report = (name, job) =>
     job.then(
       (text) => console.log("ok  ", text || name),
@@ -225,11 +323,17 @@ async function film(browser, lang, width, height) {
         console.error("FAIL", name, error.message);
       },
     );
-  await report("files, calendar and link preview", files());
-  const browser = await chromium.launch();
-  for (let i = 0; i < CASES.length; i += 3)
-    await Promise.all(CASES.slice(i, i + 3).map((test, k) => report(test.join(" "), guest(browser, test, i + k))));
-  await Promise.all([["ru", 390, 844], ["ky", 320, 568]].map((test) => report("film " + test, film(browser, ...test))));
+  if (wants("files")) await report("files, calendar and link preview", files());
+  // Without a graphics chip the browser draws the valley by itself, slowly but truly.
+  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  if (wants("guests"))
+    for (let i = 0; i < CASES.length; i += 3)
+      await Promise.all(CASES.slice(i, i + 3).map((test, k) => report(test.join(" "), guest(browser, test, i + k))));
+  if (wants("film")) await Promise.all([["ru", 390, 844], ["ky", 320, 568]].map((test) => report("film " + test, film(browser, ...test))));
+  if (wants("flight")) {
+    await report("grounded", grounded(browser));
+    await Promise.all([["ru", 390, 660], ["kk", 320, 568]].map((test) => report("flight " + test, flight(browser, ...test))));
+  }
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

@@ -67,24 +67,34 @@ export function Valley({
         w = canvas.clientWidth,
         h = canvas.clientHeight;
       made.size(w, h, best);
-      const ms = await made.cost();
       if (!asked()) {
-        const fits = best * Math.min(1, Math.sqrt(15 / ms));
+        const ms = await made.cost();
         // Far too slow, for instance without a graphics chip: the painted scenes are better.
-        if (fits < 0.62) throw new Error("slow");
-        made.size(w, h, Math.max(1, Math.round(fits * 20) / 20));
+        if (ms > 150) throw new Error("slow");
+        if (ms > 15) {
+          made.size(w, h, Math.max(1, Math.round(best * Math.sqrt(15 / ms) * 20) / 20));
+          // Not the size of the picture is slow but the number of flowers in it.
+          if ((await made.cost()) > 18) made.thin(0.6);
+          if ((await made.cost()) > 32) throw new Error("slow");
+        }
       }
       set(made);
     }
+    // While it is being prepared, the painted scenes do not fetch their pictures.
+    const mark = box.current!.dataset;
+    mark.wait = "";
     const timer = setTimeout(
       () =>
-        prepare().catch(() => {
-          made?.leave();
-          made = undefined;
-        }),
+        prepare()
+          .catch(() => {
+            made?.leave();
+            made = undefined;
+          })
+          .finally(() => delete mark.wait),
       1100,
     );
     return () => {
+      delete mark.wait;
       clearTimeout(timer);
       controller.abort();
       set(null);

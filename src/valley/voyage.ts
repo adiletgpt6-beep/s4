@@ -581,12 +581,15 @@ export async function embark(o: {
         dot = new Uint8Array(4),
         times: number[] = [];
       for (const m of [0.6, 3.4, 7.9]) {
-        // The first picture of a scene is always slow.
-        for (const count of [false, false, true]) {
+        // The first pictures of a scene are always slow, the third one counts.
+        for (let k = 0; k < 3; k++) {
           const start = performance.now();
           draw(m, 1 + m);
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
-          if (count) times.push(performance.now() - start);
+          const ms = performance.now() - start;
+          // Hopeless: do not hold up the page any longer.
+          if (k && ms > 150) return ms;
+          if (k === 2) times.push(ms);
           await rest();
         }
       }

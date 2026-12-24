@@ -225,9 +225,12 @@ export default function Invitation() {
     const scenes = [...document.querySelectorAll("main > section, footer")];
     const ready = (el?: Element) => el?.classList.add("due");
     ready(scenes[0]);
+    const began = performance.now();
     const id = setInterval(
       () => {
         const next = scenes.find((el) => !el.classList.contains("due"));
+        // The flight through the valley may soon take the place of these scenes.
+        if (next?.matches(".countdown") && performance.now() - began < 15000 && document.querySelector(".valley[data-wait]")) return;
         if (next) ready(next);
         else clearInterval(id);
       },
