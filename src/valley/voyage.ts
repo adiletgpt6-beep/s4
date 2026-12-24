@@ -279,7 +279,8 @@ export async function embark(o: {
         // Up over the roof, to the moon and the lanterns.
         const k = span(m, S1, S1 + 1.6);
         p.eye.set(bar[0] + 9 + 3 * k, house.y + 7.5 + 5 * k, house.z + 41 - 7 * k);
-        p.at.copy(p.eye).add(v.set(0.17, 0.27 + 0.06 * k, -1));
+        // Then a little down again, so that the moon stands above the form and not behind it.
+        p.at.copy(p.eye).add(v.set(0.17, 0.27 + 0.06 * k - 0.21 * span(m, PLAN.end + 0.4, PLAN.end + 1.4), -1));
         p.shift = p.side = 0;
       },
     ],
@@ -356,7 +357,7 @@ export async function embark(o: {
     const far = (spot.z - P.eye.z) / unit.z,
       grown = Math.min(1.9, (2 * wide * far * unit.length() * 0.84) / figures.size.w, (2 * high * far * unit.length() * 0.3) / figures.size.h);
     figures.group.scale.setScalar(grown);
-    figures.group.position.set(P.eye.x + unit.x * far, spot.y + 4.3, spot.z);
+    figures.group.position.set(P.eye.x + unit.x * far, spot.y + 4.3 - 1.6 * low, spot.z);
     // Trees in front of a stop or in the way of the camera are taken away.
     const looks: [number, number, number, number, number][] = [];
     for (let m = -0.3; m < PLAN.end + 1.2; m += 0.03) {
