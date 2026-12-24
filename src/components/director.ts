@@ -135,7 +135,7 @@ const ROUTE: Stop[] = [
   // ...the five points of the programme: the car arrives with the beat, the words are read...
   ...PLAN.stops.flatMap(([from, till], k) => [
     to("valley", from + 0.02, 1.25, { beat: true }),
-    to("valley", till, 1.25, { read: `.plate:nth-of-type(${k + 3}) h3` }),
+    to("valley", till, 1.25, { read: `.plate[data-stop="${k}"] h3` }),
   ]),
   // ...through the gate to the house, the silk, and up to the moon.
   to("valley", PLAN.gate, 1.25),

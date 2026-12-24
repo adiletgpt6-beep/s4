@@ -33,6 +33,10 @@ const PLAN = ((text) => ({
   silk: Number(text.match(/silk: \[([\d.]+)/)[1]),
   end: Number(text.match(/end: ([\d.]+)/)[1]),
 }))(read("valley/plan.ts"));
+// Which points of the programme are told at which stop (src/lib/program.ts).
+const TOLD = pair("scenes")
+  .map((scene) => ["guests", "arch", "table", "stage", "cake"].indexOf(scene))
+  .reduce((stops, stop, i) => [...stops, Math.max(stops[i - 1] ?? 0, stop)], []);
 const VENUE = [/venue: "([^"]+)"/, /venueLatin: "([^"]+)"/].map((key) => config.match(key)[1]);
 const NAMES = pair("names"),
   LATIN = pair("latin"),
@@ -262,12 +266,24 @@ async function flight(browser, lang, width, height) {
   inside(await travel(0.5), word("left", lang));
   inside(await travel(2.2), word("save", lang));
   assert.equal(await page.locator(".voyage .evening a").getAttribute("href"), `/calendar/${lang}.ics`);
-  const events = word("events", lang).split("|");
-  for (const k of [0, 3, 4]) {
-    const words = (await travel(PLAN.stops[k] + 0.2)).filter((w) => /\d\d:\d\d/.test(w));
+  const events = word("events", lang).split("|"),
+    times = pair("schedule");
+  assert.equal(events.length, times.length, "every point of the programme has a time");
+  assert.equal(TOLD.length, times.length, "every point of the programme has a picture");
+  for (const stop of new Set([TOLD[0], TOLD[TOLD.length >> 1], TOLD[TOLD.length - 1]])) {
+    const words = (await travel(PLAN.stops[stop] + 0.2)).filter((w) => /\d\d:\d\d/.test(w));
     assert.equal(words.length, 1, "one card at a time");
-    inside(words, events[k]);
+    TOLD.forEach((at, i) => at === stop && inside(words, `${times[i]} ${events[i]}`));
   }
+  // The phone is turned and turned back: the same words stay on the screen.
+  const before = await seen();
+  await page.setViewportSize({ width: height, height: width });
+  await page.waitForTimeout(900);
+  // The row with all the hours has no room there.
+  const turned = await seen();
+  assert.ok(turned.length && turned.every((text, i) => before[i].startsWith(text)), `a turned phone keeps its place: ${turned}`);
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(500);
   inside(await travel(PLAN.house + 0.35), ["uz", "tr", "en"].includes(lang) ? VENUE[1] : VENUE[0]);
   const map = page.locator(".voyage .address a");
   assert.equal(await map.getAttribute("href"), config.match(/map: "([^"]+)"/)[1]);

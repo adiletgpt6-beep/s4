@@ -195,7 +195,7 @@
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 15px;
+  gap: 9px 15px;
   text-align: left;
 }
 .plate .medallion {
@@ -217,7 +217,7 @@
   display: flex;
   justify-content: space-between;
   width: auto;
-  margin: 12px 4px 0;
+  margin: 3px 4px 0;
   padding: 9px 0 2px;
   border-top: 1px solid #c79a5670;
 }
@@ -239,6 +239,12 @@
 }
 .plate li.past {
   color: #54351d59;
+}
+/* A long day: seven points or more in one row. */
+.plate li:first-child:nth-last-child(n + 7),
+.plate li:first-child:nth-last-child(n + 7) ~ li {
+  font-size: 10px;
+  scale: none;
 }
 .address {
   padding: 19px 22px 20px;
@@ -342,8 +348,11 @@
   .plate h3 {
     font-size: 20px;
   }
+  .plate:not(.address) {
+    row-gap: 6px;
+  }
   .plate ol {
-    margin-top: 7px;
+    margin-top: 1px;
     padding-top: 6px;
   }
   .address h2 {

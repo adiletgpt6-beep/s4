@@ -6,10 +6,11 @@
  * timetable in valley/plan.ts. While the valley is not ready, or when the phone or the network is
  * too weak for it, the painted scenes stay in its place.
  */
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { wedding } from "../config";
 import { net, onWeaker, phone } from "../lib/device";
 import { hand, special } from "../lib/letters";
+import { pictures, stops } from "../lib/program";
 import { PLAN, span, TRACK, within } from "../valley/plan";
 import type { Voyage as Flight } from "../valley/voyage";
 import { tall } from "./screen";
@@ -459,26 +460,34 @@ export function Voyage({
         <h2 className={"moment above" + (special(d.plan) ? " plain" : "")} data-at={`${STOPS[0][0] - 0.12} ${STOPS[4][1]}`}>
           {d.plan}
         </h2>
-        {events.map((title, i) => (
-          <div
-            className="moment plate"
-            key={i}
-            data-at={`${STOPS[i][0] - 0.08} ${STOPS[i][1] + 0.02} .13`}
-          >
-            <Medallion kind={i} />
-            <div>
-              <time>{wedding.schedule[i]}</time>
-              <h3>{title}</h3>
-            </div>
-            <ol aria-hidden>
-              {wedding.schedule.map((time, k) => (
-                <li key={k} className={k === i ? "now" : k < i ? "past" : undefined}>
-                  {time}
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
+        {stops.map(
+          (points, k) =>
+            points.length > 0 && (
+              <div
+                className="moment plate"
+                key={k}
+                data-stop={k}
+                data-at={`${STOPS[k][0] - 0.08} ${STOPS[k][1] + 0.02} .13`}
+              >
+                {points.map((i) => (
+                  <Fragment key={i}>
+                    <Medallion kind={pictures[i]} />
+                    <div>
+                      <time>{wedding.schedule[i]}</time>
+                      <h3>{events[i]}</h3>
+                    </div>
+                  </Fragment>
+                ))}
+                <ol aria-hidden>
+                  {wedding.schedule.map((time, i) => (
+                    <li key={i} className={points.includes(i) ? "now" : i < points[0] ? "past" : undefined}>
+                      {time}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ),
+        )}
         <div className="moment plate address" data-at={`${H0 + 0.02} ${H1} .16`}>
           <small>{d.place}</small>
           <h2>«{venue}»</h2>

@@ -1,3 +1,5 @@
+/** The pictures of the programme: the icon and the place in the valley. */
+export type Place = "guests" | "arch" | "table" | "stage" | "cake";
 export const wedding = {
   names: ["Данияр", "Айпери"],
   latin: ["Daniyar", "Aiperi"],
@@ -9,6 +11,8 @@ export const wedding = {
   map: "https://2gis.kg/bishkek/firm/70000001021696566",
   colors: ["#eedfbe", "#cba37b", "#bf8580", "#8a4544", "#523239"],
   schedule: ["17:00", "17:30", "18:30", "20:00", "21:30"],
+  // One picture for every point of the programme.
+  scenes: ["guests", "arch", "table", "stage", "cake"] as Place[],
 };
 export const languages = {
   ky: "Кыргызча",

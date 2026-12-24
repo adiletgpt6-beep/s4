@@ -25,6 +25,7 @@ import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
 import { tale } from "../tale";
 import { useLeft, Valley, Voyage } from "./Voyage";
+import { pictures } from "../lib/program";
 import { Fly, Medallion, Scene, Scroll, Sky, Swing, Traveller } from "./World";
 
 const reels = ["/light.mp4?v=3", "/medium.mp4?v=3", "/high.mp4?v=2"];
@@ -614,7 +615,7 @@ export default function Invitation() {
                   <ol>
                     {d.events.split("|").map((x, i) => (
                       <li key={x}>
-                        <Medallion kind={i} />
+                        <Medallion kind={pictures[i]} />
                         <div>
                           <time>{wedding.schedule[i]}</time>
                           <span>{x}</span>
