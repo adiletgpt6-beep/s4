@@ -1,6 +1,7 @@
 import { phone, sharpness } from "../lib/device";
-import { clamp, filmZoom, ramp } from "./taleTime";
 import { ROSE } from "./rose";
+import { shader } from "./shader";
+import { clamp, filmZoom, ramp } from "./taleTime";
 
 // Thousands of sparks draw the story: a rose, an old book in the rain,
 // sunrise over Issyk-Kul that turns into a ring, and a heart.
@@ -329,7 +330,12 @@ const fragment = `precision mediump float;varying vec4 c;
 void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);float core=exp(-d*14.),glow=exp(-d*3.2)*.2*(1.-d);
 if(d>1.)discard;float a=c.a*(core+max(0.,glow));gl_FragColor=vec4(mix(c.rgb,vec3(1.),core*.45)*a,a*.6);}`;
 
-export type Light = { draw: (u: number, time: number) => void; resize: () => void; close: () => void };
+export type Light = {
+  draw: (u: number, time: number) => void;
+  /** The graphics chip could not take it. */
+  lost: () => boolean;
+  resize: () => void;
+};
 
 /**
  * `parts`: for every picture only one part of the sparks gets new places from the processor, and
@@ -338,43 +344,39 @@ export type Light = { draw: (u: number, time: number) => void; resize: () => voi
 export function taleLight(canvas: HTMLCanvasElement, count: number, parts: number): Light | null {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
-  const program = gl.createProgram()!;
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
+  const { program, ready } = shader(gl, vertex, fragment, "at");
   // Two places for each spark, eight numbers each.
   const PLACE = 8,
     STRIDE = PLACE * 2,
     data = new Float32Array(count * STRIDE);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-  for (const [name, size, offset] of [
-    ["at", 3, 0],
-    ["tint", 4, 3],
-    ["size", 1, 7],
-    ["to", 3, PLACE],
-    ["tone", 4, PLACE + 3],
-    ["grow", 1, PLACE + 7],
-  ] as const) {
-    const place = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(place);
-    gl.vertexAttribPointer(place, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+  let view: WebGLUniformLocation | null,
+    way: WebGLUniformLocation | null,
+    begun = false;
+  function begin() {
+    begun = true;
+    gl!.useProgram(program);
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, gl!.createBuffer());
+    gl!.bufferData(gl!.ARRAY_BUFFER, data.byteLength, gl!.DYNAMIC_DRAW);
+    for (const [name, size, offset] of [
+      ["at", 3, 0],
+      ["tint", 4, 3],
+      ["size", 1, 7],
+      ["to", 3, PLACE],
+      ["tone", 4, PLACE + 3],
+      ["grow", 1, PLACE + 7],
+    ] as const) {
+      const place = gl!.getAttribLocation(program, name);
+      gl!.enableVertexAttribArray(place);
+      gl!.vertexAttribPointer(place, size, gl!.FLOAT, false, STRIDE * 4, offset * 4);
+    }
+    gl!.enable(gl!.BLEND);
+    gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
+    view = gl!.getUniformLocation(program, "view");
+    way = gl!.getUniformLocation(program, "way");
+    resize();
   }
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const view = gl.getUniformLocation(program, "view"),
-    way = gl.getUniformLocation(program, "way"),
-    /** Sparks number j, j + parts, j + 2 * parts... lie next to each other. */
-    amount = (j: number, all: number) => Math.ceil((all - j) / parts),
+  /** Sparks number j, j + parts, j + 2 * parts... lie next to each other. */
+  const amount = (j: number, all: number) => Math.ceil((all - j) / parts),
     starts = Array.from({ length: parts }, (_, j) =>
       Array.from({ length: j }, (_, k) => amount(k, count)).reduce((a, b) => a + b, 0),
     );
@@ -399,6 +401,7 @@ export function taleLight(canvas: HTMLCanvasElement, count: number, parts: numbe
     beat = -1,
     cost = 0;
   function resize() {
+    if (!begun) return;
     // Soft sparks forgive a small canvas, and a weak phone gains the most from it.
     const ratio = sharpness() * (phone() === 1 ? 0.62 : 1),
       w = canvas.clientWidth,
@@ -457,6 +460,8 @@ export function taleLight(canvas: HTMLCanvasElement, count: number, parts: numbe
     gl!.bufferSubData(gl!.ARRAY_BUFFER, begin * 4, data.subarray(begin, o));
   }
   function draw(u: number, time: number) {
+    if (!ready()) return;
+    if (!begun) begin();
     const started = performance.now(),
       first = ++beat === 0;
     gl!.clearColor(0, 0, 0, 0);
@@ -474,10 +479,5 @@ export function taleLight(canvas: HTMLCanvasElement, count: number, parts: numbe
       cost = 2.5;
     }
   }
-  resize();
-  return {
-    draw,
-    resize,
-    close: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
-  };
+  return { draw, lost: () => ready() === false, resize };
 }

@@ -2,7 +2,7 @@ import * as T from "three";
 import { onWeaker, phone, sharpness } from "../lib/device";
 import { hand, special } from "../lib/letters";
 import { diamond } from "./diamond";
-import { drop, follow, next } from "./frame";
+import { drop, follow, next, pieces } from "./frame";
 import { glow, stardust } from "./stardust";
 
 const tau = Math.PI * 2;
@@ -194,31 +194,66 @@ function inscription() {
   };
 }
 
-export function mount(section: HTMLElement) {
-  const panel = section.querySelector<HTMLElement>(".orbit")!,
-    stage = section.querySelector<HTMLElement>(".stage")!,
-    title = section.querySelector<HTMLElement>(".engraving")!;
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("webgl2", {
-    alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
-  });
+type Rings = NonNullable<Awaited<ReturnType<typeof forge>>>;
+/** Makes the rings piece by piece and out of sight, so that the page never stumbles over them. */
+export async function forge(halt: AbortSignal) {
+  const canvas = document.createElement("canvas"),
+    context = canvas.getContext("webgl2", {
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance",
+    }),
+    rest = pieces(halt);
   if (!context) return;
+  await rest();
   const renderer = new T.WebGLRenderer({
     canvas,
     context,
     alpha: true,
     antialias: true,
   });
+  // Asking for the mistakes of a program makes the page wait for the graphics chip.
+  renderer.debug.checkShaderErrors = false;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(36, 1, 0.1, 40);
-  const rings = jewelry(),
-    dust = stardust(phone() < 3 ? 4500 : 9000),
-    rays = glow("rays"),
-    wave = glow("wave"),
-    star = glow("star");
-  scene.add(rings.group, dust, rays, wave, star);
+    camera = new T.PerspectiveCamera(36, 1, 0.1, 40),
+    away = () => {
+      scene.traverse((obj) => {
+        if (obj instanceof T.Mesh || obj instanceof T.Points) {
+          obj.geometry.dispose();
+          obj.material.map?.dispose();
+          obj.material.dispose();
+        }
+      });
+      renderer.dispose();
+    };
+  try {
+    await rest();
+    const rings = jewelry(),
+      dust = stardust(phone() < 3 ? 4500 : 9000),
+      rays = glow("rays"),
+      wave = glow("wave"),
+      star = glow("star");
+    scene.add(rings.group, dust, rays, wave, star);
+    await rest();
+    await renderer.compileAsync(scene, camera);
+    await rest();
+    // The first picture is always slow. Nobody sees this one.
+    renderer.setSize(8, 8, false);
+    renderer.render(scene, camera);
+    await rest();
+    return { canvas, renderer, scene, camera, rings, dust, rays, wave, star, away };
+  } catch (error) {
+    away();
+    throw error;
+  }
+}
+
+/** Shows the rings in their place. Returns how to take them away. */
+export function mount(section: HTMLElement, made: Rings) {
+  const { canvas, renderer, scene, camera, rings, dust, rays, wave, star, away } = made,
+    panel = section.querySelector<HTMLElement>(".orbit")!,
+    stage = section.querySelector<HTMLElement>(".stage")!,
+    title = section.querySelector<HTMLElement>(".engraving")!;
   panel.append(canvas);
 
   let previous = 0,
@@ -250,10 +285,13 @@ export function mount(section: HTMLElement) {
   const wake = () => {
     if (visible && !document.hidden) next(step);
   };
+  let fits = "";
   function size() {
     const w = panel.clientWidth,
-      h = panel.clientHeight;
-    if (!w || !h) return;
+      h = panel.clientHeight,
+      now = [w, h, density].join();
+    if (!w || !h || now === fits) return;
+    fits = now;
     renderer.setPixelRatio(density);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -488,14 +526,7 @@ export function mount(section: HTMLElement) {
     drop(step);
     canvas.remove();
     section.classList.remove("live", "whole");
-    scene.traverse((obj) => {
-      if (obj instanceof T.Mesh || obj instanceof T.Points) {
-        obj.geometry.dispose();
-        obj.material.map?.dispose();
-        obj.material.dispose();
-      }
-    });
-    renderer.dispose();
+    away();
   }
   canvas.addEventListener("webglcontextlost", release, { signal });
   section.classList.add("live");

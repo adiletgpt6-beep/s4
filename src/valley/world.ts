@@ -157,7 +157,7 @@ float bend(float v){
  return v<y.y?mix(k.x,k.y,(v-y.x)/(y.y-y.x)):v<y.z?mix(k.y,k.z,(v-y.y)/(y.z-y.y)):mix(k.z,k.w,(v-y.z)/(y.w-y.z));
 }`,
       pixel: `
- vec2 uv=vec2(.5+.5*asinh(world.x*${(bent / edge).toFixed(6)})/${Math.asinh(bent).toFixed(6)},bend(-world.z));
+ vec2 uv=vec2(.5+.5*asinh(world.x*${(bent / edge).toFixed(6)})/${Math.asinh(bent).toFixed(6)},1.-bend(-world.z));
  c=mood(texture2D(day0,uv).rgb,texture2D(day1,uv).rgb,world.z);
  // Close by: blades of grass, gravel on the road, paving in front of the house.
  float far=length(world-cameraPosition);

@@ -1,3 +1,6 @@
+import { room } from "./brush";
+import { shader } from "./shader";
+
 // A painted sky that never repeats: layered clouds, a setting sun, stars and a moon.
 const vertex = `attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const fragment = `precision highp float;
@@ -53,49 +56,39 @@ export function paint(canvas: HTMLCanvasElement) {
     powerPreference: "low-power",
   });
   if (!gl) return;
-  const program = gl.createProgram()!;
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
+  const { program, ready } = shader(gl, vertex, fragment, "p"),
+    at: Record<string, WebGLUniformLocation | null> = {};
+  let scale = 0.8,
+    begun = false;
+  function begin() {
+    begun = true;
+    gl!.useProgram(program);
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, gl!.createBuffer());
+    gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl!.STATIC_DRAW);
+    gl!.enableVertexAttribArray(0);
+    gl!.vertexAttribPointer(0, 2, gl!.FLOAT, false, 0, 0);
+    for (const name of ["size", "time", "day", "travel"]) at[name] = gl!.getUniformLocation(program, name);
+    canvas.style.visibility = "";
   }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 3, -1, -1, 3]),
-    gl.STATIC_DRAW,
-  );
-  gl.enableVertexAttribArray(0);
-  gl.bindAttribLocation(program, 0, "p");
-  gl.linkProgram(program);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const at = (name: string) => gl.getUniformLocation(program, name);
-  const size = at("size"),
-    time = at("time"),
-    day = at("day"),
-    travel = at("travel");
-  let scale = 0.8;
+  // Until its first picture is there, the plain sky of the styles shows.
+  canvas.style.visibility = "hidden";
   return {
     draw(t: number, d: number, y: number) {
-      const w = Math.round(canvas.clientWidth * scale),
-        h = Math.round(canvas.clientHeight * scale);
+      if (!ready()) return;
+      if (!begun) begin();
+      const { w: wide, h: high } = room(canvas),
+        w = Math.round(wide * scale),
+        h = Math.round(high * scale);
       if (!w || !h) return;
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
         gl.viewport(0, 0, w, h);
       }
-      gl.uniform2f(size, w, h);
-      gl.uniform1f(time, t);
-      gl.uniform1f(day, d);
-      gl.uniform1f(travel, y);
+      gl.uniform2f(at.size, w, h);
+      gl.uniform1f(at.time, t);
+      gl.uniform1f(at.day, d);
+      gl.uniform1f(at.travel, y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     coarser() {

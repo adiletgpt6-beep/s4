@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import { languages, type Lang } from "../config";
 import { SITE_LANGUAGE } from "../config/invitation-site";
 import { phone, watchFrames } from "../lib/device";
@@ -160,6 +160,18 @@ export default function Invitation() {
     if (open) void inside.sure();
   }, [open]);
   useEffect(keepScreen, []);
+  useEffect(() => {
+    if (cover || open || !Inside) return;
+    // The page behind the film is also laid out in advance (.behind keeps it out of sight). This is
+    // the longest work of all, and a weak phone would stumble over it when the first scene opens.
+    const id = setInterval(() => {
+      const page = document.querySelector("main");
+      if (!page) return;
+      clearInterval(id);
+      page.style.setProperty("display", "block", "important");
+    }, 150);
+    return () => clearInterval(id);
+  }, [cover, open, Inside]);
   const demo = useDemo();
   const veil = useRef<HTMLDivElement>(null);
   // The film's button stands in the header, but it belongs to the second program.
@@ -236,7 +248,9 @@ export default function Invitation() {
   }
   return (
     <div
-      className={["sheet", light && "light", demo && "on-demo", special(names) && "plainly", alive && "flying"].filter(Boolean).join(" ")}
+      className={["sheet", light && "light", demo && "on-demo", special(names) && "plainly", alive && "flying", !open && "behind"]
+        .filter(Boolean)
+        .join(" ")}
     >
       {demo && (cover || open) && <Demo words={d} lang={lang} />}
       <Burst video={video} stage={stage} />
@@ -321,19 +335,22 @@ export default function Invitation() {
         )}
       </div>
       {open && !Inside && <i className="coming" aria-hidden />}
-      {open && Inside && (
-        <Inside
-          lang={lang}
-          guest={guest}
-          dear={dear}
-          text={texts[lang]}
-          light={light}
-          alive={alive}
-          wake={wake}
-          answer={answer}
-          video={video}
-          header={header}
-        />
+      {/* While the opening plays, everything behind it is prepared unseen, so that nothing stumbles later. */}
+      {!cover && Inside && (
+        <Activity mode={open ? "visible" : "hidden"}>
+          <Inside
+            lang={lang}
+            guest={guest}
+            dear={dear}
+            text={texts[lang]}
+            light={light}
+            alive={alive}
+            wake={wake}
+            answer={answer}
+            video={video}
+            header={header}
+          />
+        </Activity>
       )}
     </div>
   );

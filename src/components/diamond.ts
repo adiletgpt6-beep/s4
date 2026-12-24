@@ -1,5 +1,4 @@
 import * as T from "three";
-import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 
 // A round brilliant cut described only by its facet planes (normal.xyz, distance).
 // The same planes build the mesh and guide the light inside the stone.
@@ -31,33 +30,47 @@ function facets() {
   return planes;
 }
 
-function hull(planes: T.Vector4[]) {
-  const points: T.Vector3[] = [],
-    n = planes.map((p) => new T.Vector3(p.x, p.y, p.z)),
-    bc = new T.Vector3(),
-    ca = new T.Vector3(),
-    ab = new T.Vector3();
-  for (let i = 0; i < n.length; i++)
-    for (let j = i + 1; j < n.length; j++)
-      for (let k = j + 1; k < n.length; k++) {
-        bc.crossVectors(n[j], n[k]);
-        const det = n[i].dot(bc);
-        if (Math.abs(det) < 1e-5) continue;
-        ca.crossVectors(n[k], n[i]);
-        ab.crossVectors(n[i], n[j]);
-        const p = bc
-          .clone()
-          .multiplyScalar(planes[i].w)
-          .addScaledVector(ca, planes[j].w)
-          .addScaledVector(ab, planes[k].w)
-          .divideScalar(det);
-        if (
-          n.every((m, q) => m.dot(p) < planes[q].w + 1e-4) &&
-          !points.some((o) => o.distanceToSquared(p) < 1e-6)
-        )
-          points.push(p);
+/** Every facet starts as a wide sheet in its plane, and all the other planes cut it to its shape. */
+function cut(planes: T.Vector4[]) {
+  const position: number[] = [],
+    normal: number[] = [],
+    u = new T.Vector3(),
+    v = new T.Vector3();
+  for (const plane of planes) {
+    const n = new T.Vector3(plane.x, plane.y, plane.z);
+    u.set(0, 1, 0);
+    if (Math.abs(n.y) > 0.9) u.set(1, 0, 0);
+    u.cross(n).normalize();
+    v.crossVectors(n, u);
+    let face = [
+      [-3, -3],
+      [3, -3],
+      [3, 3],
+      [-3, 3],
+    ].map(([a, b]) => n.clone().multiplyScalar(plane.w).addScaledVector(u, a).addScaledVector(v, b));
+    for (const other of planes) {
+      if (other === plane) continue;
+      const out = (p: T.Vector3) => p.x * other.x + p.y * other.y + p.z * other.z - other.w,
+        kept: T.Vector3[] = [];
+      face.forEach((p, i) => {
+        const q = face[(i + 1) % face.length],
+          from = out(p),
+          to = out(q);
+        if (from <= 0) kept.push(p);
+        if (from * to < 0) kept.push(p.clone().lerp(q, from / (from - to)));
+      });
+      face = kept;
+    }
+    for (let i = 2; i < face.length; i++)
+      for (const p of [face[0], face[i - 1], face[i]]) {
+        position.push(p.x, p.y, p.z);
+        normal.push(n.x, n.y, n.z);
       }
-  return new ConvexGeometry(points);
+  }
+  const stone = new T.BufferGeometry();
+  stone.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+  stone.setAttribute("normal", new T.Float32BufferAttribute(normal, 3));
+  return stone;
 }
 
 export function diamond() {
@@ -118,5 +131,5 @@ void main(){
  gl_FragColor=vec4(pow(color,vec3(.82))*1.08,1.);
 }`,
   });
-  return new T.Mesh(hull(planes), material);
+  return new T.Mesh(cut(planes), material);
 }

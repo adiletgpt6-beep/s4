@@ -17,10 +17,23 @@ export type Spark = {
   hue: string;
   phase: number;
 };
+const rooms = new WeakMap<Element, { w: number; h: number }>();
+let watcher: ResizeObserver | undefined;
+/** How large an element is, without making the browser lay the page out for every picture. */
+export function room(el: HTMLElement) {
+  let size = rooms.get(el);
+  if (!size) {
+    rooms.set(el, (size = { w: el.clientWidth, h: el.clientHeight }));
+    watcher ??= new ResizeObserver((list) => {
+      for (const { target } of list) Object.assign(rooms.get(target)!, { w: target.clientWidth, h: target.clientHeight });
+    });
+    watcher.observe(el);
+  }
+  return size;
+}
 export function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   const d = sharpness(),
-    w = canvas.clientWidth,
-    h = canvas.clientHeight;
+    { w, h } = room(canvas);
   if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) {
     canvas.width = Math.round(w * d);
     canvas.height = Math.round(h * d);

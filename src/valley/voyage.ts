@@ -3,6 +3,7 @@
  * has scrolled since the valley appeared, so everything here plays forwards and backwards.
  */
 import * as T from "three";
+import { pieces } from "../components/frame";
 import { line } from "../lib/line";
 import { dome } from "./dome";
 import { grain } from "./grain";
@@ -50,30 +51,27 @@ export async function embark(o: {
   const alive = () => {
     if (o.signal.aborted) throw new DOMException("", "AbortError");
   };
-  // The page moves on between two pieces of work: a frame first, then the next piece.
-  let began = performance.now();
-  const rest = async () => {
-    alive();
-    if (performance.now() - began < 7) return;
-    await new Promise((next) => (document.hidden ? setTimeout(next, 30) : requestAnimationFrame(() => setTimeout(next, 0))));
-    began = performance.now();
-    alive();
-  };
-  const picture = (name: string) =>
-    new Promise<T.Texture>((done, fail) => {
-      const img = new Image();
-      img.onload = () =>
-        (img.decode?.() ?? Promise.resolve())
-          .catch(() => {})
-          .then(() => {
-            const t = new T.Texture(img);
-            t.anisotropy = 4;
-            t.needsUpdate = true;
-            done(t);
-          });
-      img.onerror = () => fail(new Error(name));
-      img.src = `/valley/${name}.webp?${EDITION}`;
-    });
+  const rest = pieces(o.signal);
+  /** Unpacked beside the page where the browser can do it: these pictures are two million points each. */
+  async function picture(name: string) {
+    const url = `/valley/${name}.webp?${EDITION}`;
+    let source: ImageBitmap | HTMLImageElement;
+    if ("createImageBitmap" in window) {
+      const answer = await fetch(url, { signal: o.signal });
+      if (!answer.ok) throw new Error(name);
+      source = await createImageBitmap(await answer.blob());
+    } else {
+      source = new Image();
+      source.src = url;
+      await source.decode();
+    }
+    const t = new T.Texture(source);
+    // Both kinds of pictures come with their first line on top, see `uv` of the ground in world.ts.
+    t.flipY = false;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  }
   const [pack, evening, dark] = await Promise.all([
     unpack("/valley/world.bin?" + EDITION, o.signal),
     picture("ground-evening"),
@@ -92,6 +90,8 @@ export async function embark(o: {
   // The light is baked in screen colours: nothing may change them on the way.
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
   renderer.autoClear = false;
+  // Asking for the mistakes of a program makes the page wait for the graphics chip.
+  renderer.debug.checkShaderErrors = false;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(61, 0.46, 0.3, 2600),
     detail = grain(renderer, o.strong ? 1024 : 512),
@@ -505,10 +505,14 @@ export async function embark(o: {
 
   // ---- Everything is sent to the graphics chip piece by piece, before the guest arrives ----------
   size(390, 844, 1);
+  await renderer.compileAsync(scene, camera).catch(() => {});
+  for (const ground of [evening, dark]) {
+    await rest();
+    renderer.initTexture(ground);
+  }
+  await rest();
   draw(0.5, 0);
   await rest();
-  await renderer.compileAsync(scene, camera).catch(() => {});
-  alive();
   const things: T.Object3D[] = [];
   scene.traverse((x) => {
     if ((x as T.Mesh).isMesh || (x as T.Points).isPoints) things.push(x);

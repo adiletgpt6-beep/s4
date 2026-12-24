@@ -59,7 +59,7 @@ export function follow(step: Step) {
     shape.observe(document.body);
   }
   followers.add(step);
-  step(performance.now())?.();
+  next(step);
   return () => {
     followers.delete(step);
     drop(step);
@@ -67,5 +67,20 @@ export function follow(step: Step) {
     removeEventListener("scroll", moved);
     removeEventListener("resize", moved);
     shape?.disconnect();
+  };
+}
+
+/** Long work in pieces: after a few milliseconds the page gets its picture first, then comes the next piece. */
+export function pieces(signal: AbortSignal) {
+  const alive = () => {
+    if (signal.aborted) throw new DOMException("", "AbortError");
+  };
+  let began = performance.now();
+  return async () => {
+    alive();
+    if (performance.now() - began < 7) return;
+    await new Promise((go) => (document.hidden ? setTimeout(go, 30) : requestAnimationFrame(() => setTimeout(go, 0))));
+    began = performance.now();
+    alive();
   };
 }

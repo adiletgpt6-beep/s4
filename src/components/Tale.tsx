@@ -26,13 +26,12 @@ export default function Tale({
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const track = ref.current!,
       sheet = canvas.current!,
-      strength = phone(),
-      // The weaker the phone, the fewer sparks, and the more pictures the work on them is spread over.
-      sparks = taleLight(sheet, [2800, 6500, 9000][strength - 1], 5 - strength);
-    const relax = onWeaker(() => sparks?.resize());
+      strength = phone();
     track.classList.add("live");
+    // The weaker the phone, the fewer sparks, and the more pictures the work on them is spread over.
+    const sparks = taleLight(sheet, [2800, 6500, 9000][strength - 1], 5 - strength),
+      relax = onWeaker(() => sparks?.resize());
     track.classList.toggle("lit", !!sparks);
-    sparks?.resize();
     const find = (selector: string) => [...track.querySelectorAll<HTMLElement>(selector)],
       pages = find(".page"),
       reached = pages.map(() => NaN),
@@ -56,6 +55,7 @@ export default function Tale({
     }
     function tell(u: number, time: number, whole: boolean) {
       sparks?.draw(u, time);
+      if (sparks?.lost()) track.classList.remove("lit");
       sheet.style.opacity = String(ramp(u, -1.1, -0.7));
       // Its soft edges are drawn only while they can be seen.
       track.classList.toggle("whole", whole);
