@@ -17,7 +17,10 @@ if "--ground" in sys.argv:
     colour = np.concatenate([land.ground_colour(x[k : k + 256], y[k : k + 256]) for k in range(0, H, 256)])
     for mood in ("evening", "night"):
         a = np.load(f"{light}/{mood}-ground.npy").astype(np.float32)
-        a = cv2.bilateralFilter(np.log(np.maximum(a, 1e-4)), 9, 0.35, 2.6)
+        a = np.log(np.maximum(a, 1e-4))
+        for _ in range(2):                      # single bright dots of too few rays
+            a = np.stack([cv2.medianBlur(a[:, :, c], 5) for c in range(3)], -1)
+        a = cv2.bilateralFilter(a, 9, 0.4, 2.6)
         rgb = stage.grade(np.exp(a) * colour, mood)[::-1]
         im = Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8))
         im.save(f"{out}/ground-{mood}.webp", quality=74, method=6)
@@ -25,6 +28,7 @@ if "--ground" in sys.argv:
 
 E, N = (np.load(f"{light}/{m}.npz") for m in ("evening", "night"))
 MOODS = (("evening", E), ("night", N))
+AO = np.load(f"{light}/car.npz")
 blob, book = bytearray(), {"sets": {}, "models": {}}
 C = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])      # y up for the page
 
@@ -79,6 +83,12 @@ def quaternion(m):
     return q / np.linalg.norm(q) * (1 if q[3] >= 0 else -1)
 
 
+def solid(v, f):
+    """Without triangles that have no area."""
+    a = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
+    return f[a > 1e-10]
+
+
 def tidy(f, used):
     """Numbers the points in the order in which the triangles ask for them."""
     order, seen = [], {}
@@ -97,9 +107,65 @@ def grade(c, mood):
     return stage.grade(np.asarray(c, float), mood)
 
 
+def cleaned(part, light_, hidden):
+    """Points under roses and pearls take the light of their neighbours."""
+    v, f, albedo, glow, _ = part.arrays()
+    if hidden is None or not hidden.any():
+        return light_
+    base = np.maximum(albedo, 0.02)
+    grey = lambda c: c @ [0.25, 0.65, 0.1]
+    L = light_ / base
+    known = hidden == 0
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    for _ in range(24):
+        good = known[e[:, 1]] & ~known[e[:, 0]]
+        if not good.any():
+            break
+        s, n = np.zeros_like(L), np.zeros(len(L))
+        np.add.at(s, e[good, 0], L[e[good, 1]])
+        np.add.at(n, e[good, 0], 1)
+        new = n > 0
+        L[new] = s[new] / n[new, None]
+        known = known | new
+    out = light_.copy()
+    out[hidden > 0] = (L * base)[hidden > 0]
+    # Deep between the flowers some light from the petals always remains.
+    y, usual = grey(out / base), np.median(grey(light_ / base)[hidden == 0])
+    weak = (y < 0.3 * usual) & (glow.max(1) <= 0)
+    out[weak] = (out * (0.6 + 0.4 * y / usual)[:, None] + base * usual * np.array([1.0, 0.95, 0.9]) * (0.3 - y / usual)[:, None])[weak]
+    return out
+
+
+def shine(c, glow, night):
+    """What shines keeps its colour: golden windows, nearly white bulbs."""
+    s = glow.max(1)
+    k = smooth(0.8, 2.2, s)[:, None] * night
+    hot = smooth(6, 46, s)[:, None]
+    gold = np.array([1.0, 0.7, 0.31]) * (0.86 + 0.14 * smooth(2, 7, s))[:, None]
+    return c * (1 - k) + (gold * (1 - hot) + np.array([1.0, 0.93, 0.74]) * hot) * k
+
+
+def bright(c, tone):
+    """The colour of a copy: the light of its brighter half, the inside of a rose does not count."""
+    light_ = c / tone
+    y = light_ @ [0.25, 0.65, 0.1]
+    return light_[y >= np.quantile(y, 0.5)].mean(0)
+
+
+def fresh(c, mood):
+    """Roses stay rosy in the yellow light of the sun and the lamps."""
+    c = np.asarray(c, float)
+    y = (c @ [0.25, 0.65, 0.1])[:, None]
+    cool = np.array([0.93, 1.0, 1.22]) if mood == "evening" else np.array([0.96, 1.0, 1.14])
+    return np.clip(c * cool * 1.1 + 0.03 * y, 0, None)
+
+
 def add_set(name, part, colours, pivot=(0, 0, 0)):
     """Own geometry with two colours for each point, and the copies of small models on it."""
     v, f, albedo, glow, _ = part.arrays()
+    f = solid(v, f)
+    colours = [colours[0], shine(colours[1], glow, 1.0)]
     v = v - np.asarray(pivot)
     own = np.ones(len(v), bool)
     groups = {}
@@ -126,12 +192,17 @@ def add_set(name, part, colours, pivot=(0, 0, 0)):
             w = C @ m @ C.T
             s = np.cbrt(np.linalg.det(w[:3, :3]))
             pos.append(w[:3, 3]); rot.append(quaternion(w[:3, :3])); big.append(s)
-            a.append(lights[0][name][first : first + count].__truediv__(tone).mean(0))
-            b.append(lights[1][name][first : first + count].__truediv__(tone).mean(0))
+            a.append(bright(lights[0][name][first : first + count], tone))
+            b.append(bright(lights[1][name][first : first + count], tone))
+        for list_ in (a, b):
+            # The same for the flowers that others cover.
+            y = np.array(list_) @ [0.25, 0.65, 0.1]
+            for i in np.flatnonzero(y < 0.45 * np.median(y)):
+                list_[i] = list_[i] * (0.45 * np.median(y) / max(y[i], 1e-3)) ** 0.7
         top = max(big)
         entry["copies"][model] = {"n": len(g), "top": round(float(top), 5), "p": keep(quantize(np.array(pos), lo, size)[0], "u16"),
                                   "q": keep(np.round(np.array(rot) * 127).astype(int) + 128, "u8"), "s": keep(bytes_(np.array(big) / top), "u8"),
-                                  "a": keep(bytes_(grade(a, "evening")), "u8"), "b": keep(bytes_(grade(b, "night")), "u8")}
+                                  "a": keep(bytes_(grade(fresh(a, "evening") if model != "leaf" else a, "evening")), "u8"), "b": keep(bytes_(grade(fresh(b, "night") if model != "leaf" else b, "night")), "u8")}
     book["sets"][name] = entry
     own_n = len(p)
     print(name.ljust(10), "точек", own_n, "треуг", len(f), "копий", {k: len(g) for k, g in groups.items()})
@@ -142,14 +213,40 @@ lights = [{name: np.maximum(d["set/" + name], 0) for name in world} for _, d in 
 where = {name: m for name, (_, m) in scene.sets().items()}
 for name, part in world.items():
     pivot = tuple(where[name][:3, 3]) if name in ("wreath", "welcome", "ceremony", "dinner", "concert", "cake", "gate", "silk", "villa") else (0, 0, 0)
-    add_set(name, part, [grade(lights[k][name], m) for k, (m, _) in enumerate(MOODS)], pivot)
+    add_set(name, part, [grade(cleaned(part, lights[k][name], AO["hidden/" + name]), m) for k, (m, _) in enumerate(MOODS)], pivot)
 r = land.ridges()
 lights[0]["ridges"], lights[1]["ridges"] = E["set/ridges"], N["set/ridges"]
-# Snow in the sun is brighter than paper: a shorter exposure keeps its blue shadows.
-add_set("ridges", r, [grade(E["set/ridges"] * 0.72, "evening"), grade(N["set/ridges"], "night")])
+
+
+def snowy(v, f, c):
+    """The Ala-Too in the evening. The baked sun shines from behind the guest and makes the range flat,
+    so it gets a low sun of its own from the left: golden snow on one side of a crest, blue on the other."""
+    n = np.zeros_like(v)
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for k in range(3):
+        np.add.at(n, f[:, k], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    n[n[:, 2] < 0] *= -1
+    x, y, z = v.T
+    rough = fbm(x / 34, y / 34 + z / 25, 2, 4)
+    sun = np.array([-0.84, -0.2, 0.5])
+    lit = smooth(0.02, 0.8, (n @ (sun / np.linalg.norm(sun))) + 0.16 * rough)[:, None]
+    white = (smooth(70, 190, z + 70 * rough) * smooth(0.2, 0.42, n[:, 2] + 0.16 * rough + 0.0009 * (z - 200)))[:, None]
+    tone = lambda a, b: np.array(a) * (1 - lit) + np.array(b) * lit
+    snow = tone([0.60, 0.63, 0.88], [1.0, 0.945, 0.86])
+    rock = tone([0.45, 0.45, 0.68], [0.84, 0.68, 0.63])
+    # Down in the valleys lies the mist.
+    out = (rock * (1 - white) + snow * white) * (0.93 + 0.07 * smooth(60, 260, z))[:, None]
+    far = (y > 640)[:, None]
+    return np.where(far, out, c)
+
+
+rv, rf = r.arrays()[:2]
+add_set("ridges", r, [snowy(rv, rf, grade(E["set/ridges"] * 0.72, "evening")), grade(N["set/ridges"], "night")])
 
 # Small models that are copied.
-for name, (geo, tone) in plants.MODELS.items():
+better = {name: (make(), np.repeat(AO["tone/" + name][:, None], 3, 1)) for name, make in plants.FINE.items()}
+for name, (geo, tone) in {**plants.MODELS, **better}.items():
     part = Part().add(geo, tone)
     v, f, *_ = part.arrays()
     p, lo, size = quantize(turn(v))
@@ -194,16 +291,11 @@ def felt(k, x, y):
     return (g[a, b] * (1 - u) + g[a + 1, b] * u) * (1 - v) + (g[a, b + 1] * (1 - u) + g[a + 1, b + 1] * u) * v
 
 
-def nearest_open(kind, v):
-    best = [w for w in spots[kind] if w[0] == v]
-    return min(best, key=lambda w: abs(w[2] - {"vine": 74, "lavender": -6, "poppy": 30, "tuft": 30}[kind]) + abs(abs(w[1]) - {"vine": 34, "lavender": 12, "poppy": 6, "tuft": 6}[kind]))
-
-
 at = 0
-for kind in ("vine", "lavender", "poppy", "tuft"):
+for kind in scene.OPEN:
     for v in range(3):
         part = kinds[kind][v]
-        pick = nearest_open(kind, v)
+        pick = scene.open_one(spots, kind, v)
         pv, f, _, _, sway = part.arrays()
         order, f = tidy(f, None)
         p, lo, size = quantize(turn(pv[order]))
@@ -211,18 +303,33 @@ for kind in ("vine", "lavender", "poppy", "tuft"):
         xy = np.array([[w[1], w[2]] for w in mine])
         shade_ = [np.clip(felt(k, xy[:, 0], xy[:, 1]) / felt(k, [pick[1]], [pick[2]]), 0.05, 2.5) ** (1 / 2.2) / 1.52 for k in (0, 1)]
         a = grade(E["samples"][at : at + part.n][order], "evening"); b = grade(N["samples"][at : at + part.n][order], "night")
+        far = {}
+        if hasattr(plants, kind + "_far"):              # a simpler shape with the same light
+            o = getattr(plants, kind + "_far")(v)
+            ov, of, oc, _, osway = o.arrays()
+            _, _, pc, _, _ = part.arrays()
+            od, of = tidy(of, None)
+            colours = []
+            for data, mood in ((E, "evening"), (N, "night")):
+                light_ = np.maximum(data["samples"][at : at + part.n], 0) / np.maximum(pc, 0.02)
+                d2 = ((ov[od][:, None] - pv[None]) ** 2).sum(2)
+                k = np.exp(-d2 / 0.02) + 1e-9
+                colours.append(grade((k @ light_) / k.sum(1, keepdims=True) * oc[od], mood))
+            op, olo, osize = quantize(turn(ov[od]))
+            far = {"far": {"lo": olo.round(4).tolist(), "size": osize.round(4).tolist(), "p": keep(op, "u16"), "i": keep(of.reshape(-1, 1), "index"), "w": keep(bytes_(osway[od]), "u8"), "a": keep(bytes_(colours[0]), "u8"), "b": keep(bytes_(colours[1]), "u8")}}
         at += part.n
         w = np.array([[w[1], w[3], -w[2], w[4] % TAU, w[5]] for w in mine])
         wp, wlo, wsize = quantize(w)
         book["plants"][f"{kind}{v}"] = {"lo": lo.round(4).tolist(), "size": size.round(4).tolist(), "p": keep(p, "u16"), "i": keep(f.reshape(-1, 1), "index"), "w": keep(bytes_(sway[order]), "u8"), "a": keep(bytes_(a), "u8"), "b": keep(bytes_(b), "u8"),
-            "at": keep(wp, "u16"), "from": wlo.round(4).tolist(), "span": wsize.round(4).tolist(), "sa": keep(bytes_(shade_[0]), "u8"), "sb": keep(bytes_(shade_[1]), "u8")}
+            "at": keep(wp, "u16"), "from": wlo.round(4).tolist(), "span": wsize.round(4).tolist(), "sa": keep(bytes_(shade_[0]), "u8"), "sb": keep(bytes_(shade_[1]), "u8"), **far}
         print(kind, v, part.n, "×", len(mine))
 
 # The ground and its height.
 g = land.ground()
 v, f, *_ = g.arrays()
 p, lo, size = quantize(turn(v))
-book["ground"] = {"lo": lo.round(4).tolist(), "size": size.round(4).tolist(), "p": keep(p, "u16"), "i": keep(f.reshape(-1, 1), "index")}
+d = np.concatenate([land.to_road(v[k : k + 4000, 0], v[k : k + 4000, 1])[0] for k in range(0, len(v), 4000)])
+book["ground"] = {"lo": lo.round(4).tolist(), "size": size.round(4).tolist(), "p": keep(p, "u16"), "i": keep(f.reshape(-1, 1), "index"), "d": keep(bytes_(d[:, None] / 8), "u8")}
 hx, hy = np.arange(-60, 61, 2.0), np.arange(-46, 211, 2.0)
 HX, HY = np.meshgrid(hx, hy, indexing="ij")
 hz = land.height(HX, HY)
@@ -238,8 +345,8 @@ def normals(v, f):
     return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
 
 
-ao = np.load(f"{light}/car.npz")
 book["live"] = {}
+ao = AO
 for name, part in (("car", cars.car()), ("wheel", cars.wheel()), ("veil", cars.veil())):
     v, f, c, m, sway = part.arrays()
     n = normals(v, f)
@@ -268,6 +375,7 @@ xy, h = land.along(s), land.heading(s)
 book["glows"] = glows
 book["road"] = {"x": xy[:, 0].round(3).tolist(), "y": land.road_z(s).round(3).tolist(), "z": (-xy[:, 1]).round(3).tolist(), "turn": np.unwrap(h).round(4).tolist()}
 book["places"] = {name: {"at": turn(where[name][:3, 3]).round(3).tolist(), "turn": round(math.atan2(where[name][1, 0], where[name][0, 0]), 4)} for name in where if name not in ("lamps", "farms")}
+book["board"] = (C @ where["welcome"] @ feast.BOARD @ place(0, -0.106, 1.07) @ C.T).T.ravel().round(4).tolist()
 book["views"] = [[round(float(c), 2) for c in (x, scene.z_at(x, y), -y)] for x, y in scene.VIEWS]
 book["wheels"] = [[x + (0.06 if x > 0 else -0.06), cars.RADIUS, -y] for x, y in cars.WHEELS]
 book["digits"] = json.load(open(f"{light}/digits.json"))

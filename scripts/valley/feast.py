@@ -68,10 +68,13 @@ def sag(a, b, drop, n=14):
     return np.asarray(a) * (1 - t) + np.asarray(b) * t - np.array([0, 0, 1.0]) * drop * 4 * t * (1 - t)
 
 
+BOARD = place(-1.05, -1.5, 0.2, -0.32, 1, 0, -0.16)       # the easel; its picture is 0.76 by 1.02 m
+
+
 def welcome():
     p = Part()
-    p.add(lathe([(0, 0.2), (2.35, 0.2), (2.42, 0.16), (2.42, 0.0)][::-1], 40), CREAM, jitter=0.05)
-    p.add(lathe([(0, 0.3), (1.0, 0.3), (1.06, 0.26), (1.06, 0.2)][::-1], 28), "#f6e3c4")
+    p.add(lathe(fine([(0, 0.2), (2.35, 0.2), (2.42, 0.16), (2.42, 0.0)][::-1], 0.24), 48), CREAM, jitter=0.05)
+    p.add(lathe(fine([(0, 0.3), (1.0, 0.3), (1.06, 0.26), (1.06, 0.2)][::-1], 0.25), 28), "#f6e3c4")
     # An urn with a cloud of roses.
     p.add(lathe_at([(0.4, 0), (0.42, 0.08), (0.2, 0.2), (0.15, 0.42), (0.3, 0.56), (0.52, 0.85), (0.58, 1.12), (0.66, 1.18), (0.62, 1.24), (0.4, 1.22)], 0, 0, 0.3, 24), "#fbeed8")
     for a in np.linspace(0, TAU, 12, endpoint=False):
@@ -82,7 +85,7 @@ def welcome():
         p.add(lathe_at([(0.27, 0), (0.27, 0.09), (0.18, 0.14), (0.16, h - 0.14), (0.25, h - 0.06), (0.25, h)], x, y, 0.0 if abs(x) > 2 else 0.2, 14), CREAM)
         bouquet(p, x, y, h + (0.32 if abs(x) < 2 else 0.1), r, 46, 0.14, sd)
     # A board on an easel; the page writes the names on it.
-    m = place(-1.05, -1.5, 0.2, -0.32, 1, 0, -0.16)
+    m = BOARD
     for a, b in (((-0.42, 0, 0), (-0.1, 0, 1.75)), ((0.42, 0, 0), (0.1, 0, 1.75)), ((0, 0.55, 0), (0, 0.02, 1.6))):
         p.add(move(tube(np.linspace(a, b, 4), 0.028, 6), m), WOOD)
     p.add(move(box(0, -0.06, 0.52, 0.84, 0.05, 1.1, 0.3, True), m), GOLD)
@@ -115,7 +118,7 @@ def chair(p, x, y, turn):
 
 def ceremony():
     p, q = Part(), np.random.default_rng(12)
-    p.add(lathe([(0, 0.16), (2.1, 0.16), (2.16, 0.12), (2.16, 0.0)][::-1], 36), CREAM, jitter=0.05)
+    p.add(lathe(fine([(0, 0.16), (2.1, 0.16), (2.16, 0.12), (2.16, 0.0)][::-1], 0.22), 44), CREAM, jitter=0.05)
     # The arch.
     R, H = 1.55, 1.95
     a = np.linspace(0, math.pi, 40)
@@ -141,7 +144,7 @@ def ceremony():
             x = s * (1.42 - 0.75 * v * (1 - v) * 2.2 + 0.36 * (u - 0.5) * (0.5 + 1.6 * np.abs(v - 0.52)))
             y = 0.06 + 0.05 * np.sin(u * 17 + v * 3) * (0.4 + np.abs(v - 0.5))
             return x, y, 0.16 + 3.0 * v
-        g = sheet(silk, 22, 12)
+        g = sheet(silk, 22, 14, flip=s < 0)     # one side for the guests, one for the back
         p.add(g, "#fff7ec")
         p.add((g[0] + [0, 0.012, 0], g[1][:, ::-1]), "#fff7ec")
         bouquet(p, s * 1.05, -0.05, 1.6, 0.2, 18, 0.1, 30 + s)
@@ -154,7 +157,7 @@ def ceremony():
     for s in (-1, 1):
         p.add(tube([(s * 0.36, 0, 2.94), (s * 0.3, 0, 3.4)], 0.008, 4, False), CREAM)
     # The aisle with petals, lanterns and chairs for the guests.
-    p.add(sheet(lambda u, v: ((u - 0.5) * 1.3, -2.0 - 3.6 * v, 0.05 + 0 * u + 0.11 * smooth(0.12, 0.0, v)), 6, 14, flip=False), "#fff6e6")
+    p.add(sheet(lambda u, v: ((u - 0.5) * 1.3, -2.0 - 3.6 * v, 0.05 + 0 * u + 0.11 * smooth(0.12, 0.0, v)), 9, 22, flip=True), "#fff6e6")
     for _ in range(90):
         x, y, a = q.normal(0, 0.42), -2.0 - 3.5 * q.random(), q.uniform(0, TAU)
         r = q.uniform(0.04, 0.075)
@@ -206,7 +209,7 @@ def dinner():
         kk = np.where(v < 0.55, v / 0.55, 1 + 0.16 * drop + 0.08 * drop * np.sin(a * 26))
         return cx * L / 2 * k, cy * B / 2 * kk, T - 0.62 * np.clip((v - 0.55) / 0.45, 0, 1)
 
-    p.add(sheet(cloth, 104, 9, wrap=True, flip=False), "#fff8ec")
+    p.add(sheet(cloth, 104, 13, wrap=True, flip=True), "#fff8ec")
     pl = []
     for _ in range(190):
         x = q.uniform(-L / 2 + 0.25, L / 2 - 0.25)
@@ -275,7 +278,7 @@ def komuz(m, p):
 def concert():
     p, q = Part(), np.random.default_rng(15)
     # A round stage with a ring of bulbs.
-    p.add(lathe([(2.55, 0), (2.55, 0.4), (2.6, 0.42), (2.6, 0.47), (0, 0.47)], 48), lambda v: np.where((v[:, 2] > 0.455)[:, None], lin("#c98d58") * (1 + 0.16 * np.sin(v[:, 0] * 21))[:, None], lin(BURGUNDY)))
+    p.add(lathe(fine([(2.55, 0), (2.55, 0.4), (2.6, 0.42), (2.6, 0.47), (0, 0.47)], 0.22), 56), lambda v: np.where((v[:, 2] > 0.455)[:, None], lin("#c98d58") * (1 + 0.16 * np.sin(v[:, 0] * 21))[:, None], lin(BURGUNDY)))
     for k in range(34):
         a = math.pi + (k + 0.5) * math.pi / 34 if k < 34 else 0
         p.add(ball(2.6 * math.cos(a), 2.6 * math.sin(a), 0.24, 0.06, seg=7, rows=5), "#ffe6ae", glow=WARM * 26)
@@ -297,7 +300,7 @@ def concert():
         k = smooth(0.1, 1.0, r)[:, None]
         return lin("#e8a68e") * (1 - k) + lin("#fff0dc") * k
 
-    g = sheet(shell, 133, 12, flip=False)
+    g = sheet(shell, 133, 14, flip=True)
     p.add(g, pearl)
     back = (g[0] + [0, 0.1, 0], g[1][:, ::-1])
     p.add(back, "#d9a184")
@@ -334,7 +337,7 @@ def concert():
 
 def cake():
     p, q = Part(), np.random.default_rng(16)
-    p.add(lathe([(0, 0.2), (2.2, 0.2), (2.28, 0.15), (2.28, 0.0)][::-1], 40), CREAM, jitter=0.05)
+    p.add(lathe(fine([(0, 0.2), (2.2, 0.2), (2.28, 0.15), (2.28, 0.0)][::-1], 0.22), 48), CREAM, jitter=0.05)
 
     def cloth(u, v):
         a = u * TAU
@@ -342,7 +345,7 @@ def cake():
         r = np.where(v < 0.4, 1.12 * v / 0.4, 1.12 + 0.2 * d + 0.085 * d * np.sin(a * 18))
         return r * np.cos(a), r * np.sin(a), 1.0 - 0.78 * d
 
-    p.add(sheet(cloth, 110, 9, wrap=True), "#fff6ea")
+    p.add(sheet(cloth, 110, 14, wrap=True, flip=True), "#fff6ea")
     a = np.linspace(0, TAU, 73)
     swag = np.stack([1.2 * np.cos(a), 1.2 * np.sin(a), 0.92 - 0.13 * np.abs(np.sin(a * 4.5))], 1)
     p.merge(flowers([(x + q.normal(0, 0.02), y + q.normal(0, 0.02), z + q.normal(0, 0.025), x, y, 0.4) for x, y, z in swag for _ in range(2)], 0.085, 17, leaves=0.9))
@@ -351,7 +354,7 @@ def cake():
     tiers = [(0.92, 0.5), (0.74, 0.46), (0.57, 0.43), (0.41, 0.4), (0.27, 0.36)]
     for k, (r, h) in enumerate(tiers):
         tone = "#fffaf1" if k % 2 == 0 else "#f9d9cd"
-        p.add(lathe_at([(r - 0.02, 0), (r, 0.03), (r, h - 0.05), (r - 0.05, h), (0, h)], 0, 0, z, 56), tone)
+        p.add(lathe_at(fine([(r - 0.02, 0), (r, 0.03), (r, h - 0.05), (r - 0.05, h), (0, h)], 0.075), 0, 0, z, 64), tone)
         n = int(r * 46)
         for i in range(n):                     # pearls at the foot, a swag of cream above
             a = i * TAU / n
@@ -522,19 +525,19 @@ def farm():
 def silk_beam():
     """Two rose-covered posts with a bar; the page hangs the living silk on it."""
     p, q = Part(), np.random.default_rng(160)
-    W, H = 6.6, 4.1
+    W, H = 4.6, 5.2
     for s in (-1, 1):
         p.add(box(s * W / 2, 0, 0, 0.18, 0.18, H, 0.45), "#b98a5c", jitter=0.1)
         bouquet(p, s * W / 2, -0.05, 0.36, 0.55, 60, 0.15, 162 + s)
         pl = []
-        for _ in range(60):
+        for _ in range(76):
             z, a = q.uniform(0.4, H), q.uniform(0, TAU)
             pl.append((s * W / 2 + 0.15 * math.cos(a), 0.15 * math.sin(a), z, math.cos(a), math.sin(a), 0.3))
         p.merge(flowers(pl, 0.12, 165 + s, leaves=1.5))
         lantern(p, s * (W / 2 + 0.75), -0.6, 0.0, 1.1)
     p.add(tube([(-W / 2 - 0.3, 0, H), (0, 0, H + 0.03), (W / 2 + 0.3, 0, H)], 0.075, 8), "#a87a4f")
     pl = []
-    for _ in range(290):
+    for _ in range(230):
         x, a = q.uniform(-W / 2 - 0.2, W / 2 + 0.2), q.uniform(-0.6, math.pi + 0.6)
         r = 0.16 + 0.1 * (0.5 + 0.5 * math.sin(x * 2.4))
         pl.append((x, -r * math.cos(a), H + 0.05 + r * math.sin(a), 0.2 * q.normal(), -math.cos(a), math.sin(a)))

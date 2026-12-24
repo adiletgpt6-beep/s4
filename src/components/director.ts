@@ -7,6 +7,8 @@
  * place where the guest has left the page.
  */
 import { BAR, song, UPBEAT } from "./Music";
+import { line } from "../lib/line";
+import { PLAN, TRACK } from "../valley/plan";
 import { rest } from "./glide";
 import { tall } from "./screen";
 import { SPAN } from "./taleTime";
@@ -55,6 +57,8 @@ const SCENES: Record<string, [selector: string, clock: Clock]> = {
   ],
   place: [".venue article", card],
   dress: [".dress", screens],
+  // The flight through the valley (Voyage.tsx) takes the place of the last five where the phone can fly.
+  valley: [".voyage", (v, { top, height }) => top + (v * height) / TRACK],
   answer: ["#rsvp", card],
   finale: ["footer", screens],
 };
@@ -123,6 +127,23 @@ const ROUTE: Stop[] = [
   to("dress", 0.45, 1.75),
   to("dress", 1.02, 1.25),
   to("dress", 1.2, 1, { read: ".dress .heading" }),
+  // The same day as a flight: the wreath, the date over the road...
+  to("valley", 0.22, 2.5),
+  to("valley", 0.9, 2),
+  to("valley", 1.72, 1.5, { beat: true }),
+  to("valley", 2.5, 2.25),
+  // ...the five points of the programme: the car arrives with the beat, the words are read...
+  ...PLAN.stops.flatMap(([from, till], k) => [
+    to("valley", from + 0.02, 1.25, { beat: true }),
+    to("valley", till, 1.25, { read: `.plate:nth-of-type(${k + 3}) h3` }),
+  ]),
+  // ...through the gate to the house, the silk, and up to the moon.
+  to("valley", PLAN.gate, 1.25),
+  to("valley", PLAN.house[0] + 0.08, 1.75, { beat: true }),
+  to("valley", PLAN.house[1] - 0.04, 2, { read: ".plate.address" }),
+  to("valley", PLAN.silk[0] + 0.1, 1.25, { beat: true }),
+  to("valley", PLAN.silk[1] - 0.03, 2, { read: ".silken" }),
+  to("valley", PLAN.end + 0.42, 1.75, { beat: true }),
   to("answer", 0, 2),
   to("answer", 1, 1.25),
   // With love.
@@ -132,31 +153,6 @@ const ROUTE: Stop[] = [
 
 export type Show = "" | "dark" | "play" | "pause" | "away" | "end";
 export type Film = { pause(): void; resume(): void; stop(): void };
-
-/** A smooth line through all points. It never turns back and slows down where they lie close together. */
-function line(x: number[], y: number[]) {
-  const last = x.length - 1,
-    slope = x.slice(1).map((v, i) => (y[i + 1] - y[i]) / (v - x[i])),
-    lean = x.map((_, i) => {
-      if (!i || i === last || slope[i - 1] * slope[i] <= 0) return 0;
-      const a = x[i] - x[i - 1],
-        b = x[i + 1] - x[i];
-      return (3 * (a + b)) / ((2 * b + a) / slope[i - 1] + (b + 2 * a) / slope[i]);
-    });
-  return (v: number) => {
-    let i = 0;
-    while (i < last - 1 && v > x[i + 1]) i++;
-    const gap = x[i + 1] - x[i],
-      k = Math.max(0, Math.min(1, (v - x[i]) / gap)),
-      q = 1 - k;
-    return (
-      y[i] * (1 + 2 * k) * q * q +
-      lean[i] * gap * k * q * q +
-      y[i + 1] * k * k * (3 - 2 * k) -
-      lean[i + 1] * gap * k * k * q
-    );
-  };
-}
 
 /** The route measured on this very page: which bar belongs to which place. */
 function survey() {

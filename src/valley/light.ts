@@ -95,7 +95,11 @@ void main(){
  vec3 p=position*big*bloom;
  p+=2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
  vec4 w=modelMatrix*vec4(at*size+p,1.);
- place(w,mood(ia,ib,w.z)*a*1.1,1.);
+ vec3 c=mood(ia,ib,w.z),n=normalize(p+vec3(0.,1e-5,0.));
+ // The side of the sun is brighter, and the depth between the petals is not grey but a deeper rose.
+ c*=mix(1.+.2*dot(n,vec3(-.57,.36,.74)),1.+.16*n.y,night);
+ float t=a.g*1.1;
+ place(w,mix(c*c*vec3(1.,.82,.86),c,smoothstep(.05,.85,t))*(.44+.58*t),1.);
 }`,
   });
 
@@ -104,7 +108,7 @@ export const trees = (own: Record<string, T.IUniform>) =>
   paint({
     uniforms: own,
     vertex: `
-attribute float id,sway;attribute vec3 at;attribute vec2 form;attribute float row;
+attribute float id,sway,tone;attribute vec3 at;attribute vec2 form;attribute float row;
 uniform highp sampler2D dyes;uniform vec3 lo,size;uniform float rows;
 void main(){
  vec3 a=texelFetch(dyes,ivec2(int(id+.5),int(row+.5)),0).rgb;
@@ -115,7 +119,7 @@ void main(){
  p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
  float gust=sin(time*1.3+at.x*.12+at.z*.09)+.5*sin(time*2.9+at.x*.4);
  p.xz+=vec2(.16,.09)*gust*sway*wind*form.y;
- place(vec4(at+p,1.),mood(a,b,at.z),1.);
+ place(vec4(at+p,1.),mood(a,b,at.z)*(1.+tone),1.);
 }`,
   });
 

@@ -189,6 +189,16 @@ def lathe(profile, seg=16, bump=None):
     return sheet(fn, seg, len(pr), wrap=True)
 
 
+def fine(profile, step):
+    """The same outline with more points, so that a shadow on it stays small."""
+    pr = [np.asarray(p, float) for p in profile]
+    out = [pr[0]]
+    for a, b in zip(pr, pr[1:]):
+        n = max(1, math.ceil(np.linalg.norm(b - a) / step))
+        out += [a + (b - a) * k / n for k in range(1, n + 1)]
+    return out
+
+
 def ball(x=0, y=0, z=0, rx=1.0, ry=None, rz=None, seg=12, rows=8, rough=0.0, freq=2.0, seed=0.0):
     ry, rz = rx if ry is None else ry, rx if rz is None else rz
 
@@ -313,7 +323,7 @@ def arched(width, height, holes, step=0.35, thick=0.0):
             v = np.concatenate([np.stack([line[:, 0], np.full(len(line), y), line[:, 1]], 1) for y in (0, thick)])
             n = len(line)
             k = np.arange(n - 1)
-            geo.append((v, np.stack([k, k + n, k + n + 1, k + 1], 1)))
+            geo.append((v, np.stack([k + 1, k + n + 1, k + n, k], 1)))
     return join(*geo), outlines
 
 

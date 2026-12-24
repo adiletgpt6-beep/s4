@@ -5,37 +5,18 @@
 import * as T from "three";
 import { line } from "../lib/line";
 import { dome } from "./dome";
+import { grain } from "./grain";
 import { air } from "./light";
 import { unpack } from "./pack";
+import { clamp, PLAN, span } from "./plan";
 import { ride, road } from "./ride";
-import { dust, fireflies, fireworks, forget, halos, petals } from "./sparks";
-import { balloons, date, lanterns, sign, silks } from "./wonders";
+import { dust, fireflies, fireworks, forget, glitter, halos, petals } from "./sparks";
+import { balloons, board, date, doves, lanterns, sign, silks } from "./wonders";
 import { build, vec } from "./world";
 
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-/** 0 before a, 1 after b, soft at both ends. */
-export const span = (v: number, a: number, b: number) => {
-  const t = clamp((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 const soft = (v: number, a: number, b: number) => {
   const t = clamp((v - a) / (b - a));
   return t * t * t * (t * (t * 6 - 15) + 10);
-};
-/** Between a and b, with soft edges of the given width. */
-export const within = (v: number, a: number, b: number, edge = 0.12) =>
-  span(v, a - edge, a) * (1 - span(v, b, b + edge));
-
-/** The scenes in screens of scrolling. The page (Voyage.tsx) and the film (director.ts) use them too. */
-export const PLAN = {
-  ring: [0.2, 0.98],
-  date: [1.62, 2.62],
-  stops: [0, 1, 2, 3, 4].map((k) => [3.2 + k * 0.76, 3.57 + k * 0.76]),
-  gate: 6.86,
-  house: [7.55, 8.15],
-  silk: [8.62, 9.35],
-  /** The scenes stay on the screen until here, then the form comes up. */
-  end: 9.62,
 };
 const [R0, R1] = PLAN.ring,
   [D0, D1] = PLAN.date,
@@ -109,7 +90,8 @@ export async function embark(o: {
   renderer.autoClear = false;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(61, 0.46, 0.3, 2600),
-    world = await build(pack, o.strong, [evening, dark], rest),
+    detail = grain(renderer, o.strong ? 1024 : 512),
+    world = await build(pack, o.strong, [evening, dark, detail.texture], rest),
     track = road(book.road),
     sky = dome(o.strong);
   scene.matrixAutoUpdate = false;
@@ -120,21 +102,23 @@ export async function embark(o: {
     flies = fireflies(o.strong ? 90 : 50),
     rain = petals(o.strong ? 130 : 70),
     trail = dust(46),
+    gold = glitter(o.strong ? 150 : 80),
     fleet = balloons(world),
     lights = lanterns(pack, world, o.strong ? 90 : 48),
     figures = date(book),
     cloth = silks(o.colors),
+    birds = doves(o.strong ? 9 : 6),
+    easel = board(book.board),
     show = fireworks(o.strong ? 230 : 130);
   await rest();
-  scene.add(car.group, lamps.points, flies.points, rain.mesh, trail.points, fleet.group, lights.group, figures.group, cloth.group, show.group);
+  scene.add(car.group, lamps.points, flies.points, rain.mesh, trail.points, fleet.group, lights.group, figures.group, cloth.group, birds.mesh, easel.mesh, show.group, gold.points);
   car.write(o.date);
-  figures.write(o.date);
 
   // The date hangs over the straight part of the road.
   const DATE = 51,
     spot = new T.Vector3();
   track.at(DATE, spot);
-  figures.group.position.set(spot.x, spot.y + 4.15, spot.z);
+  figures.group.position.set(spot.x, spot.y + 4.3, spot.z);
   const { at: bar } = book.places.silk;
   cloth.group.position.set(bar[0], bar[1], bar[2]);
 
@@ -159,8 +143,9 @@ export async function embark(o: {
     return leaf;
   });
   const welcome = name.glow;
-  welcome.position.set(house.x, house.y + 1.7, house.z - 0.6);
-  scene.add(welcome);
+  welcome.position.set(house.x, house.y + 0.17, house.z - 0.3);
+  name.room.position.set(house.x, house.y + 0.17, house.z - 0.5);
+  scene.add(welcome, name.room);
 
   // ---- The camera -------------------------------------------------------------------------------
   const ring = vec(book.places.wreath.at),
@@ -172,12 +157,24 @@ export async function embark(o: {
     high = 0.589;
   /** How far to stand so that something of w × h metres takes this part of the screen. */
   const away = (w: number, h: number, part = 0.9, tall = 0.6) => Math.max(w / 2 / part / wide, h / 2 / tall / high);
-  const parked = marks.map((s) => s + 9.5),
-    home = track.length - 7.5;
-  /** Where on the road the car is. */
+  const parked = marks.map((s) => s + 12.5),
+    home = track.length - 1.5;
+  /** Where on the road the car is. It leaves a stop before the camera does and always stays ahead of it. */
+  const way: [number, number][] = [
+    [-1, 5],
+    [0.3, 8],
+    [0.98, 33],
+    [D0, 43],
+    [D1, 48.5],
+  ];
+  STOPS.forEach(([from, till], k) => {
+    const [m, s] = way[way.length - 1];
+    way.push([(m + from) / 2, s + (parked[k] - s) * 0.62], [from, parked[k]], [till, parked[k] + (k === 4 ? 1.5 : 2.5)]);
+  });
+  way.push([PLAN.gate, track.length - 17], [H0 - 0.1, home], [12, home + 0.01]);
   const drive = line(
-    [-1, 0.3, 0.98, D0, D1, ...STOPS.flat(), PLAN.gate, H0, 12],
-    [5, 8, 33, 43, 48.5, ...parked.flatMap((s, k) => [s, s + (k === 4 ? 1.5 : 2.5)]), track.length - 19, home, home + 0.01],
+    way.map(([m]) => m),
+    way.map(([, s]) => s),
   );
   const v = new T.Vector3(),
     w = new T.Vector3();
@@ -207,9 +204,9 @@ export async function embark(o: {
       R1,
       (p, m) => {
         const k = span(m, R0 - 0.2, R1);
-        p.eye.set(0.5 * Math.sin((k - 0.4) * 2.4), ring.y + 0.42 - 0.3 * k, ring.z + away(4.2, 4.3, 0.96, 0.6) + 0.8 - 1.3 * k);
+        p.eye.set(0.5 * Math.sin((k - 0.4) * 2.4), ring.y + 0.42 - 0.3 * k, ring.z + away(4.1, 4.3, 0.97, 0.6) + 0.7 - 1.2 * k);
         p.at.set(0, ring.y + 0.04, ring.z);
-        p.shift = 0.02;
+        p.shift = 0.06;
       },
     ],
     [D0 - 0.06, D1, chase],
@@ -259,9 +256,9 @@ export async function embark(o: {
       S1,
       (p, m) => {
         const k = clamp((m - S0 + 0.2) / (S1 - S0 + 0.4));
-        p.eye.set(bar[0] + 1.6 - 3.2 * k, bar[1] + 2.05, bar[2] + away(6.6, 4.6, 0.95, 0.5) - 0.7 * k);
-        p.at.set(bar[0], bar[1] + 2.35, bar[2]);
-        p.shift = 0.02;
+        p.eye.set(bar[0] + 1.3 - 2.6 * k, bar[1] + 2.3, bar[2] + away(5.1, 5.9, 0.97, 0.62) - 0.6 * k);
+        p.at.set(bar[0], bar[1] + 2.75, bar[2]);
+        p.shift = 0.06;
       },
     ],
     [
@@ -298,7 +295,7 @@ export async function embark(o: {
       chase(P, m);
       const near = 0.5 - 0.5 * Math.cos(k * Math.PI * 2);
       mixed(A, B, soft(k, 0.1, 0.9), A);
-      mixed(A, P, near * (start === D1 ? 0.5 : 0.82), P);
+      mixed(A, P, near * (start === D1 ? 0.7 : 0.82), P);
     } else mixed(A, B, start === R1 ? k * k * (3 - 2 * k) : soft(k, 0, 1), P);
   }
 
@@ -307,27 +304,73 @@ export async function embark(o: {
     H = 0,
     dots = 0,
     lean = { x: 0, y: 0 },
+    hidden = 0,
     last = 0,
     puffed = 0;
-  const looks = new T.Vector3(),
+  const ahead = new T.Vector3(),
     unit = new T.Vector3(),
-    screenshot = { x: 0, y: 0, size: 0 };
+    hoop = { x: 0, y: 0, size: 0 },
+    disc = { x: 0, y: 0, size: 0 };
   const units = [lamps.uniforms, flies.uniforms, trail.uniforms, lights.uniforms];
   function size(width: number, height: number, density: number) {
+    const same = W === width && H === height;
+    if (same && dots === density) return;
     W = width;
     H = height;
     dots = density;
     renderer.setPixelRatio(density);
     renderer.setSize(width, height, false);
-    aspect = width / height;
+    sky.size(Math.round(width * density), Math.round(height * density));
+    gold.uniforms.size.value = height * density;
+    if (!same) arrange();
+    for (const u of units) u.scale.value = (height * density) / 2 / high;
+  }
+  /** Everything that depends on the shape of the screen. */
+  function arrange() {
+    aspect = W / H;
     // A phone held upright sees a tall picture, a wide window gets a calmer lens.
     camera.fov = 61 - 24 * clamp((aspect - 0.62) / 0.7);
     camera.aspect = aspect;
     high = Math.tan((camera.fov * Math.PI) / 360);
     wide = high * aspect;
-    sky.size(Math.round(width * density), Math.round(height * density));
-    const scale = (height * density) / 2 / high / 1.0;
-    for (const u of units) u.scale.value = scale;
+    // The date is as wide as the screen allows at the moment when the car is nearest to it.
+    figures.write(o.date, aspect < 0.95);
+    frame(D1);
+    track.at(DATE, spot);
+    // It stands in the middle of that picture, although the road turns there.
+    unit.subVectors(P.at, P.eye);
+    const far = (spot.z - P.eye.z) / unit.z,
+      grown = Math.min(1.9, (2 * wide * far * unit.length() * 0.84) / figures.size.w, (2 * high * far * unit.length() * 0.3) / figures.size.h);
+    figures.group.scale.setScalar(grown);
+    figures.group.position.set(P.eye.x + unit.x * far, spot.y + 4.3, spot.z);
+    // Trees in front of a stop or in the way of the camera are taken away.
+    const looks: [number, number, number, number, number][] = [];
+    for (let m = -0.3; m < PLAN.end + 1.2; m += 0.03) {
+      frame(m);
+      const stop = STOPS.some(([a, b]) => m > a - 0.12 && m < b + 0.05) || (m > S0 && m < S1) || m > S1 + 0.55;
+      looks.push([P.eye.x, P.eye.z, P.at.x, P.at.z, stop ? 3.1 : 0.9]);
+    }
+    // Behind the set table the evening sky stays open.
+    const table = stages[2],
+      lane = [table.x - views[2].x, table.z - views[2].z],
+      deep = Math.hypot(lane[0], lane[1]),
+      open = (x: number, z: number) => {
+        const dx = x - table.x,
+          dz = z - table.z,
+          along = (dx * lane[0] + dz * lane[1]) / deep;
+        return along > 0 && along < 20 && Math.abs(dx * lane[1] - dz * lane[0]) / deep < 3.6 + along * 0.2;
+      };
+    world.clear((x, z, r) =>
+      open(x, z) || looks.some(([ex, ez, ax, az, end]) => {
+        const dx = ax - ex,
+          dz = az - ez,
+          all = dx * dx + dz * dz,
+          t = ((x - ex) * dx + (z - ez) * dz) / all;
+        if (t > 1 - (end > 1 ? 3.4 / Math.sqrt(all) : 0)) return false;
+        const k = Math.max(0, t);
+        return Math.hypot(x - ex - dx * k, z - ez - dz * k) < r + 0.35 + end * k;
+      }),
+    );
   }
   function draw(m: number, now: number) {
     const time = now,
@@ -352,14 +395,14 @@ export async function embark(o: {
     unit.subVectors(P.at, P.eye);
     const far = unit.length();
     unit.normalize();
-    looks.copy(unit);
+    ahead.copy(unit);
     v.crossVectors(unit, w.set(0, 1, 0)).normalize();
     P.eye.addScaledVector(v, lean.x * Math.min(1.6, far * 0.06) + 0.03 * Math.sin(time * 0.6));
     P.eye.y += lean.y * Math.min(0.8, far * 0.03) + 0.03 * Math.sin(time * 0.83 + 1);
     P.eye.y = Math.max(P.eye.y, world.height(P.eye.x, P.eye.z) + 1.1);
     camera.position.copy(P.eye);
     camera.lookAt(P.at);
-    camera.setViewOffset(W, H, 0, P.shift * H, W, H);
+    camera.setViewOffset(W, H, 0, (P.shift + hidden / 2) * H, W, H);
     camera.updateMatrixWorld();
 
     // The wreath opens its roses.
@@ -383,11 +426,13 @@ export async function embark(o: {
 
     // The golden date.
     figures.group.visible = m > D0 - 0.3 && m < STOPS[0][0];
-    if (figures.group.visible) {
-      figures.group.scale.setScalar(Math.min(1.35, (away(1, 1, 1, 1) ? 1 : 1) * Math.min(1.35, wide / 0.27)));
-      figures.fall(clamp((m - D0 + 0.12) / 0.42));
-    }
+    if (figures.group.visible) figures.fall(clamp((m - D0 + 0.12) / 0.42));
 
+    birds.mesh.visible = hour < 0.9;
+    birds.uniforms.power.value = 1 - span(hour, 0.6, 0.88);
+    v.copy(ahead).setY(0).normalize();
+    birds.uniforms.center.value.copy(P.eye).addScaledVector(v, 27);
+    birds.uniforms.center.value.y += 5.6;
     fleet.group.visible = m > -0.5;
     fleet.drift(time);
     rain.uniforms.eye.value.copy(P.eye);
@@ -406,30 +451,33 @@ export async function embark(o: {
     front.visible = m > LAST;
     const open = soft(m, H0 - 0.1, H0 + 0.34);
     leaves.forEach((leaf, i) => {
-      leaf.rotation.y = (i ? -1 : 1) * open * 1.5;
+      leaf.rotation.y = (i ? 1 : -1) * open * 1.62;
       leaf.visible = m > LAST;
     });
-    welcome.visible = open > 0.001;
     welcome.power(open, time);
     cloth.group.visible = m > H1 - 0.1 && m < S1 + 0.7;
     cloth.open(clamp((m - S0 + 0.2) / 0.42));
 
+    gold.play(air.time.value);
     const busy = show.play(air.time.value, (H * dots) / 2 / high);
-    world.cull(P.eye, looks);
+    world.cull(P.eye, ahead);
     world.sets.lamps.group.position.y = -4.5 * (1 - span(m, -0.35, 0.15));
     world.sets.farms.group.position.y = -9 * (1 - span(m, -0.3, 0.2));
     const flat = m < 0.3 ? Math.max(0.001, span(m, -0.32, 0.12)) : 1;
     for (const k of ["villa", "gate", "silk", "welcome", "ceremony", "dinner", "concert", "cake"]) world.sets[k].group.scale.y = flat;
 
     renderer.clear();
-    sky.paint(renderer, camera);
+    sky.paint(renderer, camera, 0.062 + 0.03 * span(m, S1, S1 + 1));
     renderer.render(scene, camera);
     // The place of the wreath on the screen, for the words inside it.
     v.set(ring.x, wreath.group.position.y, ring.z).project(camera);
-    screenshot.x = (v.x * 0.5 + 0.5) * W;
-    screenshot.y = (0.5 - v.y * 0.5) * H;
-    screenshot.size = H / 2 / high / Math.max(0.2, camera.position.z - ring.z);
-    return { hour, busy, dt, ring: screenshot, passed: camera.position.z < ring.z + 0.5 };
+    hoop.x = (v.x * 0.5 + 0.5) * W;
+    hoop.y = (0.5 - v.y * 0.5) * H;
+    hoop.size = H / 2 / high / Math.max(0.2, camera.position.z - ring.z);
+    disc.x = (sky.moon.x * 0.5 + 0.5) * W;
+    disc.y = (0.5 - sky.moon.y * 0.5) * H;
+    disc.size = sky.moon.z * H;
+    return { hour, busy, ring: hoop, moon: disc };
   }
 
   // ---- Everything is sent to the graphics chip piece by piece, before the guest arrives ----------
@@ -473,8 +521,14 @@ export async function embark(o: {
   return {
     size,
     draw,
-    write(venue: string) {
+    /** The words that are written in the valley: in the language of the guest. */
+    write(venue: string, hello: string, names: string[]) {
       name.write(venue);
+      easel.write(hello, names, o.date);
+    },
+    /** The bars of the browser cover this part of the picture below: its middle moves up. */
+    cover(part: number) {
+      hidden = part;
     },
     /** The phone tilts or the mouse moves: -1 to 1. */
     tilt(x: number, y: number) {
@@ -485,10 +539,12 @@ export async function embark(o: {
     stroke(x: number, y: number, power: number) {
       return cloth.group.visible && cloth.stroke(point.set(x, y), camera, air.time.value, power);
     },
+    /** Golden dust under the finger. */
+    sprinkle: (x: number, y: number, many = 2) => gold.scatter(x, y, aspect, air.time.value, many),
     /** A firework in this place of the screen. */
     launch(x: number, y: number, wide_ = 1, love = false, wait = 0) {
       const depth = 95;
-      goal.set(x * wide * depth, (y + 2 * P.shift) * high * depth, -depth).applyMatrix4(camera.matrixWorld);
+      goal.set(x * wide * depth, (y - 2 * P.shift - hidden) * high * depth, -depth).applyMatrix4(camera.matrixWorld);
       from.set(x * wide * depth * 0.8, -high * depth * 0.95, -depth).applyMatrix4(camera.matrixWorld);
       right.set(1, 0, 0).transformDirection(camera.matrixWorld);
       show.launch(from, goal, right, 15 * wide_ * Math.min(1.2, wide / 0.27), air.time.value + wait, love);
@@ -497,7 +553,26 @@ export async function embark(o: {
     dark: () => air.night.value > 0.5,
     thin: world.thin,
     lost: () => renderer.getContext().isContextLost(),
-    info: () => ({ ...renderer.info.render, eye: P.eye.toArray(), at: P.at.toArray() }),
+    /** The browser has given the graphics chip back: what was drawn on the chip itself is drawn again. */
+    restore: detail.draw,
+    /** Milliseconds that this phone really needs for one picture. */
+    async cost() {
+      const gl = renderer.getContext(),
+        dot = new Uint8Array(4),
+        times: number[] = [];
+      for (const m of [0.6, 3.4, 7.9]) {
+        // The first picture of a scene is always slow.
+        for (const count of [false, false, true]) {
+          const start = performance.now();
+          draw(m, 1 + m);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+          if (count) times.push(performance.now() - start);
+          await rest();
+        }
+      }
+      return Math.max(...times);
+    },
+    info: () => ({ ...renderer.info.render, eye: P.eye.toArray(), at: P.at.toArray(), car: car.group.position.toArray() }),
     leave() {
       forget();
       sky.drop();
@@ -508,6 +583,7 @@ export async function embark(o: {
       });
       evening.dispose();
       dark.dispose();
+      detail.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

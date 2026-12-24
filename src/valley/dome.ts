@@ -12,6 +12,8 @@ const HOURS: [number, ...string[]][] = [
   [0.8, "#c9709a", "#7e5199", "#3a3678", "#15184d"],
   [1, "#474a90", "#2a2f73", "#141a4e", "#060a28"],
 ];
+/** Where the moon stands. */
+const MOON = new T.Vector3(0.2, 0.5, -1).normalize();
 const steps = HOURS.map(([at, ...c]) => ({ at, c: c.map(rgb) }));
 
 const LOOK = `
@@ -43,6 +45,8 @@ export function dome(rich: boolean) {
     top: { value: mixed[3] },
     clouds: { value: null as T.Texture | null },
     screen: { value: new T.Vector2(1, 1) },
+    /** The moon on the screen: its middle, half its size, all in halves of the height. */
+    moon: { value: new T.Vector3(0, 9, 0.1) },
   };
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 1, 3, -1, 1, -1, 3, 1], 3));
@@ -100,7 +104,7 @@ void main(){
       fragmentShader:
         COMMON +
         `
-uniform sampler2D clouds;uniform vec2 screen;
+uniform sampler2D clouds;uniform vec2 screen;uniform vec3 moon;
 void main(){
  vec3 d=normalize(dir);
  float h=max(d.y,0.),side=atan(d.x,-d.z);
@@ -113,11 +117,13 @@ void main(){
   vec2 at=vec2(.2)+.6*vec2(hash(cell+7.),hash(cell+13.));float r=length(fract(g)-at);
   float shine=.55+.45*sin(time*(.9+2.*k)+k*40.);
   c+=dark*step(.42,k)*shine*exp(-r*r*(330.-240.*step(.93,k)))*vec3(1.,.95,.84)*smoothstep(.03,.2,h);
-  vec2 m=vec2(side-.2,(d.y-.46+(1.-dark)*.3)*1.06);float q=length(m);
-  float disc=smoothstep(.052,.0495,q);
-  vec3 face=vec3(1.,.95,.8)*(.86+.13*noise(m*36.+2.)+.07*noise(m*80.));
+  // The moon is drawn on the screen itself: always round, with its seas and its glow.
+  vec2 m=(gl_FragCoord.xy/screen*2.-1.-moon.xy)*vec2(screen.x/screen.y,1.)/moon.z;float q=length(m);
+  float disc=smoothstep(1.,.965,q);
+  float seas=smoothstep(.38,.72,.62*noise(m*2.1+vec2(3.1,8.2))+.38*noise(m*5.3+1.7));
+  vec3 face=mix(vec3(1.,.965,.86),vec3(.8,.77,.76),seas*.62)*(.95+.09*noise(m*14.))*(1.-.2*q*q*q);
   c=mix(c,face,disc*dark);
-  c+=dark*(vec3(.62,.62,1.)*.42*exp(-q*q*42.)+vec3(.8,.76,.9)*.2*exp(-q*q*330.));
+  c+=dark*(1.-disc)*(vec3(.6,.6,1.)*.4*exp(-q*q*.075)+vec3(.95,.86,.8)*.34*exp(-(q-1.)*2.6));
   // A shooting star now and then.
   float t=fract(time/8.)*8.;vec2 go=normalize(vec2(-1.,-.42)),from=vec2(.3+.2*sin(floor(time/8.)*4.),.74);
   vec2 w=vec2(side,d.y)-from-go*t*.62;float along=dot(w,-go),across=dot(w,vec2(-go.y,go.x));
@@ -136,14 +142,24 @@ void main(){
   const small = new T.Scene().add(paint),
     canvas = new T.WebGLRenderTarget(8, 8, { depthBuffer: false });
   uniforms.clouds.value = canvas.texture;
+  const place = new T.Vector3();
   return {
     mesh,
+    moon: uniforms.moon.value,
     /** Sizes of the real picture in dots; the clouds get about a third of them. */
     size(w: number, h: number, part = rich ? 0.36 : 0.27) {
       uniforms.screen.value.set(w, h);
       canvas.setSize(Math.ceil(w * part), Math.ceil(h * part));
     },
-    paint(renderer: T.WebGLRenderer, camera: T.Camera) {
+    paint(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, size: number) {
+      const { x, y, z } = MOON;
+      place.set(x, y - 0.3 * (1 - clamp((uniforms.day.value - 0.72) / 0.28)), z).multiplyScalar(500);
+      place.add(camera.position).applyMatrix4(camera.matrixWorldInverse);
+      if (place.z > -1) uniforms.moon.value.set(0, 9, size);
+      else {
+        place.applyMatrix4(camera.projectionMatrix);
+        uniforms.moon.value.set(place.x, place.y, size / Math.tan((camera.fov * Math.PI) / 360));
+      }
       renderer.setRenderTarget(canvas);
       renderer.render(small, camera);
       renderer.setRenderTarget(null);

@@ -61,6 +61,15 @@ GLOWS = [("welcome", -1.9, -2.6, 2.6, 150), ("welcome", 1.9, -2.8, 2.2, 130), ("
          ("silk", 0, -2.6, 2.2, 150), ("villa", 0, -6.5, 2.5, 260), ("villa", -6.5, -5.2, 2.2, 200), ("villa", 6.5, -5.2, 2.2, 200), ("villa", 10.6, -2.2, 3.4, 180), ("villa", -11.6, -1.6, 2.6, 160)]
 
 
+# Small plants, and where one of each stands in the open: its light becomes the light of all.
+OPEN = {"vine": (34, 74), "lavender": (12, -6), "poppy": (6, 30), "tuft": (6, 30), "daisy": (6, 30)}
+
+
+def open_one(spots, kind, v):
+    x, y = OPEN[kind]
+    return min((w for w in spots[kind] if w[0] == v), key=lambda w: abs(w[2] - y) + abs(abs(w[1]) - x))
+
+
 def lights():
     where = {name: m for name, (_, m) in sets().items()}
     out = []
@@ -73,7 +82,7 @@ def lights():
 def woods():
     """Plants: name -> list of (variant, x, y, z, turn, size)."""
     q = np.random.default_rng(33)
-    out = {k: [] for k in ("cypress", "olive", "bush", "vine", "lavender", "poppy", "tuft")}
+    out = {k: [] for k in ("cypress", "olive", "bush", "vine", "lavender", "poppy", "tuft", "daisy")}
 
     def put(kind, x, y, size, turn=None, variants=3, sink=0.05):
         out[kind].append((int(q.integers(variants)), x, y, z_at(x, y) - sink, q.uniform(0, TAU) if turn is None else turn, size))
@@ -113,6 +122,30 @@ def woods():
         put("poppy", x, y, q.uniform(0.7, 1.1), sink=0)
     for x, y in land.scatter(620, (-22, 22, 22, 162), 2.55, 0.42, 0.9, weight=lambda x, y: 1.0 * (to_road(np.array([x]), np.array([y]))[0][0] < 7)):
         put("tuft", x, y, q.uniform(0.8, 1.5), sink=0)
+    # Flowers around every stop and between it and the guest, and along the road.
+    wide = lambda x, y: to_road(np.array([x]), np.array([y]))[0][0] > 2.45
+    for (x, y), (vx, vy) in zip(STOPS, VIEWS):
+        d = np.array([x - vx, y - vy])
+        far = np.linalg.norm(d)
+        d /= far
+        n = np.array([-d[1], d[0]])
+        done = []
+        for k in range(900):
+            if len(done) >= 104:
+                break
+            if k % 3:
+                t = q.uniform(0.1, 0.76)
+                c = np.array([vx, vy]) + d * far * t + n * q.uniform(-1, 1) * (1.2 + 3.4 * t)
+            else:
+                a, r = q.uniform(0, TAU), q.uniform(3.0, 4.6)
+                c = np.array([x + r * math.cos(a), y + r * math.sin(a)])
+            aisle = (c - np.array([x, y])) @ n
+            if not wide(*c) or any(np.hypot(*(c - o)) < 0.46 for o in done) or (np.hypot(*(c - np.array([x, y]))) < 2.95) or (y == STOPS[1][1] and abs(aisle) < 1.95 and np.hypot(*(c - np.array([x, y]))) < 6.4):
+                continue
+            done.append(c)
+            put(("daisy", "daisy", "tuft", "poppy", "daisy", "tuft")[len(done) % 6], *c, q.uniform(0.8, 1.25), sink=0)
+    for x, y in land.scatter(300, (-22, 22, 22, 160), 2.6, 0.6, 0.9, weight=lambda x, y: 1.0 * (to_road(np.array([x]), np.array([y]))[0][0] < 7.5)):
+        put("daisy", x, y, q.uniform(0.75, 1.2), sink=0)
     for x, y, t, s in land.vines():
         put("vine", x, y, s, t)
     for x, y, t, s in land.rows_of_lavender():
@@ -129,4 +162,5 @@ def models():
         "lavender": [plants.lavender(k + 1) for k in range(3)],
         "poppy": [plants.poppy(k) for k in range(3)],
         "tuft": [plants.tuft(k) for k in range(3)],
+        "daisy": [plants.daisy(k) for k in range(3)],
     }

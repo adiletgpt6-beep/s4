@@ -22,23 +22,15 @@ def real_trees():
     return p
 
 
-def samples(ob, spots_of):
-    """One copy of each small plant that stands in the open: its light becomes the light of the model."""
-
-
 obs = build.assemble(mood, 32, small_only=True)
 s = bpy.context.scene
 trees = stage.mesh("trees", real_trees(), stage.material("treeleaf", twosided=0.35))
 # Small plants: the light of a model is taken from one real copy in the open.
 kinds, spots = scene.models(), scene.woods()
 small = Part()
-open_spots = {}
-for kind in ("vine", "lavender", "poppy", "tuft"):
+for kind in scene.OPEN:
     for v in range(3):
-        best = [w for w in spots[kind] if w[0] == v]
-        pick = min(best, key=lambda w: abs(w[2] - {"vine": 74, "lavender": -6, "poppy": 30, "tuft": 30}[kind]) + abs(abs(w[1]) - {"vine": 34, "lavender": 12, "poppy": 6, "tuft": 6}[kind]))
-        open_spots[(kind, v)] = pick
-        _, x, y, z, t, k = pick
+        _, x, y, z, t, k = scene.open_one(spots, kind, v)
         small.merge(kinds[kind][v], place(x, y, z, t, k))
 samples_ob = stage.mesh("samples", small, stage.material("sampleleaf", twosided=0.35))
 # How much light arrives a little above the ground, for all the others.
@@ -103,7 +95,7 @@ nt.nodes.active = node
 bpy.ops.object.select_all(action="DESELECT")
 g.select_set(True)
 bpy.context.view_layer.objects.active = g
-s.cycles.samples = max(2, int(24 * quality))
+s.cycles.samples = max(2, int((112 if mood == "night" else 56) * quality))
 s.render.bake.target = "IMAGE_TEXTURES"
 s.render.bake.margin = 4
 bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})

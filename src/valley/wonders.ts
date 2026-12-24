@@ -7,7 +7,7 @@ import { soft } from "./sparks";
 
 const vec = (a: number[]) => new T.Vector3(a[0], a[1], a[2]);
 
-/** Hot-air balloons drift over the valley. */
+/** Hot-air balloons drift over the valley. At night their burners make them glow. */
 export function balloons(world: World) {
   const group = new T.Group();
   // x, height, z, size, which one, its own rhythm
@@ -17,15 +17,25 @@ export function balloons(world: World) {
     [-34, 46, -150, 1.7, 1, 4.2],
     [44, 58, -196, 2.1, 0, 5.3],
   ].map(([x, y, z, size, kind, beat]) => {
-    const one = world.sets[kind ? "balloon_b" : "balloon_a"].group.clone();
+    const one = world.sets[kind ? "balloon_b" : "balloon_a"].group.clone(),
+      lit = { value: 0 };
+    // Its own lamp line: the balloon breathes light when the burner roars.
+    one.traverse((part) => {
+      const mesh = part as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      if (!mesh.isMesh) return;
+      const skin = mesh.material.clone();
+      for (const [name, u] of Object.entries(mesh.material.uniforms)) skin.uniforms[name] = u;
+      skin.uniforms.wake = lit;
+      mesh.material = skin;
+    });
     one.scale.setScalar(size);
     group.add(one);
-    return { one, x, y, z, beat };
+    return { one, x, y, z, beat, lit };
   });
   return {
     group,
     drift(time: number) {
-      for (const { one, x, y, z, beat } of fleet) {
+      for (const { one, x, y, z, beat, lit } of fleet) {
         one.position.set(
           x + 3.5 * Math.sin(time * 0.07 + beat),
           y + 1.3 * Math.sin(time * 0.31 + beat * 2) + 1.6 * Math.sin(time * 0.05 + beat),
@@ -33,6 +43,8 @@ export function balloons(world: World) {
         );
         one.rotation.y = beat + 0.25 * Math.sin(time * 0.1 + beat);
         one.rotation.z = 0.025 * Math.sin(time * 0.5 + beat);
+        const roar = Math.max(0, Math.sin(time * 0.62 + beat * 3)) ** 3;
+        lit.value = one.position.z + 5 - 10 * (0.52 + 0.4 * roar + 0.05 * Math.sin(time * 9 + beat));
       }
     },
   };
@@ -134,6 +146,8 @@ void main(){
 }`,
   });
 
+/** From one row of the date to the next. */
+const STEP = 1.56;
 /** The date in golden figures, standing on a curved bar. */
 export function date(book: Pack["book"]) {
   const group = new T.Group(),
@@ -171,24 +185,34 @@ export function date(book: Pack["book"]) {
   let figures: { mesh: T.Mesh; y: number; order: number }[] = [];
   return {
     group,
-    write(text: string) {
+    /** How wide and high the figures are together, in metres. */
+    size: { w: 1, h: 1 },
+    /** One row on a wide screen, two rows on a phone: the day and the month above, the year below. */
+    write(text: string, rows: boolean) {
       group.clear();
-      const size = 1.22,
+      figures = [];
+      const tall = 1.22,
         gap = 0.075,
-        wide = [...text].map((c) => (book.digits[c]?.w ?? 0.3) * size + gap),
-        all = wide.reduce((a, b) => a + b, 0),
-        R = 6.4;
-      let x = -all / 2;
-      figures = [...text].map((c, i) => {
-        const at = x + wide[i] / 2,
-          a = at / R,
-          mesh = new T.Mesh(figure(c), metal);
-        x += wide[i];
-        mesh.position.set(R * Math.sin(a), R * Math.cos(a) - R, 0);
-        mesh.rotation.z = -a;
-        mesh.scale.setScalar(size);
-        group.add(mesh);
-        return { mesh, y: mesh.position.y, order: i };
+        cut = text.lastIndexOf("."),
+        lines = rows ? [text.slice(0, cut), text.slice(cut + 1)] : [text],
+        R = rows ? 9 : 6.4;
+      this.size = { w: 0, h: lines.length * STEP };
+      lines.forEach((line, row) => {
+        const wide = [...line].map((c) => (book.digits[c]?.w ?? 0.3) * tall + gap),
+          all = wide.reduce((a, b) => a + b, 0),
+          up = (lines.length - 1 - row) * STEP;
+        this.size.w = Math.max(this.size.w, all);
+        let x = -all / 2;
+        [...line].forEach((c, i) => {
+          const a = (x + wide[i] / 2) / R,
+            mesh = new T.Mesh(figure(c), metal);
+          x += wide[i];
+          mesh.position.set(R * Math.sin(a), R * Math.cos(a) - R + up, 0);
+          mesh.rotation.z = -a;
+          mesh.scale.setScalar(tall);
+          group.add(mesh);
+          figures.push({ mesh, y: mesh.position.y, order: figures.length });
+        });
       });
     },
     /** The figures drop from the sky one after another and bounce a little. */
@@ -206,10 +230,11 @@ export function date(book: Pack["book"]) {
 
 /** Silk in the colours of the dress code. It hangs from the bar and answers the finger. */
 export function silks(colors: string[]) {
-  const wide = 5.5 / colors.length,
-    long = 3.45,
+  const wide = 4.3 / colors.length,
+    long = 4.55,
+    top = 5.12,
     group = new T.Group(),
-    g = new T.PlaneGeometry(wide * 1.12, long, 22, 44),
+    g = new T.PlaneGeometry(wide * 1.12, long, 20, 48),
     touch = Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0));
   const sheets = colors.map((color, i) => {
     const uniforms = {
@@ -272,7 +297,7 @@ void main(){
       }),
     );
     const x = (i - (colors.length - 1) / 2) * wide;
-    mesh.position.set(x, 4.02, 0.02 * (i % 2));
+    mesh.position.set(x, top, 0.02 * (i % 2));
     uniforms.from.value.set(x, 0);
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -299,8 +324,8 @@ void main(){
       ray.setFromCamera(point, camera);
       if (!ray.ray.intersectPlane(plane, hit)) return false;
       group.worldToLocal(hit);
-      if (Math.abs(hit.x) > 3.3 || hit.y > 4.4 || hit.y < 0) return false;
-      touch[next].set(hit.x, hit.y - 4.02, time, power);
+      if (Math.abs(hit.x) > 2.5 || hit.y > 5.5 || hit.y < 0) return false;
+      touch[next].set(hit.x, hit.y - top, time, power);
       next = (next + 1) % 4;
       return true;
     },
@@ -362,28 +387,82 @@ void main(){
   word.scale.setScalar(1.08);
   word.renderOrder = 4;
   arch.add(bow(3.75, 0.24, 0.045), bow(4.35, 1.28, 0.06), word);
-  // Golden light behind the doors.
+  // Behind the doors is a whole hall with set tables. Rays paint it on one flat piece in the doorway.
+  const room = new T.Mesh(
+    new T.PlaneGeometry(2.3, 3.4).translate(0, 1.65, 0),
+    new T.ShaderMaterial({
+      uniforms: { ...air, power: { value: 0 } },
+      vertexShader: `
+varying vec3 P,E;
+void main(){P=position;E=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `
+varying vec3 P,E;uniform float time,power;
+float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+/* Where the ray meets an egg of this size; -1 when it flies past. */
+float egg(vec3 o,vec3 d,vec3 c,vec3 r){
+ vec3 q=(o-c)/r,e=d/r;float a=dot(e,e),b=dot(q,e),k=b*b-a*(dot(q,q)-1.);
+ return k<0.?-1.:(-b-sqrt(k))/a;
+}
+void main(){
+ if(1.06-abs(P.x)<0.||(P.y>2.05&&length(vec2(P.x,P.y-2.05))>1.06))discard;
+ vec3 d=normalize(P-E),o=P;
+ vec3 far=vec3((d.x>0.?3.7:-3.7)-o.x,(d.y>0.?4.3:0.)-o.y,-13.-o.z)/d;
+ float t=min(far.x,min(far.y,far.z));vec3 h=o+d*t,c;
+ if(t==far.z){
+  // The far wall: tall windows of light with a heart of roses between them.
+  float win=smoothstep(.62,.5,abs(abs(h.x)-2.3))*smoothstep(3.5,3.3,h.y+pow(abs(abs(h.x)-2.3),2.)*2.)*step(.7,h.y);
+  c=mix(vec3(.86,.55,.26),vec3(1.,.9,.62),win);
+  vec2 q=vec2(h.x,h.y-2.2)/1.05;float a=q.x*q.x+q.y*q.y-.62,s=a*a*a-q.x*q.x*q.y*q.y*q.y*1.6;
+  c=mix(c,vec3(.93,.42,.42)*(.7+.5*hash(floor(h.xy*9.))),smoothstep(.02,-.01,s));
+ }else if(t==far.y){
+  if(d.y>0.)c=vec3(.6,.36,.17)*(.8+.3*step(.12,abs(fract(h.z*.42)-.5)));
+  else{
+   c=vec3(.42,.23,.11)*(.82+.3*hash(floor(vec2(h.x*3.,h.z*.8+floor(h.x*3.)*.5))));
+   c=mix(c,vec3(.97,.86,.7),smoothstep(.74,.7,abs(h.x)));
+  }
+ }else{
+  float bay=fract(h.z/2.6)-.5;
+  c=mix(vec3(.8,.5,.24),vec3(.97,.74,.44),smoothstep(.36,.3,abs(bay))*step(.9,h.y)*step(h.y,3.4));
+  c+=vec3(1.,.72,.36)*exp(-(bay*bay*6.8+(h.y-2.5)*(h.y-2.5))*7.)*.9;
+ }
+ // Round tables with white cloths and roses on both sides of the aisle.
+ for(int i=0;i<8;i++){
+  float k=float(i/2),side=float(i-(i/2)*2)*2.-1.;
+  vec3 at=vec3(side*2.15,0.,-1.9-2.5*k);
+  float e=egg(o,d,at+vec3(0.,.1,0.),vec3(1.02,.74,1.02));
+  if(e>0.&&e<t){t=e;vec3 p=o+d*e;c=vec3(1.,.9,.76)*(.5+.55*clamp(p.y/.84,0.,1.)+.07*sin(atan(p.x-at.x,p.z-at.z)*18.)*step(p.y,.6));}
+  e=egg(o,d,at+vec3(0.,1.06,0.),vec3(.36,.27,.36));
+  if(e>0.&&e<t){t=e;vec3 p=o+d*e;c=mix(vec3(.96,.62,.58),vec3(1.,.9,.84),hash(floor(p.xy*11.)))*(.7+.45*clamp((p.y-.85)/.45,0.,1.));}
+ }
+ // Candles and chandeliers: points of light that shine through the air.
+ for(int i=0;i<12;i++){
+  vec3 l;float k=float(i),big=0.;
+  if(i<8){float side=mod(k,2.)*2.-1.;l=vec3(side*2.15,1.5,-1.9-2.5*floor(k/2.));}
+  else{l=vec3(0.,3.35,-1.6-3.*(k-8.));big=1.;}
+  vec3 w=l-o;float b=dot(w,d),q=dot(w,w)-b*b;
+  if(b>0.&&b<t+.5)c+=mix(vec3(1.,.74,.4),vec3(1.,.86,.6),big)*(exp(-q*mix(150.,26.,big))+mix(.05,.16,big)/(1.+q*mix(40.,9.,big)))*(.93+.07*sin(time*7.+k*3.));
+ }
+ c=mix(c,vec3(1.,.8,.48),.16+.022*min(12.,-(o+d*t).z));
+ gl_FragColor=vec4(c*(.55+.5*power),1.);
+}`,
+    }),
+  );
+  // Its light falls out through the gap.
   const glow = Object.assign(
     new T.Mesh(
-      new T.PlaneGeometry(9, 9),
+      new T.PlaneGeometry(10, 10).translate(0, 1.7, 0),
       new T.ShaderMaterial({
         uniforms: { power: { value: 0 }, time: { value: 0 } },
         transparent: true,
         depthWrite: false,
         blending: T.AdditiveBlending,
-        vertexShader: `varying vec2 U;void main(){U=(uv-.5)*9.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        vertexShader: `varying vec2 U;void main(){U=(uv-.5)*10.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: `
 varying vec2 U;uniform float power,time;
 void main(){
- // The shape of the doorway, a soft halo around it, rays through the gap.
- float arch=min(1.05-abs(U.x),min(U.y+1.52,U.y<.45?9.:1.05-length(vec2(U.x,U.y-.45))));
- float gap=power*1.05-abs(U.x);
- float door=smoothstep(-.02,.05,min(arch,gap));
- float r=length(U*vec2(1.,.82)),a=atan(U.x,U.y+.5);
- float rays=.6+.4*sin(a*13.+time*.5)*sin(a*7.-time*.37);
- float halo=exp(-r*.85)*rays*power*.62;
- vec3 c=vec3(1.,.83,.5)*door*(.85+.25*exp(-r*r*.8))+vec3(1.,.66,.3)*halo;
- gl_FragColor=vec4(c*smoothstep(0.,.05,power),1.);
+ float r=length(U*vec2(1.,.8)),a=atan(U.x,U.y+.6);
+ float rays=.62+.38*sin(a*13.+time*.5)*sin(a*7.-time*.37);
+ gl_FragColor=vec4(vec3(1.,.68,.32)*exp(-r*.82)*rays*power*.6*smoothstep(5.,3.,r),1.);
 }`,
       }),
     ),
@@ -392,6 +471,8 @@ void main(){
         const u = (glow.material as T.ShaderMaterial).uniforms;
         u.power.value = k;
         u.time.value = time;
+        (room.material as T.ShaderMaterial).uniforms.power.value = k;
+        room.visible = glow.visible = k > 0.001;
       },
     },
   );
@@ -399,6 +480,7 @@ void main(){
   return {
     mesh,
     arch,
+    room,
     glow,
     uniforms,
     write(name: string) {
@@ -430,4 +512,132 @@ void main(){
       map.needsUpdate = true;
     },
   };
+}
+
+/** The board at the first stop greets the guests by the names of the couple. */
+export function board(at: number[]) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 456;
+  canvas.height = 612;
+  const map = new T.CanvasTexture(canvas);
+  map.anisotropy = 4;
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(0.76, 1.02),
+    new T.ShaderMaterial({
+      uniforms: { ...air, map: { value: map } },
+      vertexShader: `varying vec2 U;void main(){U=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 U;uniform sampler2D map;uniform float night;void main(){gl_FragColor=vec4(texture2D(map,U).rgb*mix(vec3(1.,.95,.87),vec3(.62,.5,.42),night),1.);}`,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.fromArray(at);
+  mesh.matrixWorldNeedsUpdate = true;
+  return {
+    mesh,
+    write(hello: string, names: string[], date: string) {
+      const x = canvas.getContext("2d")!,
+        put = (text: string, font: (size: number) => string, size: number, y: number, color = "#6b3f2c") => {
+          x.font = font(size);
+          x.font = font(size * Math.min(1, 372 / x.measureText(text).width));
+          x.fillStyle = color;
+          x.fillText(text, 228, y);
+        },
+        serif = (size: number) => `500 ${size}px "Cormorant Infant", Georgia, serif`,
+        hand = (size: number) => `400 ${size}px "Great Vibes", "Cormorant Infant", cursive`;
+      x.fillStyle = "#fffaf0";
+      x.fillRect(0, 0, 456, 612);
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      put(hello, serif, 46, 196);
+      put(names[0], hand, 92, 292, "#a4573f");
+      put("&", serif, 54, 362, "#c98f4d");
+      put(names[1], hand, 92, 430, "#a4573f");
+      put(date, serif, 40, 512);
+      map.needsUpdate = true;
+    },
+  };
+}
+
+/** White doves that fly ahead of the guest. */
+export function doves(n: number) {
+  const P = [[0, 0.01, -0.37]],
+    I: number[] = [];
+  // The body: rings around a line from the beak to the tail.
+  for (const [z, r, y] of [
+    [-0.27, 0.052, 0.02],
+    [-0.08, 0.088, 0],
+    [0.15, 0.05, 0.01],
+  ])
+    for (const [x, up] of [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ])
+      P.push([x * r, y + up * r, z]);
+  P.push([0, 0.015, 0.27]);
+  for (let k = 0; k < 4; k++) {
+    const next = (k + 1) % 4;
+    I.push(0, 1 + k, 1 + next, 13, 9 + next, 9 + k);
+    for (const ring of [1, 5]) I.push(ring + k, ring + 4 + k, ring + next, ring + next, ring + 4 + k, ring + 4 + next);
+  }
+  // The tail is a fan, the wings bend at the elbow and end in a point.
+  P.push([-0.13, 0.01, 0.47], [0, 0.02, 0.52], [0.13, 0.01, 0.47]);
+  I.push(13, 14, 15, 13, 15, 16);
+  for (const side of [1, -1]) {
+    const o = P.length;
+    P.push(
+      ...[
+        [0.05, 0.04, -0.17],
+        [0.05, 0.03, 0.13],
+        [0.42, 0, -0.27],
+        [0.4, 0, 0.09],
+        [0.78, 0, -0.13],
+        [0.7, 0, 0.12],
+        [1.02, 0, 0.13],
+      ].map(([x, y, z]) => [x * side, y, z]),
+    );
+    I.push(...[0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6].map((i) => o + i));
+  }
+  const g = new T.InstancedBufferGeometry(),
+    uniforms = { ...air, center: { value: new T.Vector3() }, power: { value: 1 } };
+  g.setAttribute("position", new T.Float32BufferAttribute(P.flat(), 3));
+  g.setIndex(I);
+  g.setAttribute("seed", new T.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 ? Math.random() : (i / 4 + 0.5) / n)), 4));
+  g.instanceCount = n;
+  const mesh = new T.Mesh(
+    g,
+    new T.ShaderMaterial({
+      uniforms,
+      side: T.DoubleSide,
+      vertexShader: `
+attribute vec4 seed;uniform float time,power,night,dusk;uniform vec3 center;varying vec3 c;
+vec3 path(float t){
+ float a=t*.34+seed.x*6.283;
+ vec3 r=vec3((9.+5.*seed.y)*cos(a),2.4*sin(a*2.+seed.z*6.)+3.5*seed.w,(7.+4.*seed.z)*sin(a));
+ return r+vec3(sin(t*.23+seed.y*9.),.5*sin(t*.9+seed.x*20.),cos(t*.19))*1.4;
+}
+void main(){
+ float t=time+seed.y*3.;
+ vec3 here=path(t),go=normalize(path(t+.12)-here);
+ // They beat their wings a few times and then glide.
+ float beat=smoothstep(-.35,.25,sin(t*.8+seed.w*20.)),w=sin(t*13.+seed.z*9.)*mix(.12,1.,beat)+.22;
+ vec3 p=position;float out_=abs(p.x);
+ p.y+=(min(out_,.42)*w*.85+max(0.,out_-.42)*(w*.6-cos(t*13.+seed.z*9.)*.55*beat))*step(.2,out_);
+ p.x*=1.-.18*abs(w)*step(.2,out_);
+ vec3 side=normalize(cross(go,vec3(0.,1.,0.))),up=cross(side,go);
+ side=normalize(side+up*.35*sin(t*.34));up=cross(side,go);
+ vec3 q=center+here+(side*p.x+up*p.y-go*p.z)*.72;
+ vec3 lit=mix(vec3(1.,.985,.96),vec3(1.,.84,.8),dusk)*(.9+.08*w+.8*position.y*step(out_,.2)-.1*out_);
+ c=mix(lit,vec3(.5,.54,.82),night);
+ gl_Position=seed.x>power?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(q,1.);
+}`,
+      fragmentShader: `varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}`,
+    }),
+  );
+  mesh.frustumCulled = false;
+  return { mesh, uniforms };
 }

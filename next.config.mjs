@@ -4,7 +4,7 @@ export default {
   devIndicators: false,
   headers: async () => [
     {
-      source: "/:file((?:lean/)?[\\w-]+\\.(?:webp|avif|mp4|m4a))",
+      source: "/:file((?:lean/|valley/)?[\\w-]+\\.(?:webp|avif|mp4|m4a|bin))",
       headers: [{ key: "Cache-Control", value: media }],
     },
   ],

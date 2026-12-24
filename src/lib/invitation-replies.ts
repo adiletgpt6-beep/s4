@@ -38,10 +38,31 @@ function endpoint() {
   return `${INVITATION_ADMIN_ENDPOINT}?site=${encodeURIComponent(INVITATION_SITE_ID.trim())}`;
 }
 
+/**
+ * Один отказ ещё ничего не значит: связь пропала на секунду, база просыпается или Vercel проверяет
+ * адрес гостя. Запрос повторяется сам. Для ответа гостя это безопасно: админка хранит один ответ
+ * на приглашение или на визит.
+ */
+const PAUSES = [900, 2600, 6500];
+const temporary = (status: number) => [403, 408, 425, 429].includes(status) || status >= 500;
+
+async function ask(url: string, init: RequestInit = {}, pauses = PAUSES): Promise<Response> {
+  for (let n = 0; ; n++) {
+    const last = n >= pauses.length;
+    try {
+      const response = await fetch(url, { referrerPolicy: "no-referrer", ...init });
+      if (last || !temporary(response.status)) return response;
+    } catch (error) {
+      if (last || init.signal?.aborted) throw error;
+    }
+    await new Promise((next) => setTimeout(next, pauses[n]));
+  }
+}
+
 export async function readInvitationSettings(signal: AbortSignal): Promise<{ languages?: unknown; invitationText?: Record<string, unknown> } | null> {
   const url = endpoint();
   if (!url) return null;
-  const response = await fetch(url, { signal, referrerPolicy: "no-referrer" });
+  const response = await ask(url, { signal });
   if (!response.ok) return null;
   return response.json();
 }
@@ -63,20 +84,17 @@ export async function readPersonalInvitation(signal?: AbortSignal): Promise<Pers
   const id = readInvitationId();
   const url = endpoint();
   if (!id || !url) throw new Error("Invalid personal invitation");
-  const response = await fetch(`${url}&invitation=${encodeURIComponent(id)}`, {
-    signal, cache: "no-store", referrerPolicy: "no-referrer",
-  });
+  const response = await ask(`${url}&invitation=${encodeURIComponent(id)}`, { signal, cache: "no-store" });
   if (!response.ok) throw new Error("Personal invitation could not be loaded");
   return response.json();
 }
 
-function sendInvitationEvent(url: string, body: object) {
-  return fetch(url, {
+function sendInvitationEvent(url: string, body: object, pauses?: number[]) {
+  return ask(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    referrerPolicy: "no-referrer",
-  });
+  }, pauses);
 }
 
 export function trackInvitation(event: "view" | "open") {
@@ -85,7 +103,7 @@ export function trackInvitation(event: "view" | "open") {
   const invitation = readInvitationId();
   if (!invitation && new URLSearchParams(window.location.search).has("invitation")) return;
   visitId ??= crypto.randomUUID();
-  void sendInvitationEvent(url, { event, visitId, invitation }).catch(() => {});
+  void sendInvitationEvent(url, { event, visitId, invitation }, []).catch(() => {});
 }
 
 export class InvitationNotConnectedError extends Error {}
@@ -112,7 +130,7 @@ export async function submitInvitationReply(
     people,
     note: note.trim(),
     ...(invitation === null ? { visitId, name: name.trim() } : { edit }),
-  });
+  }, [1200, 3500]);
   if (response.status === 409 && invitation && !edit) {
     const existing = await readPersonalInvitation();
     if (existing?.reply) return existing.reply;

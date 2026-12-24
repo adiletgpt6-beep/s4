@@ -55,33 +55,44 @@ export default function Reply({
 
   useEffect(() => {
     const controller = new AbortController();
-    readPersonalInvitation(controller.signal)
-      .then((invitation) => {
-        if (controller.signal.aborted) return;
-        know(invitation);
-        if (!invitation) return;
-        setName(invitation.name);
-        if (!invitation.reply) return;
-        // This guest has already answered: show the saved answer.
-        respond(invitation.reply.attend);
-        setCount(invitation.reply.people);
-        setWish(invitation.reply.note ?? "");
-        keep(true);
-        go("done");
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) lose(true);
-      });
-    return () => controller.abort();
+    let timer = 0;
+    const load = (left: number): Promise<void> =>
+      readPersonalInvitation(controller.signal)
+        .then((invitation) => {
+          if (controller.signal.aborted) return;
+          lose(false);
+          know(invitation);
+          if (!invitation) return;
+          setName(invitation.name);
+          if (!invitation.reply) return;
+          // This guest has already answered: show the saved answer.
+          respond(invitation.reply.attend);
+          setCount(invitation.reply.people);
+          setWish(invitation.reply.note ?? "");
+          keep(true);
+          go("done");
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          lose(true);
+          // The network may come back while the guest is still looking at the page.
+          if (left) timer = window.setTimeout(load, 20000, left - 1);
+        });
+    void load(8);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, []);
 
   useEffect(() => {
     if (!flying) return;
-    // The answer is already on the screen. A dove takes it to the car above it.
+    // The answer is already on the screen. A dove takes it to the moon over the valley,
+    // in the painted scenes to the car.
     const bird = dove.current!,
       box = root.current!.getBoundingClientRect(),
       goal =
-        document.querySelector(".traveller")?.getBoundingClientRect() ??
+        document.querySelector(document.querySelector(".voyage") ? ".moon" : ".traveller")?.getBoundingClientRect() ??
         // Light quality has no car: the dove flies off to the upper corner.
         new DOMRect(box.right - 40, -160, 0, 0),
       size = bird.offsetWidth,

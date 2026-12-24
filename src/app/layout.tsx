@@ -11,6 +11,7 @@ import "./cinema.css";
 import "./world.css";
 import "./opening.css";
 import "./movie.css";
+import "./valley.css";
 
 const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {

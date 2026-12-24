@@ -12,8 +12,13 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // One sky stretches behind every page from morning to midnight.
-export function Sky({ light }: { light: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function Sky({ light, alive }: { light: boolean; alive: boolean }) {
+  const ref = useRef<HTMLDivElement>(null),
+    // The valley has a sky of its own: this one is left to the first scene.
+    away = useRef(alive);
+  useEffect(() => {
+    away.current = alive;
+  }, [alive]);
   useEffect(() => {
     const box = ref.current!,
       canvas = box.querySelector("canvas")!,
@@ -46,7 +51,7 @@ export function Sky({ light }: { light: boolean }) {
       const evening = still ? 0 : 1 - span(prologue, 0.96, 1.28);
       const shown = Math.max(
         evening,
-        (1 - span(start, vh * 0.3, vh)) * span(end, vh * 0.2, vh),
+        away.current ? 0 : (1 - span(start, vh * 0.3, vh)) * span(end, vh * 0.2, vh),
       );
       box.style.opacity = String(shown);
       box.style.visibility = shown ? "visible" : "hidden";

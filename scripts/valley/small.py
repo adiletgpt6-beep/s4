@@ -1,9 +1,12 @@
-"""Light for the things that move: the car's soft shade, balloons, lanterns, doors.
+"""Light for the things that move: the car's soft shade, balloons, lanterns, doors; the shade
+between the petals of a rose; and which points of the sets hide under roses and pearls.
 python small.py folder"""
 import sys
 import numpy as np
 import bpy
-import car, feast, villa, stage, scene, land
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+import car, feast, plants, villa, stage, scene, land
 from kit import *
 
 folder = sys.argv[1]
@@ -53,4 +56,39 @@ for mood in ("evening", "night"):
         if name == "doors" and mood == "night":
             stage.lamp(0.5, -2.5, 2.4, 90, 0.3)
         keep[f"{mood}/{name}"] = bake(ob, "COMBINED", 128)
+# Petals under a bright sky, seen from above. A little light comes through them.
+for name, make in plants.FINE.items():
+    s = stage.reset(96)
+    stage.world((1, 1, 1), (0.3, 0.3, 0.3), 1.0)
+    v, f = make()
+    f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]) if f.shape[1] == 4 else f
+    a = bake(stage.mesh(name, Part().add((v, f[:, ::-1] if name.startswith("rose") else f), (0.86, 0.86, 0.86)), stage.material("m", twosided=0.4)), "COMBINED", 160).mean(1)
+    keep["tone/" + name] = np.clip(a / np.percentile(a, 92), 0, 1.12)
+
+
+def hidden(part):
+    """Points that something small covers: nobody sees them, but they would draw black streaks to their neighbours."""
+    v, f, *_ = part.arrays()
+    tree = BVHTree.FromPolygons(v.tolist(), f.tolist())
+    n = np.zeros_like(v)
+    c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for k in range(3):
+        np.add.at(n, f[:, k], c)
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    own = np.ones(len(v), bool)
+    for _, first, count, _ in part.copies:
+        own[first : first + count] = False
+    d = np.random.default_rng(1).normal(size=(12, 3))
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    out = np.zeros(len(v), np.uint8)
+    for i in np.where(own)[0]:
+        o = Vector(v[i] + n[i] * 0.004)
+        hits = sum(tree.ray_cast(o, Vector(r), 0.14)[0] is not None for r in (d + n[i] * 1.02))
+        out[i] = hits >= 9
+    return out
+
+
+for name, (part, _) in scene.sets().items():
+    keep["hidden/" + name] = hidden(part)
+    print(name, int(keep["hidden/" + name].sum()), "из", part.n, flush=True)
 np.savez_compressed(f"{folder}/car.npz", **keep)

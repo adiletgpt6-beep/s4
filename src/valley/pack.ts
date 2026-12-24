@@ -8,10 +8,21 @@ export type Book = {
   trees: Record<string, Shape & { w: Plane; a: Plane; b: Plane; at: number[][] }>;
   plants: Record<
     string,
-    Shape & { w: Plane; a: Plane; b: Plane; at: Plane; from: number[]; span: number[]; sa: Plane; sb: Plane }
+    Shape & {
+      w: Plane;
+      a: Plane;
+      b: Plane;
+      at: Plane;
+      from: number[];
+      span: number[];
+      sa: Plane;
+      sb: Plane;
+      far?: Shape & { w: Plane; a: Plane; b: Plane };
+    }
   >;
   live: Record<string, Shape & { n: Plane; c: Plane; m: Plane; w?: Plane }>;
-  ground: Shape;
+  ground: Shape & { d: Plane };
+  board: number[];
   height: { x: number[]; y: number[]; lo: number; size: number; z: Plane };
   uv: { edge: number; spread: number; ky: number[]; kv: number[] };
   glows: number[][];

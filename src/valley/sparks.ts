@@ -158,7 +158,7 @@ void main(){
  vec4 v=viewMatrix*vec4(p+q,1.);
  float d=length(v.xyz);
  a=smoothstep(.55,1.5,d)*smoothstep(17.,11.,d)*step(seed.w,power);
- c=mix(vec3(.98,.68,.64),vec3(1.,.93,.88),step(.55,seed.x))*(.86+.24*sin(t.x));
+ c=mix(vec3(.98,.68,.64),vec3(1.,.93,.88),step(.55,seed.x))*(.95+.1*sin(t.x));
  c*=mix(vec3(1.),vec3(.42,.42,.72),night);
  gl_Position=projectionMatrix*v;
 }`,
@@ -209,6 +209,62 @@ void main(){
       born[next] = time;
       next = (next + 1) % n;
       g.attributes.position.needsUpdate = g.attributes.born.needsUpdate = true;
+    },
+  };
+}
+
+/** Golden dust that follows the finger. It is drawn on the screen itself, over everything else. */
+export function glitter(n: number) {
+  const g = new T.BufferGeometry(),
+    place = new Float32Array(n * 3).fill(9),
+    way = new Float32Array(n * 3).fill(-99),
+    uniforms = { time: air.time, map: { value: soft("star") }, size: { value: 800 } };
+  // x, y and the size of a spark; where it drifts and when it was born.
+  g.setAttribute("position", new T.BufferAttribute(place, 3));
+  g.setAttribute("way", new T.BufferAttribute(way, 3));
+  const points = new T.Points(
+    g,
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `
+attribute vec3 way;uniform float time,size;varying vec3 c;
+void main(){
+ float s=position.z,t=(time-way.z)/(.65+.95*s);
+ vec2 p=position.xy+way.xy*(1.-exp(-t*2.6))-vec2(0.,.13*t*t);
+ float a=t>0.&&t<1.?pow(1.-t,1.3)*(.62+.38*sin(time*(17.+9.*s)+s*90.)):0.;
+ c=mix(vec3(1.,.66,.26),vec3(1.,.95,.76),fract(s*7.3))*a;
+ gl_PointSize=size*(.016+.05*s*s)*(1.-.4*t);
+ gl_Position=a<.01?vec4(2.,2.,2.,1.):vec4(p,0.,1.);
+}`,
+      fragmentShader: `uniform sampler2D map;varying vec3 c;void main(){float k=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(c*(k+k*k),1.);}`,
+    }),
+  );
+  points.frustumCulled = false;
+  points.visible = false;
+  points.renderOrder = 20;
+  let next = 0,
+    until = 0;
+  return {
+    points,
+    uniforms,
+    /** A few sparks at x, y (-1 to 1). */
+    scatter(x: number, y: number, aspect: number, time: number, many: number) {
+      for (let i = 0; i < many; i++) {
+        const a = Math.random() * 6.283,
+          far = 0.02 + 0.1 * Math.random();
+        place.set([x + (0.016 * Math.cos(a)) / aspect, y + 0.016 * Math.sin(a), Math.random()], next * 3);
+        way.set([(far * Math.cos(a)) / aspect, far * Math.sin(a), time], next * 3);
+        next = (next + 1) % n;
+      }
+      g.attributes.position.needsUpdate = g.attributes.way.needsUpdate = true;
+      until = time + 1.7;
+    },
+    play(time: number) {
+      points.visible = time < until;
     },
   };
 }

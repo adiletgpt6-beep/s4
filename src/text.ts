@@ -41,6 +41,8 @@ const strings = {
   pause: ["Пауза", "Пауза", "Кідірту", "Pauza", "Duraklat", "Pause"],
   again: ["Башынан көрүү", "Посмотреть сначала", "Басынан көру", "Boshidan ko‘rish", "Baştan izle", "Watch from the beginning"],
   answer: ["Келериңизди ырастаңыз", "Подтвердить участие", "Қатысуды растау", "Ishtirokni tasdiqlash", "Katılımı onayla", "Confirm attendance"],
+  // On the board where the guests are met
+  welcome: ["Кош келиңиздер!", "Добро пожаловать!", "Қош келдіңіздер!", "Xush kelibsiz!", "Hoş geldiniz!", "Welcome!"],
   hello: [
     "Урматтуу коноктор!",
     "Дорогие гости!",
