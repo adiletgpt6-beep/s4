@@ -41,7 +41,7 @@ https://github.com/adiletgpt6-beep/sakinah.owner.admin/blob/main/docs/CLAUDE_COD
     BASE_URL=http://localhost:3200 npm test
 
 Собирайте только через `npm run build`: он же расставляет файлы так, чтобы на медленном интернете
-сначала пришёл конверт. Фразы `order: index.html` и `order: master-fqtmn2.html` в конце сборки значат,
+сначала пришёл конверт. Строки `order: /` и `order: /master-fqtmn2` в журнале сборки (и у вас, и на Vercel) значат,
 что всё получилось.
 
 Тест проходит путь гостя на 6 языках, фильм, полёт над долиной, медленный интернет и ссылку владельца,

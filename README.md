@@ -67,7 +67,7 @@ The phone and the network are judged separately, without asking the guest: `src/
 On a slow network everything shares one thin line, so the order decides how long a guest waits.
 
 1. The page carries its styles and `early.ts` inside. It calls for the picture of the envelope and the letters of the names, then brings the opening film into memory. A tap on the seal works from the first second, even before the program is there.
-2. The program of the cover (`Invitation.tsx`). `scripts/order.mjs` runs after `next build` and takes it out of the browser's hands, otherwise it would compete with the envelope. On a slow network it is called for after the film and its sound. If the script does not recognise the page, it leaves it as Next has printed it and says so in the build log.
+2. The program of the cover (`Invitation.tsx`). `scripts/order.mjs` takes it out of the browser's hands at the end of the build (on Vercel through `scripts/adapter.mjs`), otherwise it would compete with the envelope. On a slow network it is called for after the film and its sound. If the script does not recognise the page, it leaves it as Next has printed it and says so in the build log.
 3. Everything behind the seal (`Inside.tsx`), in the order in which the guest meets it: the list is in `src/lib/supplies.ts`. It is laid out behind the running film, so the page opens without a stumble.
 
 `frame.ts` is the one beat for all scenes: first everybody measures, then everybody draws. A new scene should use `follow` instead of its own requestAnimationFrame, and `pieces` for long preparations.
