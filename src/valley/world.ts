@@ -1,17 +1,34 @@
 /** Builds the valley from the packed file. Nothing here moves by itself. */
 import * as T from "three";
 import type { Copies, Pack, Shape } from "./pack";
-import { copies, meadow, paint, still, trees } from "./light";
+import { copies, meadow, MOOD, paint, still, trees } from "./light";
 
-const vec = (a: number[]) => new T.Vector3(a[0], a[1], a[2]);
+export const vec = (a: number[]) => new T.Vector3(a[0], a[1], a[2]);
 const bytes = (a: ArrayLike<number>, k: number) => new T.BufferAttribute(a as Uint8Array, k, true);
-const each = (a: ArrayLike<number>, k: number) => new T.InstancedBufferAttribute(a as Uint8Array, k, true);
+const own = (a: Float32Array, k: number) => new T.InstancedBufferAttribute(a, k);
 
-export type Set3 = { group: T.Group; lit: T.IUniform<number>; clear: T.IUniform<number> };
-export type World = ReturnType<typeof build>;
+/** An order in which any first part of a list is spread evenly over the whole of it. */
+function spread(n: number) {
+  const step = (a: number, b: number): number => (b ? step(b, a % b) : a);
+  let jump = Math.max(1, Math.round(n * 0.618));
+  while (step(jump, n) !== 1) jump++;
+  return Array.from({ length: n }, (_, i) => (i * jump) % n);
+}
 
-export function build({ book, read }: Pack, strong: boolean, ground: T.Texture[]) {
-  const root = new T.Group();
+/** Copies that get fewer with the distance: the farther away, the smaller part of them is drawn. */
+type Crowd = { g: T.InstancedBufferGeometry; mesh: T.Mesh; n: number; at: T.Vector3; near: number; far: number };
+export type Set3 = { group: T.Group; bloom: T.IUniform<number>; top: T.Vector3 };
+export type World = Awaited<ReturnType<typeof build>>;
+
+export async function build(
+  { book, read }: Pack,
+  strong: boolean,
+  ground: T.Texture[],
+  /** Lets the page breathe between two pieces of work. */
+  rest: () => Promise<unknown>,
+) {
+  const root = new T.Group(),
+    crowds: Crowd[] = [];
   /** Points and triangles of a model; positions stay packed as 0..1 of its box. */
   function shape(s: Shape) {
     const g = new T.BufferGeometry(),
@@ -37,22 +54,28 @@ export function build({ book, read }: Pack, strong: boolean, ground: T.Texture[]
       return [name, g];
     }),
   );
-  function crowd(model: string, c: Copies, size: number[], own: Record<string, T.IUniform>) {
+  function crowd(model: string, c: Copies, size: number[], look: Record<string, T.IUniform>) {
     const g = new T.InstancedBufferGeometry(),
-      base = small[model];
+      base = small[model],
+      order = spread(c.n);
     g.index = base.index;
     g.setAttribute("position", base.getAttribute("position"));
     g.setAttribute("a", base.getAttribute("a"));
-    g.setAttribute("at", each(read(c.p), 3));
-    g.setAttribute("turn", each(read(c.q), 4));
-    const big = read(c.s),
-      sizes = new Float32Array(c.n);
-    for (let i = 0; i < c.n; i++) sizes[i] = (big[i] / 255) * c.top;
-    g.setAttribute("big", new T.InstancedBufferAttribute(sizes, 1));
-    g.setAttribute("ia", each(read(c.a), 3));
-    g.setAttribute("ib", each(read(c.b), 3));
+    const put = (name: string, source: ArrayLike<number>, k: number, scale: number) => {
+      const out = source instanceof Uint16Array ? new Uint16Array(c.n * k) : new Uint8Array(c.n * k);
+      order.forEach((from, to) => {
+        for (let i = 0; i < k; i++) out[to * k + i] = source[from * k + i];
+      });
+      if (scale === 1) return g.setAttribute(name, new T.InstancedBufferAttribute(out, k, true));
+      return g.setAttribute(name, own(Float32Array.from(out, (v) => v * scale), k));
+    };
+    put("at", read(c.p), 3, 1);
+    put("turn", read(c.q), 4, 1);
+    put("big", read(c.s), 1, c.top / 255);
+    put("ia", read(c.a), 3, 1);
+    put("ib", read(c.b), 3, 1);
     g.instanceCount = c.n;
-    const mesh = new T.Mesh(g, copies({ ...own, size: { value: vec(size) } }, model === "leaf"));
+    const mesh = new T.Mesh(g, copies({ ...look, size: { value: vec(size) } }, model === "leaf"));
     g.boundingSphere = new T.Sphere(vec(size).multiplyScalar(0.5), vec(size).length() / 2 + 0.3);
     return mesh;
   }
@@ -60,31 +83,39 @@ export function build({ book, read }: Pack, strong: boolean, ground: T.Texture[]
   const sets: Record<string, Set3> = {};
   for (const [name, s] of Object.entries(book.sets)) {
     const g = shape(s),
-      own = { lit: { value: 0 }, clear: { value: name === "ridges" ? 0.62 : 1 } };
+      look = { bloom: { value: 1 }, clear: { value: name === "ridges" ? 0.62 : 1 } };
     g.setAttribute("a", bytes(read(s.a), 3));
     g.setAttribute("b", bytes(read(s.b), 3));
-    const inner = new T.Group(),
-      group = new T.Group(),
-      body = new T.Mesh(g, still(own, T.DoubleSide));
+    const group = new T.Group(),
+      body = new T.Mesh(g, still(look, T.DoubleSide)),
+      spot = s.pivot ? vec(s.pivot) : new T.Vector3();
     body.position.copy(vec(s.lo));
     body.scale.copy(vec(s.size));
     g.boundingSphere = new T.Sphere(new T.Vector3(0.5, 0.5, 0.5), 0.87);
-    inner.add(body);
+    group.add(body);
     for (const [model, c] of Object.entries(s.copies)) {
-      const mesh = crowd(model, c, s.size, own);
+      const mesh = crowd(model, c, s.size, look);
       mesh.position.copy(vec(s.lo));
-      inner.add(mesh);
+      group.add(mesh);
+      crowds.push({
+        g: mesh.geometry as T.InstancedBufferGeometry,
+        mesh,
+        n: c.n,
+        at: vec(s.size).multiplyScalar(0.5).add(vec(s.lo)).add(spot),
+        near: name === "villa" ? 34 : 16,
+        far: name === "villa" ? 130 : model === "leaf" ? 60 : 105,
+      });
     }
-    group.add(inner);
-    if (s.pivot) group.position.copy(vec(s.pivot));
-    sets[name] = { group, lit: own.lit, clear: own.clear };
+    group.position.copy(spot);
+    sets[name] = { group, bloom: look.bloom, top: vec(s.lo).add(vec(s.size)).add(spot) };
+    await rest();
   }
   // These travel by themselves and are added where they are needed.
   const loose = ["balloon_a", "balloon_b", "sky_lantern", "doors"];
   for (const [name, { group }] of Object.entries(sets)) if (!loose.includes(name)) root.add(group);
 
   // The ground: one picture for the evening, one for the night.
-  const { edge, spread, ky, kv } = book.uv;
+  const { edge, spread: bent, ky, kv } = book.uv;
   const floor = shape(book.ground);
   floor.boundingSphere = new T.Sphere(new T.Vector3(0.5, 0.5, 0.5), 0.87);
   const land = new T.Mesh(
@@ -92,24 +123,24 @@ export function build({ book, read }: Pack, strong: boolean, ground: T.Texture[]
     paint({
       uniforms: { day0: { value: ground[0] }, day1: { value: ground[1] } },
       vertex: `void main(){place(modelMatrix*vec4(position,1.),vec3(1.),1.);}`,
-      extra: `
-uniform sampler2D day0,day1;uniform float night,dusk,time;uniform vec3 flash;
+      extra:
+        MOOD +
+        `
+uniform sampler2D day0,day1;uniform vec3 flash;
 float bend(float v){
  const vec4 y=vec4(${ky.map((v) => v.toFixed(3)).join()}),k=vec4(${kv.map((v) => v.toFixed(6)).join()});
  return v<y.y?mix(k.x,k.y,(v-y.x)/(y.y-y.x)):v<y.z?mix(k.y,k.z,(v-y.y)/(y.z-y.y)):mix(k.z,k.w,(v-y.z)/(y.w-y.z));
 }`,
       pixel: `
- vec2 uv=vec2(.5+.5*asinh(world.x*${(spread / edge).toFixed(6)})/${Math.asinh(spread).toFixed(6)},bend(-world.z));
- vec3 a=texture2D(day0,uv).rgb,b=texture2D(day1,uv).rgb;
- float d=dusk*(1.-night*.6);
- c=mix(a,b,smoothstep(0.,1.,night));
- c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.08,.84,.98),.28*d)*mix(vec3(1.),vec3(1.05,.83,.9),d);
+ vec2 uv=vec2(.5+.5*asinh(world.x*${(bent / edge).toFixed(6)})/${Math.asinh(bent).toFixed(6)},bend(-world.z));
+ c=mood(texture2D(day0,uv).rgb,texture2D(day1,uv).rgb,world.z);
  c+=flash*c*exp(-length(world-cameraPosition)*.004)*1.5;`,
     }),
   );
   land.position.copy(vec(book.ground.lo));
   land.scale.copy(vec(book.ground.size));
   root.add(land);
+  await rest();
 
   // Trees keep the colours of all their points in one picture.
   for (const t of Object.values(book.trees)) {
@@ -131,8 +162,7 @@ float bend(float v){
     g.setAttribute("position", base.getAttribute("position"));
     g.setAttribute("sway", bytes(read(t.w), 1));
     g.setAttribute("id", new T.BufferAttribute(Float32Array.from({ length: wide }, (_, i) => i), 1));
-    const put = (k: number, pick: (v: number[], i: number) => number[]) =>
-      new T.InstancedBufferAttribute(new Float32Array(t.at.flatMap(pick)), k);
+    const put = (k: number, pick: (v: number[], i: number) => number[]) => own(new Float32Array(t.at.flatMap(pick)), k);
     g.setAttribute("at", put(3, (v) => v.slice(0, 3)));
     g.setAttribute("form", put(2, (v) => v.slice(3, 5)));
     g.setAttribute("row", put(1, (_, i) => [i]));
@@ -144,9 +174,10 @@ float bend(float v){
     mesh.frustumCulled = false;
     root.add(mesh);
   }
+  await rest();
 
   // Small plants stand in bands, so only those in front of the guest are drawn.
-  const bands: { mesh: T.Mesh; z: number; reach: number }[] = [];
+  const bands: (Crowd & { z: number; deep: number })[] = [];
   for (const [name, m] of Object.entries(book.plants)) {
     const base = shape(m),
       at = read(m.at),
@@ -154,8 +185,7 @@ float bend(float v){
       sb = read(m.sb),
       kind = name.slice(0, -1),
       n = m.at[2],
-      reach = { vine: 170, lavender: 95, poppy: 75, tuft: 46 }[kind]!,
-      deep = kind === "vine" ? 40 : 14,
+      deep = kind === "vine" ? 40 : 12,
       look = meadow(
         {
           lo: { value: vec(m.lo) },
@@ -170,10 +200,8 @@ float bend(float v){
     base.setAttribute("b", bytes(read(m.b), 3));
     base.setAttribute("sway", bytes(read(m.w), 1));
     const parts = new Map<number, number[]>();
-    for (let i = 0; i < n; i++) {
-      if (!strong && kind !== "vine" && i % 5 > 2) continue;
-      const z = (at[i * 5 + 2] / 65535) * m.span[2] + m.from[2],
-        key = Math.floor(z / deep);
+    for (const i of spread(n)) {
+      const key = Math.floor(((at[i * 5 + 2] / 65535) * m.span[2] + m.from[2]) / deep);
       if (!parts.has(key)) parts.set(key, []);
       parts.get(key)!.push(i);
     }
@@ -186,7 +214,7 @@ float bend(float v){
         list.forEach((i, j) => {
           for (let c = 0; c < k; c++) out[j * k + c] = source[i * wide + from + c] / max;
         });
-        return new T.InstancedBufferAttribute(out, k);
+        return own(out, k);
       };
       g.setAttribute("at", take(at, 5, 0, 3, 65535));
       g.setAttribute("form", take(at, 5, 3, 2, 65535));
@@ -196,8 +224,10 @@ float bend(float v){
       const mesh = new T.Mesh(g, look);
       mesh.frustumCulled = false;
       root.add(mesh);
-      bands.push({ mesh, z: (key + 0.5) * deep, reach: strong ? reach : reach * 0.62 });
+      const [near, far] = { vine: [90, 190], lavender: [26, 84], poppy: [34, 80], tuft: [26, 50] }[kind]!;
+      bands.push({ g, mesh, n: list.length, at: new T.Vector3(), z: (key + 0.5) * deep, deep, near, far });
     }
+    await rest();
   }
 
   // Height of the ground, so that the camera never dives into a hill.
@@ -217,5 +247,39 @@ float bend(float v){
         ((at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t)
     );
   }
-  return { root, sets, land, bands, height, shape, small };
+
+  let share = strong ? 1 : 0.6;
+  /** How much of a crowd is worth drawing at this distance. */
+  const part = (d: number, { n, near, far }: Crowd) => {
+    const reach = near + (far - near) * (0.5 + 0.5 * share),
+      k = d <= near ? 1 : d >= reach ? 0 : 0.2 + 0.8 * (1 - (d - near) / (reach - near)) ** 1.6;
+    return Math.round(n * k * (0.35 + 0.65 * share));
+  };
+  return {
+    root,
+    sets,
+    land,
+    height,
+    shape,
+    small,
+    /** Fewer copies on a phone that gets tired. */
+    thin(k: number) {
+      share = Math.min(share, k);
+    },
+    /** Decides what is drawn from this place. `looks` is the direction of the camera. */
+    cull(eye: T.Vector3, looks: T.Vector3) {
+      for (const c of crowds) {
+        const k = part(c.at.distanceTo(eye), c);
+        c.mesh.visible = k > 0;
+        c.g.instanceCount = k;
+      }
+      for (const b of bands) {
+        const d = Math.max(0, Math.abs(b.z - eye.z) - b.deep / 2),
+          behind = (b.z - eye.z) * Math.sign(looks.z || -1) < -b.deep / 2 - 4 && Math.abs(looks.z) > 0.55,
+          k = behind ? 0 : part(d, b);
+        b.mesh.visible = k > 0;
+        b.g.instanceCount = k;
+      }
+    },
+  };
 }

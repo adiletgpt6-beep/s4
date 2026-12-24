@@ -22,7 +22,6 @@ export function balloons(world: World) {
     group.add(one);
     return { one, x, y, z, beat };
   });
-  const lit = [world.sets.balloon_a.lit, world.sets.balloon_b.lit];
   return {
     group,
     drift(time: number) {
@@ -35,8 +34,6 @@ export function balloons(world: World) {
         one.rotation.y = beat + 0.25 * Math.sin(time * 0.1 + beat);
         one.rotation.z = 0.025 * Math.sin(time * 0.5 + beat);
       }
-      // The burner breathes when it gets dark.
-      for (const l of lit) l.value = air.night.value * (0.72 + 0.28 * Math.sin(time * 0.9) ** 2);
     },
   };
 }
@@ -342,8 +339,67 @@ void main(){
     }),
   );
   mesh.renderOrder = 4;
+  // Over the gate the letters hang between two golden bars.
+  const arch = new T.Group(),
+    metal = gold(),
+    bow = (from: number, up: number, thick: number) =>
+      new T.Mesh(
+        new T.TubeGeometry(
+          new T.CatmullRomCurve3(
+            Array.from({ length: 13 }, (_, i) => {
+              const a = (i / 12 - 0.5) * 2;
+              return new T.Vector3(a * 3.3, from + up * (1 - a * a), 0);
+            }),
+          ),
+          40,
+          thick,
+          7,
+        ),
+        metal,
+      ),
+    word = new T.Mesh(mesh.geometry, mesh.material);
+  word.position.set(0, 4.62, 0.03);
+  word.scale.setScalar(1.08);
+  word.renderOrder = 4;
+  arch.add(bow(3.75, 0.24, 0.045), bow(4.35, 1.28, 0.06), word);
+  // Golden light behind the doors.
+  const glow = Object.assign(
+    new T.Mesh(
+      new T.PlaneGeometry(9, 9),
+      new T.ShaderMaterial({
+        uniforms: { power: { value: 0 }, time: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        vertexShader: `varying vec2 U;void main(){U=(uv-.5)*9.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `
+varying vec2 U;uniform float power,time;
+void main(){
+ // The shape of the doorway, a soft halo around it, rays through the gap.
+ float arch=min(1.05-abs(U.x),min(U.y+1.52,U.y<.45?9.:1.05-length(vec2(U.x,U.y-.45))));
+ float gap=power*1.05-abs(U.x);
+ float door=smoothstep(-.02,.05,min(arch,gap));
+ float r=length(U*vec2(1.,.82)),a=atan(U.x,U.y+.5);
+ float rays=.6+.4*sin(a*13.+time*.5)*sin(a*7.-time*.37);
+ float halo=exp(-r*.85)*rays*power*.62;
+ vec3 c=vec3(1.,.83,.5)*door*(.85+.25*exp(-r*r*.8))+vec3(1.,.66,.3)*halo;
+ gl_FragColor=vec4(c*smoothstep(0.,.05,power),1.);
+}`,
+      }),
+    ),
+    {
+      power(k: number, time: number) {
+        const u = (glow.material as T.ShaderMaterial).uniforms;
+        u.power.value = k;
+        u.time.value = time;
+      },
+    },
+  );
+  glow.renderOrder = 3;
   return {
     mesh,
+    arch,
+    glow,
     uniforms,
     write(name: string) {
       const x = canvas.getContext("2d")!,

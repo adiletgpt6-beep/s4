@@ -1,5 +1,6 @@
 """The road, the ground and everything that grows in rows. Metres, y points to the restaurant, z is up."""
 from kit import *
+from kit import _hash
 
 # The way of the car. Five bends, a stop of the wedding day at each of them, then the alley.
 KNOTS = [(0, -34), (0, -18), (0, 0), (0, 16), (2.5, 28), (11, 39), (11, 49), (1, 57), (-10, 65), (-11.5, 75), (-2, 83),

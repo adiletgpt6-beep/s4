@@ -1,6 +1,6 @@
-"""Packs the lit valley for the page: python export.py folder ../../public/valley
-world.bin   geometry, colours for evening and night, places of the copies (gzip)
-ground-*.webp/avif   the ground, evening and night"""
+"""Packs the lit valley for the page: python export.py folder ../../public/valley [--ground]
+world.bin       geometry, colours for evening and night, places of the copies (gzip)
+ground-*.webp   the ground, evening and night (only with --ground, and nothing else then)"""
 import gzip, json, struct, sys, math
 import numpy as np
 from PIL import Image
@@ -9,6 +9,20 @@ import feast, land, plants, scene, stage, villa
 from kit import *
 
 light, out = sys.argv[1:3]
+if "--ground" in sys.argv:
+    import cv2
+    H, W = 2048, 1024
+    u, v = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H)
+    x, y = land.from_uv(u, v)
+    colour = np.concatenate([land.ground_colour(x[k : k + 256], y[k : k + 256]) for k in range(0, H, 256)])
+    for mood in ("evening", "night"):
+        a = np.load(f"{light}/{mood}-ground.npy").astype(np.float32)
+        a = cv2.bilateralFilter(np.log(np.maximum(a, 1e-4)), 9, 0.35, 2.6)
+        rgb = stage.grade(np.exp(a) * colour, mood)[::-1]
+        im = Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8))
+        im.save(f"{out}/ground-{mood}.webp", quality=74, method=6)
+    sys.exit()
+
 E, N = (np.load(f"{light}/{m}.npz") for m in ("evening", "night"))
 MOODS = (("evening", E), ("night", N))
 blob, book = bytearray(), {"sets": {}, "models": {}}
@@ -131,7 +145,8 @@ for name, part in world.items():
     add_set(name, part, [grade(lights[k][name], m) for k, (m, _) in enumerate(MOODS)], pivot)
 r = land.ridges()
 lights[0]["ridges"], lights[1]["ridges"] = E["set/ridges"], N["set/ridges"]
-add_set("ridges", r, [grade(E["set/ridges"], "evening"), grade(N["set/ridges"], "night")])
+# Snow in the sun is brighter than paper: a shorter exposure keeps its blue shadows.
+add_set("ridges", r, [grade(E["set/ridges"] * 0.72, "evening"), grade(N["set/ridges"], "night")])
 
 # Small models that are copied.
 for name, (geo, tone) in plants.MODELS.items():
@@ -263,17 +278,3 @@ data = struct.pack("<I", len(head)) + head + bytes(blob)
 packed = gzip.compress(data, 9, mtime=0)
 open(f"{out}/world.bin", "wb").write(packed)
 print("мир:", len(data) // 1024, "КБ, сжато", len(packed) // 1024, "КБ; описание", len(head) // 1024, "КБ")
-
-if "--ground" in sys.argv:
-    import cv2
-    H, W = 2048, 1024
-    u, v = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H)
-    x, y = land.from_uv(u, v)
-    colour = np.concatenate([land.ground_colour(x[k : k + 256], y[k : k + 256]) for k in range(0, H, 256)])
-    for mood in ("evening", "night"):
-        a = np.load(f"{light}/{mood}-ground.npy").astype(np.float32)
-        a = cv2.bilateralFilter(np.log(np.maximum(a, 1e-4)), 9, 0.35, 2.6)
-        rgb = grade(np.exp(a) * colour, mood)[::-1]
-        im = Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8))
-        im.save(f"{out}/ground-{mood}.webp", quality=74, method=6)
-        im.save(f"{out}/ground-{mood}.avif", quality=56, speed=4)

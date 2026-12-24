@@ -59,18 +59,12 @@ const FOOT = `
 float d=length(v.xyz);
 gl_Position=projectionMatrix*v;`;
 
-/** Halos of all lamps. Each set switches its lamps on by itself. */
-export function halos(spots: number[][], count: number) {
+/** Halos of all lamps. They light up one after another, along the road. */
+export function halos(spots: number[][]) {
   const g = new T.BufferGeometry(),
-    uniforms = {
-      ...air,
-      lit: { value: new Float32Array(count) },
-      map: { value: soft("star") },
-      scale: { value: 800 },
-    };
+    uniforms = { ...air, glow: { value: 0 }, map: { value: soft("star") }, scale: { value: 800 } };
   g.setAttribute("position", new T.Float32BufferAttribute(spots.flatMap((s) => s.slice(1, 4)), 3));
   g.setAttribute("size", new T.Float32BufferAttribute(spots.map((s) => s[4]), 1));
-  g.setAttribute("set", new T.Float32BufferAttribute(spots.map((s) => s[0]), 1));
   const points = new T.Points(
     g,
     new T.ShaderMaterial({
@@ -79,13 +73,15 @@ export function halos(spots: number[][], count: number) {
       depthWrite: false,
       blending: T.AdditiveBlending,
       vertexShader: `
-attribute float size,set;uniform float lit[${count}],scale,time,night;varying float a;
+attribute float size;uniform float scale,time,wake,glow;varying float a;
 void main(){
  vec4 v=viewMatrix*vec4(position,1.);${FOOT}
- float on=max(night,lit[int(set+.5)]);
+ float on=glow*smoothstep(wake-2.,wake+2.,position.z);
  float live=.86+.14*sin(time*(2.+fract(position.x*7.)*3.)+position.z*9.);
+ // A lamp flares up for a moment when it is lit.
+ float flare=1.+1.4*glow*exp(-abs(position.z-wake-1.)*.35);
  a=on*live*smoothstep(150.,30.,d)*min(1.,d*.25)*.85;
- gl_PointSize=min(scale*size*1.5/d,scale*.42);
+ gl_PointSize=min(scale*size*1.5*flare/d,scale*.42);
  if(a<.01)gl_Position=vec4(2.,2.,2.,1.);
 }`,
       fragmentShader: `

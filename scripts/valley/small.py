@@ -1,6 +1,6 @@
-"""Light for the things that move: the car's soft shade, balloons, lanterns, doors; and the outlines of the digits.
+"""Light for the things that move: the car's soft shade, balloons, lanterns, doors.
 python small.py folder"""
-import json, sys
+import sys
 import numpy as np
 import bpy
 import car, feast, villa, stage, scene, land
@@ -54,38 +54,3 @@ for mood in ("evening", "night"):
             stage.lamp(0.5, -2.5, 2.4, 90, 0.3)
         keep[f"{mood}/{name}"] = bake(ob, "COMBINED", 128)
 np.savez_compressed(f"{folder}/car.npz", **keep)
-
-# Digits of the invitation's own typeface as outlines, one unit high.
-from fontTools.ttLib import TTFont
-from fontTools.pens.recordingPen import DecomposingRecordingPen
-font = TTFont("../../node_modules/@fontsource/cormorant-infant/files/cormorant-infant-latin-700-normal.woff2")
-glyphs, names = font.getGlyphSet(), font.getBestCmap()
-pen = DecomposingRecordingPen(glyphs)
-unit = 1 / 640
-out = {}
-for ch in "0123456789.":
-    pen = DecomposingRecordingPen(glyphs)
-    glyphs[names[ord(ch)]].draw(pen)
-    loops, here = [], None
-    for op, pts in pen.value:
-        if op == "moveTo":
-            loops.append([pts[0]]); here = pts[0]
-        elif op == "lineTo":
-            loops[-1].append(pts[0]); here = pts[0]
-        elif op == "curveTo":
-            a, b, c, d = map(np.array, (here, *pts))
-            for t in np.linspace(0, 1, 8)[1:]:
-                loops[-1].append(tuple(a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t**3))
-            here = pts[-1]
-        elif op == "qCurveTo":
-            q = [np.array(p, float) for p in pts]
-            start = np.array(here, float)
-            for k in range(len(q) - 1):
-                end = q[k + 1] if k == len(q) - 2 else (q[k] + q[k + 1]) / 2
-                for t in np.linspace(0, 1, 5)[1:]:
-                    loops[-1].append(tuple(start * (1 - t) ** 2 + 2 * q[k] * t * (1 - t) + end * t * t))
-                start = end
-            here = pts[-1]
-    out[ch] = {"w": round(font["hmtx"][names[ord(ch)]][0] * unit, 3), "loops": [[round(float(c) * unit, 3) for p in l for c in p] for l in loops]}
-json.dump(out, open(f"{folder}/digits.json", "w"), separators=(",", ":"))
-print("цифры", {k: len(v["loops"]) for k, v in out.items()})
