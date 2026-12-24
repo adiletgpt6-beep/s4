@@ -35,6 +35,9 @@ const day = line(
 type Pose = { eye: T.Vector3; at: T.Vector3; shift: number; side: number };
 const pose = (): Pose => ({ eye: new T.Vector3(), at: new T.Vector3(), shift: 0, side: 0 });
 
+/** Count on after every new export: guests keep the files of the valley for a day. */
+const EDITION = 1;
+
 export type Voyage = Awaited<ReturnType<typeof embark>>;
 export async function embark(o: {
   canvas: HTMLCanvasElement;
@@ -69,10 +72,10 @@ export async function embark(o: {
             done(t);
           });
       img.onerror = () => fail(new Error(name));
-      img.src = `/valley/${name}.webp`;
+      img.src = `/valley/${name}.webp?${EDITION}`;
     });
   const [pack, evening, dark] = await Promise.all([
-    unpack("/valley/world.bin", o.signal),
+    unpack("/valley/world.bin?" + EDITION, o.signal),
     picture("ground-evening"),
     picture("ground-night"),
   ]);

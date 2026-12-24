@@ -32,7 +32,7 @@ After the letter the page becomes one flight through a living 3D valley: the flo
 - `world.ts` unpacks the valley and draws land, plants and buildings; `wonders.ts` everything that carries the data of the couple (date, names, restaurant, silk) and the balloons, lanterns and doves; `ride.ts` the car; `dome.ts` sky, stars and moon; `sparks.ts` dust, petals and fireworks.
 - The hand of the guest: a finger leaves golden dust and moves the silk, a tap on the night sky launches a firework, tilting the phone moves the camera.
 - Medium and strong phones get the valley on a medium or fast network (about 1.6 MB, loaded after the opening). It takes its place only while the guest cannot see it. Everybody else, and everybody who asked for less motion, keeps the painted scenes; so does a phone that turns out to be too slow. Check with `?valley=on` or `?valley=off`.
-- `public/valley` is built by Blender 5 as a Python module, without any outside models: `scripts/valley` holds the whole valley as code. `bake.py evening` and `bake.py night` compute the light (about 25 minutes each on four cores), `export.py` packs the result. Data of the couple is not in these files, so a copy never has to build them again.
+- `public/valley` is built by Blender 5 as a Python module, without any outside models: `scripts/valley` holds the whole valley as code. `bake.py evening` and `bake.py night` compute the light (about 25 minutes each on four cores), `export.py` packs the result; count `EDITION` in `voyage.ts` on after that. Data of the couple is not in these files, so a copy never has to build them again.
 
 ## Watch as a film
 

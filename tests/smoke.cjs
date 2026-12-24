@@ -312,7 +312,7 @@ async function grounded(browser) {
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.route("https://priglasitelnuiadmin.vercel.app/**", (route) => route.fulfill({ status: 404, headers: cors }));
   let asked = 0;
-  await page.route("**/valley/world.bin", (route) => (asked++, route.fulfill({ status: 503 })));
+  await page.route("**/valley/world.bin*", (route) => (asked++, route.fulfill({ status: 503 })));
   await page.goto(`${BASE}/?phone=3&net=3&valley=on&lang=ru`);
   await page.waitForTimeout(600);
   await page.locator(".seal").click();
