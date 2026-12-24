@@ -1,3 +1,5 @@
+import { drop, lead } from "./frame";
+
 // Soft page movements. They always give way to the guest's own finger.
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const jump = (top: number) => window.scrollTo({ top, behavior: "instant" });
@@ -5,19 +7,18 @@ let stop = () => {};
 
 function run(frame: (elapsed: number) => boolean) {
   stop();
-  let raf = 0;
   const began = performance.now(),
     gestures = ["wheel", "touchmove", "keydown"];
   const end = () => {
-    cancelAnimationFrame(raf);
+    drop(step);
     gestures.forEach((name) => window.removeEventListener(name, end));
   };
   const step = (now: number) => {
-    if (frame(Math.max(0, now - began))) raf = requestAnimationFrame(step);
+    if (frame(Math.max(0, now - began))) lead(step);
     else end();
   };
   gestures.forEach((name) => window.addEventListener(name, end, { passive: true }));
-  raf = requestAnimationFrame(step);
+  lead(step);
   stop = end;
 }
 

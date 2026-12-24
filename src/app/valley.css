@@ -25,7 +25,7 @@
 }
 
 /* The dark story melts into the valley that dawns behind the letter. */
-.flying .tale.live {
+.flying .tale.live:not(.whole) {
   mask-image: linear-gradient(
     transparent,
     black calc(26 * var(--svh, 1svh)),

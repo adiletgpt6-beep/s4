@@ -374,8 +374,18 @@
   background: linear-gradient(#cbbfea, #ffdcb6 55%);
 }
 .live .terrace {
+  content-visibility: auto;
   position: sticky;
   top: 0;
+}
+/* Night over the pictures of a weak phone: it falls on the hills and leaves the sky as it is. */
+.nightfall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: linear-gradient(transparent 24%, #140d2488 50%);
+  will-change: opacity;
 }
 .terrace canvas {
   position: absolute;
@@ -509,6 +519,13 @@
   .words .date {
     animation: settle 1.2s 3.2s both;
   }
+  /* The names are written once and do not keep a weak phone busy with their shine. */
+  .light .words span {
+    animation: write 1.5s 1.2s cubic-bezier(0.5, 0, 0.4, 1) both;
+  }
+  .light .words em + span {
+    animation-delay: 2.3s;
+  }
 }
 @keyframes iris {
   from {
@@ -559,7 +576,7 @@
   width: min(100%, 520px);
   height: 100lvh;
   pointer-events: none;
-  opacity: 0;
+  visibility: hidden;
   background: radial-gradient(circle at 50% 56%, #fffbe4, #ffdf9a 45%, #c99a45);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -571,6 +588,11 @@
   0%,
   88% {
     opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: visible;
   }
 }
 
@@ -865,7 +887,11 @@ header > .tongue {
   height: calc((var(--count) * 0.92 + 1) * calc(100 * var(--svh, 1svh)));
   mask-image: linear-gradient(transparent, black calc(26 * var(--svh, 1svh)));
 }
+.tale.live.whole {
+  mask-image: none;
+}
 .live .tale-stage {
+  content-visibility: auto;
   position: sticky;
   top: 0;
   height: calc(100 * var(--svh, 1svh));
@@ -1208,12 +1234,15 @@ header > .tongue {
   z-index: 2;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   background: radial-gradient(circle at 50% 42%, #33307a, #15163f 70%);
-  transition: opacity 0.9s ease-out;
-  will-change: opacity;
+  transition:
+    opacity 0.9s ease-out,
+    visibility 0s 0.9s;
 }
 .veil-night.shut {
   opacity: 1;
+  visibility: visible;
   transition: opacity 0.4s ease-in;
 }
 .reply .field .problem {

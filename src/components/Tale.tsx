@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { onWeaker, phone } from "../lib/device";
+import { drop, next } from "./frame";
 import { tall } from "./screen";
 import { taleLight } from "./taleLight";
 import { clamp, ramp, SPAN, storyTime } from "./taleTime";
@@ -25,7 +26,9 @@ export default function Tale({
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const track = ref.current!,
       sheet = canvas.current!,
-      sparks = taleLight(sheet, light ? 2800 : phone() === 2 ? 6500 : 9000);
+      strength = phone(),
+      // The weaker the phone, the fewer sparks, and the more pictures the work on them is spread over.
+      sparks = taleLight(sheet, [2800, 6500, 9000][strength - 1], 5 - strength);
     const relax = onWeaker(() => sparks?.resize());
     track.classList.add("live");
     track.classList.toggle("lit", !!sparks);
@@ -33,28 +36,29 @@ export default function Tale({
     const find = (selector: string) => [...track.querySelectorAll<HTMLElement>(selector)],
       pages = find(".page"),
       reached = pages.map(() => NaN),
-      words = pages.map((page) => [...page.querySelectorAll<HTMLElement>("p span")]),
+      words = pages.map((page) => [...page.querySelectorAll<HTMLElement>("p span")].map((el) => ({ el, shown: -1 }))),
       wheels = find(".year i"),
       [title] = find(".tale-title"),
       [year] = find(".year"),
       [thread] = find(".thread"),
       knots = find(".thread i"),
       years = chapters.map(([y]) => Number(y));
-    let raf = 0,
-      near = false,
-      turn = false,
+    let near = false,
       eased = NaN;
     const born = performance.now();
     function frame(now: number) {
-      raf = 0;
       const box = track.getBoundingClientRect(),
-        goal = storyTime(box.top, box.height, tall());
+        high = tall(),
+        goal = storyTime(box.top, box.height, high);
       // A little inertia makes the sparks feel alive under the finger.
       eased = Math.abs(goal - eased) < 1.5 ? eased + (goal - eased) * 0.16 : goal;
-      const u = eased;
-      // A weak phone draws the sparks on every second frame, so the page itself scrolls smoothly.
-      if (!light || (turn = !turn)) sparks?.draw(u, (now - born) / 1000);
+      return () => tell(eased, (now - born) / 1000, box.top < high * -0.3 && (light || box.bottom > high * 1.2));
+    }
+    function tell(u: number, time: number, whole: boolean) {
+      sparks?.draw(u, time);
       sheet.style.opacity = String(ramp(u, -1.1, -0.7));
+      // Its soft edges are drawn only while they can be seen.
+      track.classList.toggle("whole", whole);
 
       const shown = ramp(u, -0.35, 0.05) * (1 - ramp(u, 0.45, 0.7));
       title.style.opacity = String(shown);
@@ -77,8 +81,10 @@ export default function Tale({
         reached[i] = reach;
         list.forEach((word, n) => {
           const k = clamp((reach - n) / 5);
-          word.style.opacity = String(k);
-          word.style.transform = `translateY(${(1 - k) * 12}px)`;
+          if (k === word.shown) return;
+          word.shown = k;
+          word.el.style.opacity = String(k);
+          word.el.style.transform = `translateY(${(1 - k) * 12}px)`;
         });
       });
       // The year rolls like an old counter while the pages of the book turn.
@@ -97,13 +103,13 @@ export default function Tale({
       year.style.opacity = thread.style.opacity = String(ramp(u, 0.68, 0.9));
       thread.style.setProperty("--done", String(clamp((u - 0.8) / (SPAN - 1.1))));
       knots.forEach((knot, i) => knot.classList.toggle("lit", u > i + 0.78));
-      if (near) raf = requestAnimationFrame(frame);
+      if (near) next(frame);
     }
     // Draw only while the story is on or near the screen.
     const watch = new IntersectionObserver(
       ([entry]) => {
         near = entry.isIntersecting && !document.hidden;
-        if (near && !raf) raf = requestAnimationFrame(frame);
+        if (near) next(frame);
       },
       { rootMargin: "30% 0px" },
     );
@@ -121,11 +127,11 @@ export default function Tale({
     return () => {
       relax();
       near = false;
-      cancelAnimationFrame(raf);
+      drop(frame);
       watch.disconnect();
       document.removeEventListener("visibilitychange", wake);
       removeEventListener("resize", resize);
-      track.classList.remove("live", "lit");
+      track.classList.remove("live", "lit", "whole");
     };
   }, [chapters, light]);
   return (

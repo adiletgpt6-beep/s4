@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { filmLevel } from "../lib/device";
 import { story } from "../lib/supplies";
+import { follow, next } from "./frame";
 import { tall } from "./screen";
 import { filmAt, filmLight, filmZoom, storyTime } from "./taleTime";
 // The file of the story holds the first 7 of these 9.1 seconds: no scene goes further.
@@ -11,9 +12,10 @@ export function useStory(ref: RefObject<HTMLVideoElement | null>) {
   useEffect(() => {
     const el = ref.current!;
     el.pause();
-    const still = el.parentElement!;
-    let raf = 0,
-      target = 0,
+    const still = el.parentElement!,
+      tale = document.querySelector<HTMLElement>(".tale")!,
+      footer = document.querySelector("footer")!;
+    let target = 0,
       // The story is in the player and its first picture can be seen.
       told = false;
     const stop = new AbortController(),
@@ -29,7 +31,7 @@ export function useStory(ref: RefObject<HTMLVideoElement | null>) {
         begin = () => {
           told = true;
           el.style.visibility = "visible";
-          queue();
+          next(render);
         };
       const change = (src: string) => {
         told = false;
@@ -50,50 +52,34 @@ export function useStory(ref: RefObject<HTMLVideoElement | null>) {
       change(film);
     });
     function render() {
-      raf = 0;
-      const range = Math.max(
-        1,
-        document.documentElement.scrollHeight - tall(),
-      );
-      // The film rests while the painted sky covers it and resumes for the finale.
-      const top = (selector: string) =>
-        document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
-      const midnight = top("footer") - tall(),
-        tale = document.querySelector<HTMLElement>(".tale")!,
-        from = top(".tale"),
-        u = storyTime(from - scrollY, tale.offsetHeight, tall());
+      const high = tall(),
+        range = document.documentElement.scrollHeight - high,
+        // The film rests while the painted sky covers it and resumes for the finale.
+        midnight = footer.getBoundingClientRect().top + scrollY - high,
+        top = tale.getBoundingClientRect().top,
+        u = storyTime(top, tale.offsetHeight, high),
+        late = scrollY >= midnight;
       // The guest is almost there: the film cannot wait for its turn any longer.
-      if (scrollY > from - tall() * 1.5) story.now().catch(() => {});
-      const progress =
-        scrollY < midnight
-          ? filmAt(u)
-          : // The finale rests on the couple holding hands inside the heart.
-            0.7 +
-            0.06 * Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight));
+      if (top < high * 1.5) story.now().catch(() => {});
+      // The finale rests on the couple holding hands inside the heart.
+      target = STORY * (late ? 0.7 + 0.06 * Math.min(1, (scrollY - midnight) / Math.max(1, range - midnight)) : filmAt(u));
       // Sparks take over from the film for the title, the book and the lake.
       // Once the sunset covers it, the film waits unseen until its own chapter.
-      const lit = tale.classList.contains("lit") && scrollY > tall() * 0.5,
+      const lit = tale.classList.contains("lit") && scrollY > high * 0.5,
         light = lit ? filmLight(u) : 1;
-      el.style.opacity = String(light);
-      // The still under the film must not shine through the drawings.
-      still.style.setProperty("--film", String(told ? 0 : light));
-      el.style.scale = String(lit && scrollY < midnight ? filmZoom(u) : 1);
-      target = STORY * progress;
-      seek();
+      return () => {
+        el.style.opacity = String(light);
+        // The still under the film must not shine through the drawings.
+        still.style.setProperty("--film", String(told ? 0 : light));
+        el.style.scale = String(lit && !late ? filmZoom(u) : 1);
+        seek();
+      };
     }
-    const queue = () => {
-      if (!raf) raf = requestAnimationFrame(render);
-    };
-    const resize = new ResizeObserver(queue);
-    resize.observe(document.body);
     el.addEventListener("seeked", seek, { signal });
-    window.addEventListener("scroll", queue, { passive: true, signal });
-    window.addEventListener("resize", queue, { signal });
-    queue();
+    const leave = follow(render);
     return () => {
       stop.abort();
-      resize.disconnect();
-      cancelAnimationFrame(raf);
+      leave();
     };
   }, [ref]);
 }

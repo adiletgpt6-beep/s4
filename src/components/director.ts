@@ -9,6 +9,7 @@
 import { BAR, song, UPBEAT } from "./Music";
 import { line } from "../lib/line";
 import { PLAN, TRACK } from "../valley/plan";
+import { drop, lead } from "./frame";
 import { rest } from "./glide";
 import { tall } from "./screen";
 import { SPAN } from "./taleTime";
@@ -193,8 +194,7 @@ export function direct(o: {
   done(part: number): void;
   state(show: Show): void;
 }): Film {
-  let raf = 0,
-    timer = 0,
+  let timer = 0,
     last = 0,
     bar = UPBEAT,
     route: ReturnType<typeof survey> | undefined,
@@ -227,7 +227,7 @@ export function direct(o: {
     if (bar >= OPENING) bar = route.x[now] + part * span(route, now);
   }
   function frame(now: number) {
-    raf = requestAnimationFrame(frame);
+    lead(frame);
     const dt = Math.min(0.25, (now - last) / 1000);
     last = now;
     pace = Math.min(1, pace + dt / 0.7);
@@ -252,15 +252,14 @@ export function direct(o: {
     if (bar >= route!.end) finish();
   }
   function roll() {
-    cancelAnimationFrame(raf);
     last = performance.now();
-    raf = requestAnimationFrame(frame);
+    lead(frame);
     // The screen must not go dark in the middle of the film.
     lock ??= navigator.wakeLock?.request("screen").catch(() => null);
   }
   function halt() {
     on = false;
-    cancelAnimationFrame(raf);
+    drop(frame);
     void lock?.then((held) => held?.release()).catch(() => {});
     lock = undefined;
   }

@@ -1,3 +1,5 @@
+import { follow } from "./frame";
+
 // Some phones shrink the page while the keyboard is open. Every scene is sized
 // by the screen, so the whole invitation would shrink and the form would jump
 // away from under the guest's fingers. The scenes therefore keep the height of
@@ -54,10 +56,10 @@ export function keepScreen() {
   };
   measure();
   window.addEventListener("resize", measure);
-  window.addEventListener("scroll", remember, { passive: true });
+  const leave = follow(remember);
   return () => {
     window.removeEventListener("resize", measure);
-    window.removeEventListener("scroll", remember);
+    leave();
     ruler.remove();
     root.style.removeProperty("--svh");
   };

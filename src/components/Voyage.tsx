@@ -13,6 +13,7 @@ import { hand, special } from "../lib/letters";
 import { pictures, stops } from "../lib/program";
 import { PLAN, span, TRACK, within } from "../valley/plan";
 import type { Voyage as Flight } from "../valley/voyage";
+import { drop, follow, next } from "./frame";
 import { tall } from "./screen";
 import { Medallion } from "./World";
 
@@ -167,8 +168,7 @@ function fly(flight: Flight, box: HTMLElement) {
     })),
     stop = new AbortController(),
     { signal } = stop;
-  let raf = 0,
-    last = 0,
+  let last = 0,
     m = -9,
     aim = -9,
     moved = 0,
@@ -207,10 +207,13 @@ function fly(flight: Flight, box: HTMLElement) {
     moon.style.transform = `translate(${now.moon.x.toFixed(1)}px,${now.moon.y.toFixed(1)}px)`;
   }
   function frame(now: number) {
-    raf = 0;
     const place = track.getBoundingClientRect(),
       end = footer.getBoundingClientRect().top,
-      high = tall(),
+      full = canvas.clientHeight;
+    return () => show(now, place, end, full);
+  }
+  function show(now: number, place: DOMRect, end: number, full: number) {
+    const high = tall(),
       // The valley dawns behind the letter that comes before it.
       dawn = 1 - span(place.top, high * 0.9, high * 1.5),
       see = dawn > 0 && end > 0 && !document.hidden;
@@ -234,7 +237,7 @@ function fly(flight: Flight, box: HTMLElement) {
     m = Math.abs(aim - m) > 1.4 ? aim : m + (aim - m) * (1 - Math.exp(-Math.min(100, gap) * 0.0095));
     if (Math.abs(aim - m) < 0.0004) m = aim;
     if (m !== was) moved = now;
-    const cover = Math.max(0, 1 - high / canvas.clientHeight);
+    const cover = Math.max(0, 1 - high / full);
     bars += (cover - bars) * (was === -9 ? 1 : 1 - Math.exp(-gap * 0.006));
     flight.cover(bars);
     box.style.opacity = Math.min(dawn, span(end, high * 0.15, high * 0.95)).toFixed(3);
@@ -290,9 +293,7 @@ function fly(flight: Flight, box: HTMLElement) {
       fit();
     } else flight.thin((thin *= 0.7));
   }
-  function queue() {
-    if (!raf) raf = requestAnimationFrame(frame);
-  }
+  const queue = () => next(frame);
 
   // ---- The hand of the guest --------------------------------------------------------------------
   const spot = (x: number, y: number) => {
@@ -383,19 +384,15 @@ function fly(flight: Flight, box: HTMLElement) {
       queue();
     });
   shape.observe(canvas);
-  shape.observe(document.body);
-  on("scroll", () => {
-    moved = performance.now();
-    queue();
-  });
-  on("resize", queue);
+  on("scroll", () => (moved = performance.now()));
   document.addEventListener("visibilitychange", queue, { signal });
-  queue();
+  const leave = follow(frame);
   return () => {
     stop.abort();
+    leave();
+    drop(frame);
     forget();
     shape.disconnect();
-    cancelAnimationFrame(raf);
   };
 }
 

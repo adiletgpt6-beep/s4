@@ -1,6 +1,7 @@
 import { phone } from "../lib/device";
 import { useEffect, useRef, type RefObject } from "react";
 import { calm, clamp, fit, glint, sealY, span } from "./brush";
+import { drop, next } from "./frame";
 
 // Seconds of the film at which light first shows under the flap and it flies open.
 const CRACK = 2.05,
@@ -122,8 +123,7 @@ export default function Burst({
       sharp = tints.map((t) => petal(t, false)),
       soft = tints.map((t) => petal(t, true)),
       sun = rays();
-    let raf = 0,
-      last = performance.now(),
+    let last = performance.now(),
       clock = 0,
       trickle = 0,
       blown = false,
@@ -148,7 +148,6 @@ export default function Burst({
       }
     };
     function draw(now: number) {
-      raf = 0;
       if (document.hidden) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -225,16 +224,17 @@ export default function Burst({
         ctx.drawImage((near > 0.6 ? soft : sharp)[b.look], -s, -s, s * 2, s * 2);
         ctx.restore();
       }
-      // Some of them keep falling softly over the couple.
+      // Some of them keep falling softly over the couple. They stay with the first scene.
       if (after > 0.5) {
-        leaves = leaves.filter((l) => l.y < 1.06);
+        const here = 1 - span(scrollY / h, 0.35, 0.8);
+        leaves = here ? leaves.filter((l) => l.y < 1.06) : [];
         for (const l of leaves) {
           l.y += l.v * dt;
           const sway = Math.sin(clock * 1.5 + l.phase),
             s = l.size * w;
           if (l.y < -0.05) continue;
           ctx.save();
-          ctx.globalAlpha = clamp((1.02 - l.y) * 5);
+          ctx.globalAlpha = clamp((1.02 - l.y) * 5) * here;
           ctx.translate((l.x + sway * 0.05) * w, l.y * h);
           ctx.rotate(l.phase + sway * 0.9);
           ctx.scale(1, 0.4 + 0.6 * Math.abs(Math.cos(clock * 1.9 + l.phase)));
@@ -243,17 +243,21 @@ export default function Burst({
         }
       }
       ctx.globalAlpha = 1;
-      if (!blown || bits.length || leaves.length) raf = requestAnimationFrame(draw);
-      else canvas.width = canvas.height = 1;
+      if (!blown || bits.length || leaves.length) next(draw);
+      else {
+        // An empty sheet over the whole screen is work for the phone, too.
+        canvas.width = canvas.height = 1;
+        canvas.style.display = "none";
+      }
     }
     const wake = () => {
       last = performance.now();
-      if (!raf) raf = requestAnimationFrame(draw);
+      if (canvas.style.display !== "none") next(draw);
     };
     wake();
     document.addEventListener("visibilitychange", wake);
     return () => {
-      cancelAnimationFrame(raf);
+      drop(draw);
       document.removeEventListener("visibilitychange", wake);
     };
   }, [on, video]);

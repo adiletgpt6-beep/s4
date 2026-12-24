@@ -8,8 +8,9 @@ main {
 }
 .venue {
   padding: calc(12 * var(--cw)) calc(5 * var(--cw)) calc(18 * var(--cw));
-  mask-image: linear-gradient(transparent, black 2%);
-  background: linear-gradient(#f0d3a4, #fff3d3 50%, #f8dbbd);
+  /* Its soft upper edge is in the colour itself: a mask as tall as the scene is hard work. */
+  mask-image: none;
+  background: linear-gradient(#f0d3a400, #f0d3a4 2%, #fff3d3 50%, #f8dbbd);
 }
 .trip .road {
   width: min(100%, calc(49 * var(--svh, 1svh)));
@@ -77,7 +78,11 @@ main {
 .jewel.live {
   display: block;
 }
+.jewel.whole {
+  mask-image: none;
+}
 .stage {
+  content-visibility: auto;
   --intro: 1;
   --finale: 0;
   position: sticky;

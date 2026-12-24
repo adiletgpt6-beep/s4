@@ -7,6 +7,7 @@
 }
 .starlight {
   pointer-events: none;
+  visibility: hidden;
   position: fixed;
   inset: 0;
   margin: 0 auto;
@@ -255,12 +256,27 @@
   outline-offset: -4px;
   box-shadow: 0 4px 9px #68350a26;
 }
+/* The map, the line of the way and the car lie on layers of their own: only the line is drawn anew. */
+.land,
+.journey,
+.driver {
+  will-change: transform;
+}
 .journey {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
+  stroke-dasharray: 1;
+}
+.driver {
+  position: absolute;
+  left: -8.5%;
+  top: calc(-44% / 6);
+  width: 17%;
+  aspect-ratio: 1;
+  transform-origin: 50% calc(4400% / 68);
 }
 .car {
   width: 100%;

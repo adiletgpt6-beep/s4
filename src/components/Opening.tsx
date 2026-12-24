@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { phone } from "../lib/device";
 import { calm, clamp, fit, glint, sealY, span, type Spark } from "./brush";
 import { embers } from "./embers";
+import { drop, next } from "./frame";
 
 // Night, then a golden spark flies in and touches the seal: the embossed flowers
 // catch fire from it and the day comes up.
@@ -17,8 +18,7 @@ export function Overture({ leaving }: { leaving: boolean }) {
       lamp = box.querySelector<HTMLElement>(".lamp")!,
       canvas = box.querySelector("canvas")!,
       ctx = canvas.getContext("2d")!;
-    let raf = 0,
-      last = performance.now(),
+    let last = performance.now(),
       open = false,
       born = 0,
       tapped = 0,
@@ -121,7 +121,6 @@ export function Overture({ leaving }: { leaving: boolean }) {
       for (const m of dust) m.fade ||= 0.012;
     };
     function draw(now: number) {
-      raf = 0;
       if (document.hidden) return;
       const dt = Math.min(48, now - last) / 16.7,
         t = now * 0.001;
@@ -199,7 +198,7 @@ export function Overture({ leaving }: { leaving: boolean }) {
         const r = m.r * (open ? 1.5 : 1);
         ctx.drawImage(glint(m.hue), m.x * w - r, m.y * h - r, r * 2, r * 2);
       }
-      if (dust.length || !born || (tapped && now - tapped < 1300)) raf = requestAnimationFrame(draw);
+      if (dust.length || !born || (tapped && now - tapped < 1300)) next(draw);
     }
     const move = (e: PointerEvent) => {
       const r = box.getBoundingClientRect();
@@ -209,13 +208,13 @@ export function Overture({ leaving }: { leaving: boolean }) {
     };
     const wake = () => {
       last = performance.now();
-      if (!raf) raf = requestAnimationFrame(draw);
+      next(draw);
     };
     wake();
     window.addEventListener("pointermove", move);
     document.addEventListener("visibilitychange", wake);
     return () => {
-      cancelAnimationFrame(raf);
+      drop(draw);
       clearTimeout(late);
       window.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", wake);

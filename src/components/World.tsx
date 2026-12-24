@@ -1,5 +1,6 @@
 import { onWeaker, phone, sharpness } from "../lib/device";
 import { useEffect, useRef } from "react";
+import { drop, follow, next } from "./frame";
 import { tall } from "./screen";
 import { paint } from "./sky";
 
@@ -38,11 +39,9 @@ export function Sky({ light, alive }: { light: boolean; alive: boolean }) {
       [get(".dress"), 0.7],
       [get(".night"), 1],
     ];
-    let raf = 0,
-      last = 0,
+    let last = 0,
       slow = 0;
     function draw(now: number) {
-      raf = 0;
       const vh = tall(),
         start = first.getBoundingClientRect().top,
         end = footer.getBoundingClientRect().top;
@@ -53,46 +52,40 @@ export function Sky({ light, alive }: { light: boolean; alive: boolean }) {
         evening,
         away.current ? 0 : (1 - span(start, vh * 0.3, vh)) * span(end, vh * 0.2, vh),
       );
-      box.style.opacity = String(shown);
-      box.style.visibility = shown ? "visible" : "hidden";
-      if (!shown || document.hidden) return;
       let day = 0;
-      hours.forEach(([el, hour], i) => {
-        const top = el.getBoundingClientRect().top;
-        if (i) day = mix(day, hour, i === 4 ? span(top, vh * 0.1, -vh * 0.5) : span(top, vh * 0.75, -vh * 0.05));
-      });
       if (evening) day = 0.5 + 0.5 * span(prologue, 0.08, 0.78);
-      box.style.setProperty("--day", String(day));
-      box.style.setProperty("--night", String(span(day, 0.55, 1)));
-      if (!sky) return;
-      if (now - last > 30) {
-        const dt = now - last;
-        if (dt < 200) slow = dt > 48 ? slow + 1 : Math.max(0, slow - 0.5);
-        if (slow > 24) {
-          sky.coarser();
-          slow = 0;
+      else if (shown)
+        hours.forEach(([el, hour], i) => {
+          const top = el.getBoundingClientRect().top;
+          if (i) day = mix(day, hour, i === 4 ? span(top, vh * 0.1, -vh * 0.5) : span(top, vh * 0.75, -vh * 0.05));
+        });
+      return () => {
+        box.style.opacity = String(shown);
+        box.style.visibility = shown ? "visible" : "hidden";
+        if (!shown || document.hidden) return;
+        box.style.setProperty("--night", String(span(day, 0.55, 1)));
+        if (!sky) return;
+        if (now - last > 30) {
+          const dt = now - last;
+          if (dt < 200) slow = dt > 48 ? slow + 1 : Math.max(0, slow - 0.5);
+          if (slow > 24) {
+            sky.coarser();
+            slow = 0;
+          }
+          last = now;
+          sky.draw(still ? 8 : now * 0.001, day, evening ? prologue : -start / vh);
         }
-        last = now;
-        sky.draw(still ? 8 : now * 0.001, day, evening ? prologue : -start / vh);
-      }
-      if (!still) queue();
+        if (!still) wake();
+      };
     }
-    function queue() {
-      if (!raf) raf = requestAnimationFrame(draw);
-    }
-    queue();
-    const observer = new ResizeObserver(queue);
-    observer.observe(document.body);
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    document.addEventListener("visibilitychange", queue);
+    const wake = () => next(draw),
+      stop = follow(draw);
+    document.addEventListener("visibilitychange", wake);
     return () => {
       relax();
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      document.removeEventListener("visibilitychange", queue);
+      stop();
+      drop(draw);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, [light]);
   return (
@@ -177,7 +170,6 @@ export function Traveller() {
     const map = document.querySelector<HTMLElement>(".trip")!,
       driver = map.querySelector<HTMLElement>(".couple")!;
     let motes: Mote[] = [],
-      raf = 0,
       x = -200,
       y = 400,
       tilt = 0,
@@ -208,17 +200,12 @@ export function Traveller() {
       }
     };
     function draw(now: number) {
-      raf = 0;
       if (document.hidden) return;
       const dt = Math.min(48, now - last) / 16.7;
       last = now;
       const w = canvas.clientWidth,
         h = canvas.clientHeight,
         dpr = sharpness();
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
       const left = canvas.getBoundingClientRect().left;
       // Where does the route put the car for this scroll position?
       const passed = stops.map(([el, at]) => {
@@ -262,74 +249,82 @@ export function Traveller() {
       const lean = Math.max(-24, Math.min(24, (dy / (Math.abs(dx) + 2)) * 22)) * side;
       tilt += (lean - tilt) * 0.14 * dt;
       const scale = mix(1, (seat.width || 60) / (w * 0.27), land);
-      car.style.opacity = land > 0.97 ? "0" : "1";
-      driver.style.opacity = land > 0.97 ? "1" : "0";
-      car.style.pointerEvents = land > 0.5 ? "none" : "";
-      car.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${tilt - (roll * 360 * (roll < 1 ? 1 : 0))}deg) scale(${scale * side},${scale})`;
-      shed += speed;
-      if (shed > 13 && land < 0.6 && motes.length < 220) {
-        shed = 0;
-        motes.push({
-          kind: "star",
-          x: x - side * w * 0.1,
-          y: y + 6 + Math.random() * 12,
-          vx: -side * 0.2,
-          vy: 0.15,
-          life: 1,
-          size: 2 + Math.random() * 4,
-          spin: 0,
-          color: "#fff1b8",
-        });
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      motes = motes.filter((p) => p.life > 0);
-      for (const p of motes) {
-        p.life -= dt * (p.kind === "paper" ? 0.006 : 0.014);
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        if (p.kind === "paper") {
-          p.vx *= 0.975;
-          p.vy = Math.min(2.4, p.vy + 0.09 * dt);
+      return () => {
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
         }
-        if (p.kind === "heart") p.vy *= 0.97;
-        p.spin += 0.09 * dt;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.globalAlpha = clamp(p.life * 1.6);
-        ctx.fillStyle = p.color;
-        const z = p.size;
-        if (p.kind === "star") {
-          ctx.shadowColor = "#ffb84d";
-          ctx.shadowBlur = light(z);
-          ctx.beginPath();
-          for (let k = 0; k < 8; k++) {
-            const r = k % 2 ? z * 0.28 : z,
-              q = (k * Math.PI) / 4;
-            ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r);
+        car.style.opacity = land > 0.97 ? "0" : "1";
+        driver.style.opacity = land > 0.97 ? "1" : "0";
+        car.style.pointerEvents = land > 0.5 ? "none" : "";
+        car.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${tilt - (roll * 360 * (roll < 1 ? 1 : 0))}deg) scale(${scale * side},${scale})`;
+        shed += speed;
+        if (shed > 13 && land < 0.6 && motes.length < 220) {
+          shed = 0;
+          motes.push({
+            kind: "star",
+            x: x - side * w * 0.1,
+            y: y + 6 + Math.random() * 12,
+            vx: -side * 0.2,
+            vy: 0.15,
+            life: 1,
+            size: 2 + Math.random() * 4,
+            spin: 0,
+            color: "#fff1b8",
+          });
+        }
+        motes = motes.filter((p) => p.life > 0);
+        // The sheet with the sparks lies over the page only while there are any.
+        canvas.style.visibility = motes.length ? "" : "hidden";
+        if (motes.length) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+        }
+        for (const p of motes) {
+          p.life -= dt * (p.kind === "paper" ? 0.006 : 0.014);
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.kind === "paper") {
+            p.vx *= 0.975;
+            p.vy = Math.min(2.4, p.vy + 0.09 * dt);
           }
-          ctx.fill();
-        } else if (p.kind === "heart") {
-          ctx.rotate(Math.sin(p.spin) * 0.3);
-          ctx.beginPath();
-          ctx.moveTo(0, z);
-          ctx.bezierCurveTo(-z * 2, -z * 0.4, -z * 0.8, -z * 1.6, 0, -z * 0.5);
-          ctx.bezierCurveTo(z * 0.8, -z * 1.6, z * 2, -z * 0.4, 0, z);
-          ctx.fill();
-        } else {
-          ctx.rotate(p.spin);
-          ctx.scale(1, Math.cos(p.spin * 2.3));
-          ctx.fillRect(-z / 2, -z / 3, z, z * 0.66);
+          if (p.kind === "heart") p.vy *= 0.97;
+          p.spin += 0.09 * dt;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = clamp(p.life * 1.6);
+          ctx.fillStyle = p.color;
+          const z = p.size;
+          if (p.kind === "star") {
+            ctx.shadowColor = "#ffb84d";
+            ctx.shadowBlur = light(z);
+            ctx.beginPath();
+            for (let k = 0; k < 8; k++) {
+              const r = k % 2 ? z * 0.28 : z,
+                q = (k * Math.PI) / 4;
+              ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r);
+            }
+            ctx.fill();
+          } else if (p.kind === "heart") {
+            ctx.rotate(Math.sin(p.spin) * 0.3);
+            ctx.beginPath();
+            ctx.moveTo(0, z);
+            ctx.bezierCurveTo(-z * 2, -z * 0.4, -z * 0.8, -z * 1.6, 0, -z * 0.5);
+            ctx.bezierCurveTo(z * 0.8, -z * 1.6, z * 2, -z * 0.4, 0, z);
+            ctx.fill();
+          } else {
+            ctx.rotate(p.spin);
+            ctx.scale(1, Math.cos(p.spin * 2.3));
+            ctx.fillRect(-z / 2, -z / 3, z, z * 0.66);
+          }
+          ctx.restore();
         }
-        ctx.restore();
-      }
-      if (motes.length || Math.hypot(tx - x, ty - y) > 0.5 || stunt < 1 || Math.abs(tilt) > 0.4)
-        wake();
+        if (motes.length || Math.hypot(tx - x, ty - y) > 0.5 || stunt < 1 || Math.abs(tilt) > 0.4)
+          wake();
+      };
     }
     const light = (z: number) => (z > 4 && phone() === 3 ? 6 : 0);
-    function wake() {
-      if (!raf) raf = requestAnimationFrame(draw);
-    }
+    const wake = () => next(draw);
     const greet = () => {
       spray("heart", 9, 1.7);
       trick = performance.now();
@@ -341,16 +336,13 @@ export function Traveller() {
     };
     car.addEventListener("click", greet);
     window.addEventListener("s4-celebrate", party);
-    window.addEventListener("scroll", wake, { passive: true });
-    window.addEventListener("resize", wake);
     document.addEventListener("visibilitychange", wake);
-    wake();
+    const stop = follow(draw);
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
+      drop(draw);
       car.removeEventListener("click", greet);
       window.removeEventListener("s4-celebrate", party);
-      window.removeEventListener("scroll", wake);
-      window.removeEventListener("resize", wake);
       document.removeEventListener("visibilitychange", wake);
     };
   }, []);
@@ -377,45 +369,31 @@ export function Scene({ children }: { children: React.ReactNode }) {
       (el) => ({ el, ...(JSON.parse(el.dataset.fly!) as Flight) }),
     );
     track.classList.add("pinned");
-    let raf = 0;
-    function update() {
-      raf = 0;
+    const cards = [...stage.querySelectorAll<HTMLElement>("[data-fit]")];
+    return follow(() => {
       const vh = tall(),
         w = stage.clientWidth,
         u = -track.getBoundingClientRect().top / vh;
       if (u < -1.1 || u > track.offsetHeight / vh + 0.1) return;
-      for (const { el, from, to, at, drift } of props) {
-        const come = 1 - clamp((u - at[0]) / (at[1] - at[0])),
-          go = to ? clamp((u - at[2]) / (at[3] - at[2])) : 0;
-        // Arrive softly, with a slight overshoot; leave gathering speed.
-        const a = come ** 3 - 0.35 * come * come * (1 - come),
-          b = go * go;
-        const x = from[0] * a + (to?.[0] ?? 0) * b + drift * (at[1] - u),
-          y = from[1] * a + (to?.[1] ?? 0) * b,
-          turn = (from[2] ?? 0) * a + (to?.[2] ?? 0) * b;
-        el.style.transform = `translate3d(${x * w}px,${y * vh}px,0) rotate(${turn}deg)`;
-        el.style.visibility = come === 1 || go === 1 ? "hidden" : "";
-      }
-      stage.querySelectorAll<HTMLElement>("[data-fit]").forEach((el) => {
-        const room = vh - 76 - Number(el.dataset.fit) * vh;
-        el.style.scale = String(Math.min(1, room / el.offsetHeight));
-      });
-    }
-    const queue = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    const observer = new ResizeObserver(queue);
-    observer.observe(stage);
-    observer.observe(document.body);
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    return () => {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-    };
+      const sizes = cards.map((el) => Math.min(1, (vh - 76 - Number(el.dataset.fit) * vh) / el.offsetHeight));
+      return () => {
+        for (const { el, from, to, at, drift } of props) {
+          const come = 1 - clamp((u - at[0]) / (at[1] - at[0])),
+            go = to ? clamp((u - at[2]) / (at[3] - at[2])) : 0,
+            away = come === 1 || go === 1;
+          el.style.visibility = away ? "hidden" : "";
+          if (away) continue;
+          // Arrive softly, with a slight overshoot; leave gathering speed.
+          const a = come ** 3 - 0.35 * come * come * (1 - come),
+            b = go * go;
+          const x = from[0] * a + (to?.[0] ?? 0) * b + drift * (at[1] - u),
+            y = from[1] * a + (to?.[1] ?? 0) * b,
+            turn = (from[2] ?? 0) * a + (to?.[2] ?? 0) * b;
+          el.style.transform = `translate3d(${x * w}px,${y * vh}px,0) rotate(${turn}deg)`;
+        }
+        cards.forEach((el, i) => (el.style.scale = String(sizes[i])));
+      };
+    });
   }, []);
   return (
     <div className="scene" ref={ref}>
@@ -456,37 +434,33 @@ export function Swing({ children }: { children: React.ReactNode }) {
     const el = ref.current!;
     let angle = 0,
       speed = 0,
-      raf = 0,
       page = scrollY;
-    function step() {
-      raf = 0;
+    const step = () => () => {
       speed += -angle * 0.0042 - speed * 0.014;
       angle += speed;
       el.style.transform = `rotate(${angle}deg)`;
       if (Math.abs(angle) + Math.abs(speed) * 12 > 0.03) wake();
-    }
-    const wake = () => {
-      if (!raf) raf = requestAnimationFrame(step);
     };
+    const wake = () => next(step);
     const tap = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       speed += e.clientX < r.left + r.width / 2 ? -0.55 : 0.55;
       wake();
     };
-    const scroll = () => {
+    const stop = follow(() => {
       const v = scrollY - page;
       page = scrollY;
+      if (!v) return;
       const r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) return;
       speed = Math.max(-0.7, Math.min(0.7, speed + v * 0.0011));
       wake();
-    };
+    });
     el.addEventListener("pointerdown", tap);
-    window.addEventListener("scroll", scroll, { passive: true });
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
+      drop(step);
       el.removeEventListener("pointerdown", tap);
-      window.removeEventListener("scroll", scroll);
     };
   }, []);
   return (
@@ -508,39 +482,26 @@ export function Scroll({ children }: { children: React.ReactNode }) {
       inner = paper.firstElementChild as HTMLElement;
     if (calm()) return;
     track.classList.add("live");
-    let raf = 0;
-    function update() {
-      raf = 0;
+    const points = [...track.querySelectorAll<HTMLElement>("li")];
+    return follow(() => {
       const r = track.getBoundingClientRect(),
-        vh = tall(),
-        full = inner.offsetHeight;
-      const come = 1 - clamp(-r.top / vh / 0.5);
-      roll.style.translate = come ** 3 * 125 + "% 0";
-      roll.style.visibility = come === 1 ? "hidden" : "";
-      const open = span(-r.top, vh * 0.4, vh * 1.35);
-      paper.style.height = full * open + "px";
-      const fit = Math.min(1, (vh * 0.86 - 110) / full);
-      roll.style.setProperty("--fit", String(fit));
-      // Scaling leaves the layout as it was: without this a low screen would lose the roll too early.
-      roll.style.marginBottom = (fit - 1) * full * open + "px";
-      track.querySelectorAll<HTMLElement>("li").forEach((li) =>
-        li.classList.toggle("seen", li.offsetTop + li.offsetHeight * 0.6 < full * open),
-      );
-    }
-    const queue = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    const observer = new ResizeObserver(queue);
-    observer.observe(inner);
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    return () => {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-    };
+        vh = tall();
+      if (r.top > vh * 1.2 || r.bottom < -vh * 0.2) return () => (roll.style.visibility = "hidden");
+      const full = inner.offsetHeight,
+        come = 1 - clamp(-r.top / vh / 0.5),
+        open = span(-r.top, vh * 0.4, vh * 1.35),
+        fit = Math.min(1, (vh * 0.86 - 110) / full),
+        seen = points.map((li) => li.offsetTop + li.offsetHeight * 0.6 < full * open);
+      return () => {
+        roll.style.translate = come ** 3 * 125 + "% 0";
+        roll.style.visibility = come === 1 ? "hidden" : "";
+        paper.style.height = full * open + "px";
+        roll.style.setProperty("--fit", String(fit));
+        // Scaling leaves the layout as it was: without this a low screen would lose the roll too early.
+        roll.style.marginBottom = (fit - 1) * full * open + "px";
+        points.forEach((li, i) => li.classList.toggle("seen", seen[i]));
+      };
+    });
   }, []);
   return (
     <div className="unroll" ref={ref}>

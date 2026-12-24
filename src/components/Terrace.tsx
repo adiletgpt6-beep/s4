@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { calm, clamp, fit, glint, span, type Spark } from "./brush";
+import { drop, follow, next } from "./frame";
 import { tall } from "./screen";
 
 // Behind the couple the sun sets under the guest's finger, fireworks rise,
@@ -24,11 +25,11 @@ export default function Terrace({
       left = pick(".near.left"),
       right = pick(".near.right"),
       words = pick(".words"),
-      cue = pick(".onward");
+      cue = pick(".onward"),
+      dark = stage.querySelector<HTMLElement>(".nightfall");
     track.classList.add("live");
-    let raf = 0,
-      last = 0,
-      next = 0,
+    let last = 0,
+      rocket = 0,
       night = 0,
       shown = true,
       sparks: Spark[] = [];
@@ -36,29 +37,36 @@ export default function Terrace({
     function pose() {
       const vh = tall(),
         u = -track.getBoundingClientRect().top / vh;
-      shown = u < 1.5;
+      // Far below nothing changes any more.
+      if (u > 1.5 && !shown) return;
+      shown = u <= 1.5;
       night = span(u, 0.15, 0.7);
       const fly = clamp((u - 0.35) / 0.95),
         rush = fly * fly,
-        gone = span(u, 0.96, 1.28),
-        away = span(u, 0.06, 0.42);
-      // Weak phones darken in a few steps: every new filter redraws four large pictures.
-      const shadow = light ? Math.round(night * 6) / 6 : night;
-      const shade = `brightness(${1 - shadow * 0.52}) saturate(${1 - shadow * 0.18}) hue-rotate(${-shadow * 14}deg)`;
-      hills.style.transform = `scale(${1 + 0.05 * u + 0.4 * rush})`;
-      front.style.transform = `translateY(${rush * 6}%) scale(${1 + 0.09 * u + 1.7 * rush})`;
-      left.style.transform = `translate(${-u * 9 - rush * 90}%,${u * 5 + rush * 34}%) scale(${1 + 0.16 * u + 0.8 * rush})`;
-      right.style.transform = `translate(${u * 9 + rush * 90}%,${u * 5 + rush * 34}%) scale(${1 + 0.16 * u + 0.8 * rush})`;
-      for (const el of [hills, front, left, right]) {
-        el.style.filter = shadow > 0.01 ? shade : "";
-        el.style.opacity = String(1 - gone);
-      }
-      words.style.transform = `translateY(${-away * 26}%) scale(${1 + away * 0.12})`;
-      words.style.opacity = String(1 - away);
-      cue.style.opacity = String(1 - span(u, 0, 0.15));
-      cue.style.visibility = u > 0.14 ? "hidden" : "";
-      canvas.style.opacity = String(1 - gone);
-      if (night > 0.45 && !light && u < 1.26) wake();
+        stay = String(1 - span(u, 0.96, 1.28)),
+        away = span(u, 0.06, 0.42),
+        shade =
+          night > 0.01 && !light
+            ? `brightness(${1 - night * 0.52}) saturate(${1 - night * 0.18}) hue-rotate(${-night * 14}deg)`
+            : "";
+      return () => {
+        hills.style.transform = `scale(${1 + 0.05 * u + 0.4 * rush})`;
+        front.style.transform = `translateY(${rush * 6}%) scale(${1 + 0.09 * u + 1.7 * rush})`;
+        left.style.transform = `translate(${-u * 9 - rush * 90}%,${u * 5 + rush * 34}%) scale(${1 + 0.16 * u + 0.8 * rush})`;
+        right.style.transform = `translate(${u * 9 + rush * 90}%,${u * 5 + rush * 34}%) scale(${1 + 0.16 * u + 0.8 * rush})`;
+        for (const el of [hills, front, left, right]) {
+          el.style.filter = shade;
+          el.style.opacity = stay;
+        }
+        // One dark veil instead of four filters: they are too much for a weak phone.
+        if (dark) dark.style.opacity = String(night * Number(stay));
+        words.style.transform = `translateY(${-away * 26}%) scale(${1 + away * 0.12})`;
+        words.style.opacity = String(1 - away);
+        cue.style.opacity = String(1 - span(u, 0, 0.15));
+        cue.style.visibility = u > 0.14 ? "hidden" : "";
+        canvas.style.opacity = stay;
+        if (night > 0.45 && !light && u < 1.26) wake();
+      };
     }
     function launch(w: number, h: number) {
       const x = w * (0.16 + Math.random() * 0.68),
@@ -90,15 +98,14 @@ export default function Terrace({
       }
     }
     function draw(now: number) {
-      raf = 0;
       if (document.hidden) return;
       const dt = Math.min(48, now - last) / 16.7;
       last = now;
       const [w, h] = fit(canvas, ctx);
       const active = night > 0.45 && shown;
-      if (active && now > next) {
+      if (active && now > rocket) {
         launch(w, h);
-        next = now + 420 + Math.random() * 620;
+        rocket = now + 420 + Math.random() * 620;
       }
       // Fading the previous frame leaves glowing trails.
       ctx.globalCompositeOperation = "destination-out";
@@ -124,32 +131,20 @@ export default function Terrace({
         ctx.clearRect(0, 0, w, h);
       }
     }
-    function wake() {
-      if (raf) return;
-      raf = requestAnimationFrame(draw);
-    }
-    let queued = 0;
-    const queue = () => {
-      queued ||= requestAnimationFrame(() => {
-        queued = 0;
-        pose();
-      });
-    };
-    pose();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    document.addEventListener("visibilitychange", queue);
+    const wake = () => next(draw);
+    const stop = follow(pose),
+      back = () => next(pose);
+    document.addEventListener("visibilitychange", back);
     return () => {
-      cancelAnimationFrame(raf);
-      cancelAnimationFrame(queued);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      document.removeEventListener("visibilitychange", queue);
+      stop();
+      drop(draw);
+      drop(pose);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [light]);
   return (
     <div className="terrace" ref={ref}>
-      <canvas aria-hidden />
+      <canvas aria-hidden hidden={light} />
       <div className="picture-box" aria-hidden>
         <div className="layer hills" />
         <div className="layer front" />
@@ -160,6 +155,7 @@ export default function Terrace({
       <div className="near right" aria-hidden>
         <i className="sprite vine" />
       </div>
+      {light && <i className="nightfall" aria-hidden />}
       {children}
     </div>
   );

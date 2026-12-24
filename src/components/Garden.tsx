@@ -1,9 +1,36 @@
 import { useEffect, useRef } from "react";
+import { follow } from "./frame";
 import { Car } from "./World";
 
 // The road is traced in the same 400 × 600 coordinates as the painting.
 const road =
   "M100 119 C133 139 208 107 282 130 C336 146 330 175 273 190 C210 207 85 199 81 253 C77 305 229 296 244 334 C257 370 169 374 126 440 C79 520 193 531 286 521";
+/** The same road as points: x, y and the way to them. The browser's own count takes far too long. */
+const points = (() => {
+  const [x, y, ...bends] = road.match(/\d+/g)!.map(Number),
+    line = [[x, y, 0]];
+  for (let i = 0; i < bends.length; i += 6) {
+    const [ax, ay] = line[line.length - 1],
+      [bx, by, cx, cy, dx, dy] = bends.slice(i);
+    for (let k = 1; k <= 40; k++) {
+      const t = k / 40,
+        r = 1 - t,
+        [px, py, way] = line[line.length - 1],
+        nx = r ** 3 * ax + 3 * r * r * t * bx + 3 * r * t * t * cx + t ** 3 * dx,
+        ny = r ** 3 * ay + 3 * r * r * t * by + 3 * r * t * t * cy + t ** 3 * dy;
+      line.push([nx, ny, way + Math.hypot(nx - px, ny - py)]);
+    }
+  }
+  return line;
+})();
+const length = points[points.length - 1][2];
+function along(way: number) {
+  const i = Math.max(1, Math.min(points.length - 1, points.findIndex((p) => p[2] >= way))),
+    [ax, ay, from] = points[i - 1],
+    [bx, by, to] = points[i],
+    k = (way - from) / (to - from);
+  return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k };
+}
 export function Journey({ venue }: { venue: string }) {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -11,95 +38,43 @@ export function Journey({ venue }: { venue: string }) {
       box = track.querySelector<HTMLElement>(".road")!,
       world = track.querySelector<HTMLElement>(".land")!,
       path = track.querySelector("path")!,
-      car = track.querySelector("g")!;
-    const length = path.getTotalLength(),
-      reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const clamp = (v: number) => Math.max(0, Math.min(1, v));
-    let raf = 0;
-    function update() {
-      raf = 0;
+      car = track.querySelector<HTMLElement>(".driver")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches,
+      clamp = (v: number) => Math.max(0, Math.min(1, v));
+    return follow(() => {
       const rect = track.getBoundingClientRect(),
         height = box.offsetHeight;
       if (rect.bottom < 0 || rect.top > innerHeight) return;
-      const t = reduce.matches
-        ? 1
-        : clamp(
-            (innerHeight * 0.5 - height * 0.5 - rect.top) /
-              Math.max(1, rect.height - height),
-          );
-      const progress = clamp((t - 0.055) / 0.765);
-      const s = length * progress,
-        pt = path.getPointAtLength(s),
-        prev = path.getPointAtLength(Math.max(0, s - 1)),
-        next = path.getPointAtLength(s + 1);
-      const dx = next.x - prev.x;
-      const angle = Math.max(
-        -26,
-        Math.min(26, ((next.y - prev.y) * 43) / (dx || 1)),
-      );
-      path.style.strokeDashoffset = String(length - s);
-      car.setAttribute(
-        "transform",
-        "translate(" +
-          pt.x +
-          " " +
-          pt.y +
-          ") rotate(" +
-          angle +
-          ") scale(" +
-          (dx < 0 ? -1 : 1) +
-          " 1)",
-      );
-      // The camera eases out of the house and holds the villa for the final stretch.
-      const z = reduce.matches
-        ? 1
-        : 1.13 + 0.37 * (1 - clamp(t * 5)) + 0.24 * clamp((t - 0.67) * 6);
-      const x = clamp(pt.x / 400),
-        y = clamp(pt.y / 600);
-      world.style.transform =
-        "translate(" +
-        (0.5 - x) * (z - 1) * 100 +
-        "%," +
-        (0.5 - y) * (z - 1) * 100 +
-        "%) scale(" +
-        z +
-        ")";
-      box.classList.toggle("arrived", progress >= 0.995);
-    }
-    function queue() {
-      if (!raf) raf = requestAnimationFrame(update);
-    }
-    path.style.strokeDasharray = String(length);
-    update();
-    const observer = new ResizeObserver(queue);
-    observer.observe(document.body);
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    return () => {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-    };
+      const t = still
+          ? 1
+          : clamp((innerHeight * 0.5 - height * 0.5 - rect.top) / Math.max(1, rect.height - height)),
+        progress = clamp((t - 0.055) / 0.765),
+        { x, y } = along(length * progress),
+        back = along(Math.max(0, length * progress - 1)),
+        ahead = along(Math.min(length, length * progress + 1)),
+        dx = ahead.x - back.x,
+        angle = Math.max(-26, Math.min(26, ((ahead.y - back.y) * 43) / (dx || 1))),
+        // The camera eases out of the house and holds the villa for the final stretch.
+        z = still ? 1 : 1.13 + 0.37 * (1 - clamp(t * 5)) + 0.24 * clamp((t - 0.67) * 6);
+      return () => {
+        path.style.strokeDashoffset = String(1 - progress);
+        // The car is 68 wide on a map of 400.
+        car.style.transform = `translate(${x / 0.68}%,${y / 0.68}%) rotate(${angle}deg) scaleX(${dx < 0 ? -1 : 1})`;
+        world.style.transform = `translate(${(0.5 - x / 400) * (z - 1) * 100}%,${(0.5 - y / 600) * (z - 1) * 100}%) scale(${z})`;
+        box.classList.toggle("arrived", progress >= 0.995);
+      };
+    });
   }, []);
   return (
     <div ref={scene} className="trip">
       <div className="road">
         <div className="land">
           <svg aria-hidden viewBox="0 0 400 600" className="journey">
-            <path
-              d={road}
-              fill="none"
-              stroke="#a85621"
-              strokeWidth="2"
-              opacity=".72"
-            />
-            <g transform="translate(100 119)">
-              <foreignObject x="-34" y="-44" width="68" height="68">
-                <Car />
-              </foreignObject>
-            </g>
+            <path d={road} pathLength="1" fill="none" stroke="#a85621" strokeWidth="2" opacity=".72" />
           </svg>
+          <div className="driver">
+            <Car />
+          </div>
           <span className="destination">{venue}</span>
         </div>
       </div>
@@ -159,6 +134,7 @@ export function Starlight({
       const bounds = canvas.getBoundingClientRect();
       canvas.width = bounds.width;
       canvas.height = bounds.height;
+      canvas.style.visibility = "visible";
       const start = performance.now();
       const count = heart ? (light ? 32 : 76) : light ? 8 : 17;
       const scale = heart ? bounds.width / 52 : 2;
@@ -203,6 +179,7 @@ export function Starlight({
           ctx.fill();
         }
         if (t < 1) frame = requestAnimationFrame(draw);
+        else canvas.style.visibility = "";
       }
       frame = requestAnimationFrame(draw);
     }
@@ -230,7 +207,7 @@ export function Starlight({
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointerdown", tap);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.style.visibility = "";
     };
   }, [light, celebrate]);
   return <canvas aria-hidden ref={ref} className="starlight" />;

@@ -321,16 +321,21 @@ const farewell: Shape = (p, i, seed, u, time) => {
   if (i % 9) p.a = 0;
 };
 
-const vertex = `attribute vec3 at;attribute vec4 tint;attribute float size;uniform vec3 view;varying vec4 c;
-void main(){float k=${EYE.toFixed(1)}/max(.4,${EYE.toFixed(1)}-at.z);gl_Position=vec4(at.x*k*view.x,at.y*k*view.y+view.z,0.,1.);
-gl_PointSize=size*k;c=tint;}`;
+// Every spark is on its way from one place to the next one; `way` tells how far it has come.
+const vertex = `attribute vec3 at,to;attribute vec4 tint,tone;attribute float size,grow;uniform vec3 view;uniform float way;varying vec4 c;
+void main(){vec3 p=mix(at,to,way);float k=${EYE.toFixed(1)}/max(.4,${EYE.toFixed(1)}-p.z);gl_Position=vec4(p.x*k*view.x,p.y*k*view.y+view.z,0.,1.);
+gl_PointSize=mix(size,grow,way)*k;c=mix(tint,tone,way);}`;
 const fragment = `precision mediump float;varying vec4 c;
 void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);float core=exp(-d*14.),glow=exp(-d*3.2)*.2*(1.-d);
 if(d>1.)discard;float a=c.a*(core+max(0.,glow));gl_FragColor=vec4(mix(c.rgb,vec3(1.),core*.45)*a,a*.6);}`;
 
 export type Light = { draw: (u: number, time: number) => void; resize: () => void; close: () => void };
 
-export function taleLight(canvas: HTMLCanvasElement, count: number): Light | null {
+/**
+ * `parts`: for every picture only one part of the sparks gets new places from the processor, and
+ * the graphics chip carries them there until it is their turn again.
+ */
+export function taleLight(canvas: HTMLCanvasElement, count: number, parts: number): Light | null {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
   const program = gl.createProgram()!;
@@ -346,7 +351,9 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
-  const STRIDE = 8,
+  // Two places for each spark, eight numbers each.
+  const PLACE = 8,
+    STRIDE = PLACE * 2,
     data = new Float32Array(count * STRIDE);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
@@ -354,6 +361,9 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
     ["at", 3, 0],
     ["tint", 4, 3],
     ["size", 1, 7],
+    ["to", 3, PLACE],
+    ["tone", 4, PLACE + 3],
+    ["grow", 1, PLACE + 7],
   ] as const) {
     const place = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(place);
@@ -361,7 +371,13 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
   }
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const view = gl.getUniformLocation(program, "view");
+  const view = gl.getUniformLocation(program, "view"),
+    way = gl.getUniformLocation(program, "way"),
+    /** Sparks number j, j + parts, j + 2 * parts... lie next to each other. */
+    amount = (j: number, all: number) => Math.ceil((all - j) / parts),
+    starts = Array.from({ length: parts }, (_, j) =>
+      Array.from({ length: j }, (_, k) => amount(k, count)).reduce((a, b) => a + b, 0),
+    );
   const seeds = Array.from(
     { length: count },
     () => [Math.random(), Math.random(), Math.random(), Math.random()] as Seed,
@@ -380,6 +396,7 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
     two = { ...out };
   let grain = 6,
     alive = count,
+    beat = -1,
     cost = 0;
   function resize() {
     // Soft sparks forgive a small canvas, and a weak phone gains the most from it.
@@ -394,14 +411,16 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
     grain = Math.max(9, (w / 390) * 10.5 * Math.sqrt(9000 / count)) * ratio * (0.6 + 0.4 * fit);
     gl!.uniform3f(view, fit, (fit * w) / h, 0.2);
   }
-  function draw(u: number, time: number) {
-    const started = performance.now();
+  /** New places for one part of the sparks. */
+  function renew(part: number, u: number, time: number, first: boolean) {
     let n = plan.length - 1;
     while (n > 1 && u < plan[n][1]) n--;
     const k = clamp((u - plan[n][1]) / (plan[n][2] - plan[n][1])),
       [next] = plan[n],
-      [last] = plan[n - 1];
-    for (let i = 0, o = 0; i < alive; i++, o += STRIDE) {
+      [last] = plan[n - 1],
+      begin = starts[part] * STRIDE;
+    let o = begin;
+    for (let i = part; i < alive; i += parts, o += STRIDE) {
       const seed = seeds[i];
       two.s = 1;
       next(two, i, seed, u, time);
@@ -423,24 +442,36 @@ export function taleLight(canvas: HTMLCanvasElement, count: number): Light | nul
         a = one.a + (a - one.a) * m + fly * 0.12;
         s = one.s + (s - one.s) * m;
       }
-      data[o] = x;
-      data[o + 1] = y;
-      data[o + 2] = z;
-      data[o + 3] = r;
-      data[o + 4] = g;
-      data[o + 5] = b;
-      data[o + 6] = a;
-      data[o + 7] = s * grain;
+      const to = o + PLACE;
+      if (!first) for (let c = 0; c < PLACE; c++) data[o + c] = data[to + c];
+      data[to] = x;
+      data[to + 1] = y;
+      data[to + 2] = z;
+      data[to + 3] = r;
+      data[to + 4] = g;
+      data[to + 5] = b;
+      data[to + 6] = a;
+      data[to + 7] = s * grain;
+      if (first) for (let c = 0; c < PLACE; c++) data[o + c] = data[to + c];
     }
-    gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, data);
+    gl!.bufferSubData(gl!.ARRAY_BUFFER, begin * 4, data.subarray(begin, o));
+  }
+  function draw(u: number, time: number) {
+    const started = performance.now(),
+      first = ++beat === 0;
     gl!.clearColor(0, 0, 0, 0);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
-    gl!.drawArrays(gl!.POINTS, 0, alive);
+    for (let part = 0; part < parts; part++) {
+      const turn = (beat + part) % parts;
+      if (first || !turn) renew(part, u, time, first);
+      gl!.uniform1f(way, (turn + 1) / parts);
+      gl!.drawArrays(gl!.POINTS, starts[part], amount(part, alive));
+    }
     // A slow phone gets fewer sparks instead of a jerky picture.
     cost += (performance.now() - started - cost) * 0.1;
-    if (cost > 8 && alive > 2400) {
-      alive = Math.max(2400, Math.round(alive * 0.8));
-      cost = 4;
+    if (cost > 5 && alive > 2000) {
+      alive = Math.max(2000, Math.round(alive * 0.8));
+      cost = 2.5;
     }
   }
   resize();

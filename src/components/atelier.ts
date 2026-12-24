@@ -2,6 +2,7 @@ import * as T from "three";
 import { onWeaker, phone, sharpness } from "../lib/device";
 import { hand, special } from "../lib/letters";
 import { diamond } from "./diamond";
+import { drop, follow, next } from "./frame";
 import { glow, stardust } from "./stardust";
 
 const tau = Math.PI * 2;
@@ -220,8 +221,7 @@ export function mount(section: HTMLElement) {
   scene.add(rings.group, dust, rays, wave, star);
   panel.append(canvas);
 
-  let raf = 0,
-    previous = 0,
+  let previous = 0,
     progress = 0,
     target = 0,
     visible = false,
@@ -246,8 +246,9 @@ export function mount(section: HTMLElement) {
     turnQ = new T.Quaternion();
   const clean = new AbortController(),
     signal = clean.signal;
+  const step = (now: number) => () => draw(now);
   const wake = () => {
-    if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw);
+    if (visible && !document.hidden) next(step);
   };
   function size() {
     const w = panel.clientWidth,
@@ -276,7 +277,6 @@ export function mount(section: HTMLElement) {
     }
   }
   function draw(now: number) {
-    raf = 0;
     if (!visible || document.hidden) return;
     const dt = Math.min(100, now - previous);
     adapt(now - previous);
@@ -384,6 +384,8 @@ export function mount(section: HTMLElement) {
   }
   function locate() {
     const r = section.getBoundingClientRect(),
+      // Its soft edges are drawn only while they can be seen.
+      whole = r.top < innerHeight * -0.25 && r.bottom > innerHeight * 1.1,
       before = visible;
     visible = r.top < innerHeight && r.bottom > 0;
     if (!visible) return;
@@ -398,6 +400,7 @@ export function mount(section: HTMLElement) {
     }
     limit = performance.now() + 20000;
     wake();
+    return () => section.classList.toggle("whole", whole);
   }
   function turn() {
     goal += tau;
@@ -471,20 +474,20 @@ export function mount(section: HTMLElement) {
     });
   const resize = new ResizeObserver(() => {
     size();
-    locate();
+    next(locate);
   });
   resize.observe(panel);
-  resize.observe(document.body);
-  window.addEventListener("scroll", locate, { signal, passive: true });
-  window.addEventListener("resize", locate, { signal });
-  document.addEventListener("visibilitychange", locate, { signal });
+  document.addEventListener("visibilitychange", () => next(locate), { signal });
+  let leave = () => {};
   function release() {
     clean.abort();
     resize.disconnect();
     rename.disconnect();
-    cancelAnimationFrame(raf);
+    leave();
+    drop(locate);
+    drop(step);
     canvas.remove();
-    section.classList.remove("live");
+    section.classList.remove("live", "whole");
     scene.traverse((obj) => {
       if (obj instanceof T.Mesh || obj instanceof T.Points) {
         obj.geometry.dispose();
@@ -497,6 +500,6 @@ export function mount(section: HTMLElement) {
   canvas.addEventListener("webglcontextlost", release, { signal });
   section.classList.add("live");
   size();
-  locate();
+  leave = follow(locate);
   return release;
 }
