@@ -164,6 +164,10 @@
 
 /* Nothing but the picture while the film is on; after a stop there is one large button.
    Everything comes back a moment later, never under the finger that has just stopped the film. */
+/* The film's button comes later than the music and stands before it. */
+header > .circle:not(.remote) {
+  order: 1;
+}
 header > .tongue,
 header > a {
   transition:

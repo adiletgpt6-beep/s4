@@ -1,7 +1,11 @@
 /* Every painted picture in one place. Made from the originals by scripts/images.py.
-   The cover chooses its size before the page is drawn, the scenes once the network
-   has been measured (see src/lib/device.ts). */
+   The cover chooses its size before the page is drawn (src/lib/early.ts), the scenes
+   once the network has been measured (src/lib/supplies.ts). */
 :root {
+  /* The envelope from afar: half a kilobyte, there with the first line of the page. */
+  --pic-seal-far: url(data:image/webp;base64,UklGRhYCAABXRUJQVlA4IAoCAADwDwCdASpIAIAAPu1srk+ppiSmrBVakTAdiWdqN1uikYiG51gCRVH7hNjqppe/dto3IvbjRzDGDQU08Y06AJeoRRZ1b3go03BlkNey+nFkfn2nZQU4dEsFmqO2DET4xYWw+TsGJFnNtdPGs3aE5jfGMxQMr2onOHZXUNuEYSapg0Z5/mMIRtnAAP7vSkEXxa0YFbk/SwbsrHqcxmB0to3dEtI8L0H/YkVQlp/Qm8yU0VOyej7vqxf6PNjV9bHrPoLKcihjjm5Lr//uGsSXgeJcII0pOfGlNPXfuUOdHi33paV6Fiy1vYuqqgCNAlXVGnHtkhHt7N82AqHIMlHfdYhJcqJYAkrlYyV29jTNf5yRToqQ1MrKWTXhraOdm/91ERqMJH9xxKVZ8szQbdTUphxBt6JxJfDAMt4V0LtUm4LkIkywL+gRzLviOschYv09hTBzOyjqYMBVubHhEYXRL9sSxNBEqb+IkZcoQMSu/E85MoRevXgBl13SseAqPUl+44NiFBorDxEYnca1jiAahyu4AXLftZHwlEDfgPXKcdHCnTWlTatZmtLbav6o6T7G30qOzl5I6nRzrSso57Tdn8TzeNkELHLWr9Ys/KYN//JglIr8dhuGVFP0OtC4r6XTYu+Vfh22FP/3lKS535mfCGYM9qVIJHkBhsQX3HKVXJ0CfyWyy2GpU8QAAAA=);
+  --pic-seal: url(/seal.webp);
+  --pic-story: url(/film/story.webp);
   --pic-route: url(/route.webp);
   --pic-garden: url(/garden.webp);
   --pic-villa-land: url(/villa-land.webp);
@@ -18,6 +22,7 @@
   --pic-road: url(/road.webp);
 }
 :root[data-cover="lean"] {
+  --pic-seal: url(/lean/seal.webp);
   --pic-garden: url(/lean/garden.webp);
 }
 :root[data-pictures="lean"] {
@@ -38,6 +43,8 @@
 /* The same pictures at half the weight where the browser can read them. */
 @supports (background-image: image-set(url(a.avif) type("image/avif"))) {
   :root {
+    --pic-seal: image-set(url(/seal.avif) type("image/avif"), url(/seal.webp) type("image/webp"));
+    --pic-story: image-set(url(/film/story.avif) type("image/avif"), url(/film/story.webp) type("image/webp"));
     --pic-route: image-set(url(/route.avif) type("image/avif"), url(/route.webp) type("image/webp"));
     --pic-garden: image-set(url(/garden.avif) type("image/avif"), url(/garden.webp) type("image/webp"));
     --pic-villa-land: image-set(url(/villa-land.avif) type("image/avif"), url(/villa-land.webp) type("image/webp"));
@@ -54,6 +61,7 @@
     --pic-road: image-set(url(/road.avif) type("image/avif"), url(/road.webp) type("image/webp"));
   }
   :root[data-cover="lean"] {
+    --pic-seal: image-set(url(/lean/seal.avif) type("image/avif"), url(/lean/seal.webp) type("image/webp"));
     --pic-garden: image-set(url(/lean/garden.avif) type("image/avif"), url(/lean/garden.webp) type("image/webp"));
   }
   :root[data-pictures="lean"] {
@@ -84,13 +92,7 @@ footer:not(.due) {
   --pic-night: none;
   --pic-road: none;
 }
-/* Fetches the first scene while the seal opens, exactly the files it will show. */
-.ahead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0.01;
-  pointer-events: none;
-  background: var(--pic-eve-hills), var(--pic-eve-front), var(--pic-eve-left);
-  background-size: 1px;
+/* The flowers wait until the opening film is on its way. */
+:root:not([data-garden]) {
+  --pic-garden: none;
 }

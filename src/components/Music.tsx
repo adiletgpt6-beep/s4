@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { net } from "../lib/device";
+import { song as track } from "../lib/supplies";
 
 // The song is cut to loop on the beat. The file repeats its first second at the end,
 // so the loop points may sit anywhere inside without an audible seam.
@@ -32,25 +32,14 @@ type Player = {
   close: () => void;
 };
 
-// Fetched and decoded while the guest looks at the seal, so a tap is heard at once.
-const OPENING = "/opening.m4a?v=2";
-let ready: Promise<AudioBuffer> | null = null;
-const prelude = () => {
-  ready ??= fetch(OPENING)
-    .then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.arrayBuffer();
-    })
-    .then((data) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(data));
-  ready.catch(() => {
-    ready = null;
-  });
-  return ready;
-};
-
 function player(onFail: () => void): Player {
-  // "playback" asks for a deep buffer: no crackle while the 3D scenes are busy.
-  const ctx = new AudioContext({ latencyHint: "playback" });
+  // The guest may have broken the seal before the program was there (src/lib/early.ts):
+  // then the sound of the opening is playing already.
+  const early = window.s4!,
+    { melody: heard } = early,
+    // "playback" asks for a deep buffer: no crackle while the 3D scenes are busy.
+    ctx = early.sound ?? new AudioContext({ latencyHint: "playback" });
+  early.sound = early.melody = undefined;
   const session = (navigator as Navigator & { audioSession?: { type: string } })
     .audioSession;
   if (session) session.type = "playback";
@@ -63,6 +52,12 @@ function player(onFail: () => void): Player {
   const volume = channel(ctx.destination, 0),
     singer = channel(volume, 0),
     clip = channel(volume, 1);
+  if (heard) {
+    volume.gain.value = heard.level.gain.value;
+    heard.level.gain.value = 1;
+    heard.level.disconnect();
+    heard.level.connect(clip);
+  }
   const awake = ctx.resume();
   let scene: "song" | "opening" = "song",
     timer = 0,
@@ -70,8 +65,7 @@ function player(onFail: () => void): Player {
     // `zero`: the moment of the song's very first sample.
     voice: { source: AudioBufferSourceNode; level: GainNode; zero: number } | null = null,
     began = 0,
-    melody: { source: AudioBufferSourceNode; level: GainNode; began: number } | null =
-      null;
+    melody = heard;
   const fade = (node: GainNode, to: number, seconds: number) => {
     const g = node.gain,
       t = ctx.currentTime;
@@ -79,16 +73,14 @@ function player(onFail: () => void): Player {
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(to, t + seconds);
   };
-  const load = (file: string) =>
-    fetch(file)
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.arrayBuffer();
-      })
-      .then((data) => ctx.decodeAudioData(data));
-  // The same song at half the weight, for slow networks.
-  const music = load(net() === 1 ? "/lean/song.m4a" : "/song.m4a"),
-    intro = prelude();
+  // The opening itself goes first. The file is copied: decoding takes it away.
+  const music = early.first
+      .then(track.now)
+      .then((file) => ctx.decodeAudioData(file.slice(0)))
+      // Not every phone reads the light one, and a connection may break.
+      .catch(async () => ctx.decodeAudioData(await (await fetch("/lean/song.m4a")).arrayBuffer())),
+    intro = early.voice();
+  music.catch(() => {});
   intro.catch(() => {});
   // The song starts from its first beat when it is first needed.
   const sing = (seconds: number, again = false) =>
@@ -223,8 +215,6 @@ export default function Music({ label }: { label: string }) {
   useEffect(() => {
     // Breaking the seal plays the clip's own sound, unless the guest has switched
     // the sound off. As the envelope opens, it flows into the song.
-    // On a slow network the pictures of the cover go first.
-    const id = setTimeout(() => void prelude().catch(() => {}), net() === 1 ? 1500 : 0);
     const open = () => {
       if (silenced.current) return;
       start.current(true, true);
@@ -241,7 +231,6 @@ export default function Music({ label }: { label: string }) {
     window.addEventListener("s4-open", open);
     window.addEventListener("s4-inside", inside);
     return () => {
-      clearTimeout(id);
       window.removeEventListener("s4-film", film);
       window.removeEventListener("s4-open", open);
       window.removeEventListener("s4-inside", inside);

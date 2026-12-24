@@ -1,0 +1,99 @@
+/* Made by scripts/fonts.py. */
+@font-face {
+  font-family: "Great Vibes";
+  font-weight: 400;
+  font-display: block;
+  src: url(/fonts/script-signs.woff2?1) format("woff2");
+  unicode-range: U+20-23,U+25-3B,U+3D,U+3F-40,U+A0,U+AB,U+B7,U+BB,U+D7,U+2013-2014,U+2018-2019,U+201C-201E,U+2022,U+2026;
+}
+@font-face {
+  font-family: "Great Vibes";
+  font-weight: 400;
+  font-display: block;
+  src: url(/fonts/script-latin.woff2?1) format("woff2");
+  unicode-range: U+41-5A,U+61-7A,U+C0-D6,U+D8-F6,U+F8-FF;
+}
+@font-face {
+  font-family: "Great Vibes";
+  font-weight: 400;
+  font-display: block;
+  src: url(/fonts/script-turkic.woff2?1) format("woff2");
+  unicode-range: U+11E-11F,U+130,U+15E-15F,U+2BC;
+}
+@font-face {
+  font-family: "Great Vibes";
+  font-weight: 400;
+  font-display: block;
+  src: url(/fonts/script-cyrillic.woff2?1) format("woff2");
+  unicode-range: U+401,U+406,U+410-44F,U+451,U+456;
+}
+@font-face {
+  font-family: "Cormorant Infant";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/serif-signs.woff2?1) format("woff2");
+  unicode-range: U+20-23,U+25-3B,U+3D,U+3F-40,U+A0,U+AB,U+B7,U+BB,U+D7,U+2013-2014,U+2018-2019,U+201C-201E,U+2022,U+2026;
+}
+@font-face {
+  font-family: "Cormorant Infant";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/serif-latin.woff2?1) format("woff2");
+  unicode-range: U+41-5A,U+61-7A,U+C0-D6,U+D8-F6,U+F8-FF;
+}
+@font-face {
+  font-family: "Cormorant Infant";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/serif-turkic.woff2?1) format("woff2");
+  unicode-range: U+11E-11F,U+130,U+15E-15F,U+2BC;
+}
+@font-face {
+  font-family: "Cormorant Infant";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/serif-cyrillic.woff2?1) format("woff2");
+  unicode-range: U+401,U+406,U+410-44F,U+451,U+456,U+4B0-4B1;
+}
+@font-face {
+  font-family: "Cormorant Infant";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/serif-steppe.woff2?1) format("woff2");
+  unicode-range: U+492-493,U+49A-49B,U+4A2-4A3,U+4AE-4AF,U+4BA-4BB,U+4D8-4D9,U+4E8-4E9;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/sans-signs.woff2?1) format("woff2");
+  unicode-range: U+20-23,U+25-3B,U+3D,U+3F-40,U+A0,U+AB,U+B7,U+BB,U+D7,U+2013-2014,U+2018-2019,U+201C-201E,U+2022,U+2026;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/sans-latin.woff2?1) format("woff2");
+  unicode-range: U+41-5A,U+61-7A,U+C0-D6,U+D8-F6,U+F8-FF;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/sans-turkic.woff2?1) format("woff2");
+  unicode-range: U+11E-11F,U+130,U+15E-15F;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/sans-cyrillic.woff2?1) format("woff2");
+  unicode-range: U+401,U+406,U+410-44F,U+451,U+456;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/sans-steppe.woff2?1) format("woff2");
+  unicode-range: U+4AE-4AF,U+4BA-4BB,U+4E8-4E9;
+}

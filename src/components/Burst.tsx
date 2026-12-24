@@ -1,6 +1,6 @@
 import { phone } from "../lib/device";
 import { useEffect, useRef, type RefObject } from "react";
-import { calm, clamp, fit, glint, sealY, span } from "./Opening";
+import { calm, clamp, fit, glint, sealY, span } from "./brush";
 
 // Seconds of the film at which light first shows under the flap and it flies open.
 const CRACK = 2.05,

@@ -1,0 +1,72 @@
+[
+ {
+  "family": "script",
+  "file": "/fonts/script-signs.woff2?1",
+  "letters": " !\"#%&'()*+,-./0123456789:;=?@ «·»×–—‘’“”„•…"
+ },
+ {
+  "family": "script",
+  "file": "/fonts/script-latin.woff2?1",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ"
+ },
+ {
+  "family": "script",
+  "file": "/fonts/script-turkic.woff2?1",
+  "letters": "ĞğİŞşʼ"
+ },
+ {
+  "family": "script",
+  "file": "/fonts/script-cyrillic.woff2?1",
+  "letters": "ЁІАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяёі"
+ },
+ {
+  "family": "serif",
+  "file": "/fonts/serif-signs.woff2?1",
+  "letters": " !\"#%&'()*+,-./0123456789:;=?@ «·»×–—‘’“”„•…"
+ },
+ {
+  "family": "serif",
+  "file": "/fonts/serif-latin.woff2?1",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ"
+ },
+ {
+  "family": "serif",
+  "file": "/fonts/serif-turkic.woff2?1",
+  "letters": "ĞğİŞşʼ"
+ },
+ {
+  "family": "serif",
+  "file": "/fonts/serif-cyrillic.woff2?1",
+  "letters": "ЁІАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяёіҰұ"
+ },
+ {
+  "family": "serif",
+  "file": "/fonts/serif-steppe.woff2?1",
+  "letters": "ҒғҚқҢңҮүҺһӘәӨө"
+ },
+ {
+  "family": "sans",
+  "file": "/fonts/sans-signs.woff2?1",
+  "letters": " !\"#%&'()*+,-./0123456789:;=?@ «·»×–—‘’“”„•…"
+ },
+ {
+  "family": "sans",
+  "file": "/fonts/sans-latin.woff2?1",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ"
+ },
+ {
+  "family": "sans",
+  "file": "/fonts/sans-turkic.woff2?1",
+  "letters": "ĞğİŞş"
+ },
+ {
+  "family": "sans",
+  "file": "/fonts/sans-cyrillic.woff2?1",
+  "letters": "ЁІАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяёі"
+ },
+ {
+  "family": "sans",
+  "file": "/fonts/sans-steppe.woff2?1",
+  "letters": "ҮүҺһӨө"
+ }
+]

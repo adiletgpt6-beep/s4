@@ -53,7 +53,9 @@ export default function Tongue({
           <circle cx="12" cy="12" r="8.6" />
           <path d="M3.6 12h16.8M12 3.4c5 5 5 12.2 0 17.2M12 3.4c-5 5-5 12.2 0 17.2" />
         </svg>
-        <span key={lang}>{lang.toUpperCase()}</span>
+        <span key={lang} suppressHydrationWarning>
+          {lang.toUpperCase()}
+        </span>
         <svg className="tick" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
           <path d="M2 4l4 4 4-4" />
         </svg>

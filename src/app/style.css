@@ -160,6 +160,9 @@ h1,
 .guest.long {
   font-size: calc(4.6 * var(--cw));
 }
+.guest:empty {
+  display: none;
+}
 .pulse {
   position: absolute;
   left: 50%;
@@ -690,8 +693,16 @@ footer .signature {
   min-height: calc(100 * var(--svh, 1svh));
   margin: auto;
   width: min(100%, 520px);
-  background: #100a08 var(--pic-rose) center/contain no-repeat;
+  background: #100a08;
   pointer-events: none;
+}
+/* The first moment of the story, until its film is there. */
+.intro.details::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pic-story) center/contain no-repeat;
+  opacity: var(--film, 1);
 }
 .details video {
   object-fit: contain;

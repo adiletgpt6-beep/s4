@@ -1,5 +1,5 @@
 import { phone } from "../lib/device";
-import { clamp, fit, glint, span } from "./Opening";
+import { clamp, fit, glint, span } from "./brush";
 
 type Grain = {
   x: number;
