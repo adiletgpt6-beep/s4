@@ -1,11 +1,12 @@
 /**
  * A guest's way through the invitation: every language, a personal link, the calendar,
- * the reply form, the film mode and the link preview. Works for the template and for its copies.
+ * the reply form, the film mode, the link preview, a slow network and the owner's own link.
+ * Works for the template and for its copies.
  *
  *   npm run build && npx next start -p 3200
  *   BASE_URL=http://localhost:3200 npm test
  *
- * One part alone: npm test -- files | guests | film | flight
+ * One part alone: npm test -- files | guests | film | flight | slow | owner
  *
  * The client admin is answered by the test itself: nothing is ever saved there.
  */
@@ -18,6 +19,7 @@ const BASE = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, ""
 const SRC = join(__dirname, "..", "src");
 const read = (path) => readFileSync(join(SRC, path), "utf8");
 const ID = read("config/invitation-site.ts").match(/INVITATION_SITE_ID: string = "([^"]*)"/)[1];
+const MASTER = readdirSync(join(SRC, "app")).find((name) => name.startsWith("master-"));
 const LANGUAGE = read("config/invitation-site.ts").match(/SITE_LANGUAGE: Lang \| null = (?:"(\w+)"|null)/)[1] || "ky";
 const config = read("config.ts");
 const pair = (key) => JSON.parse(config.match(new RegExp(key + ": (\\[[^\\]]*\\])"))[1]);
@@ -77,6 +79,11 @@ async function files() {
   assert.equal(meta.siteId, ID);
   const page = await (await get("/")).text();
   assert.ok(page.includes(`<html lang="${LANGUAGE}"`), "page language");
+  // The envelope first, the program when its turn has come (scripts/order.mjs).
+  const early = page.indexOf('<script id="early">');
+  assert.ok(early > 0 && early < page.indexOf("<style>") && page.includes('type="s4/program"'), "npm run build has put the page in order");
+  assert.ok(!/<link rel="(stylesheet|preload)"(?![^>]* disabled)[^>]*\.(css|js)/.test(page), "nothing stands in the way of the envelope");
+  assert.ok(!page.includes("master-") && !page.includes("Качество"), "guests are never asked about quality");
   for (const tag of ["og:title", "og:description", "og:image", "twitter:card"]) assert.ok(page.includes(tag), tag);
   const picture = await get("/share.jpg");
   assert.equal(picture.headers.get("content-type"), "image/jpeg");
@@ -109,7 +116,8 @@ async function guest(browser, [lang, width, height, device], index) {
   });
   await page.goto(`${BASE}/?quality=light&lang=${lang}&guest=${encodeURIComponent("Асан")}`);
   await page.waitForFunction((code) => document.documentElement.lang === code && document.title, lang, { timeout: 8000 });
-  await page.waitForTimeout(300);
+  // The rules of six languages for names are a file of their own.
+  await page.waitForFunction(() => document.querySelector(".coverText .guest").textContent, undefined, { timeout: 8000 });
   const couple = ["uz", "tr", "en"].includes(lang) ? LATIN : NAMES;
   assert.equal(await page.locator(".coverText strong").innerText(), couple.join(" & "));
   assert.ok(/Асан|Asan/.test(await page.locator(".coverText .guest").innerText()), "greeting");
@@ -117,11 +125,13 @@ async function guest(browser, [lang, width, height, device], index) {
   await page.waitForTimeout(400);
   await page.locator(".seal").click();
   await page.locator(".skip").click();
-  await page.locator("main").waitFor({ state: "attached" });
+  await page.locator("main").waitFor({ state: "visible" });
   const words = await page.locator("main").innerText();
   assert.ok(!/[{}]|undefined|NaN/.test(words), "unfilled words");
   const calendars = await page.locator(".calendar a").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   assert.equal(calendars.length, 1, "one calendar button");
+  // The first picture of the scene is golden light only, its words come with the next one.
+  await page.waitForFunction(() => document.querySelector(".onward .play").innerText, undefined, { timeout: 3000 });
   assert.equal(await page.locator(".onward .play").innerText(), word("movie", lang), "film button");
   if (ownCalendar) assert.equal(calendars[0], `/calendar/${lang}.ics`);
   else {
@@ -165,7 +175,7 @@ async function film(browser, lang, width, height) {
     await page.waitForTimeout(700);
     await page.locator(".seal").click();
     await page.locator(".skip").click();
-    await page.locator("main").waitFor({ state: "attached" });
+    await page.locator("main").waitFor({ state: "visible" });
   };
   const show = (state, timeout = 10000) =>
     page.waitForFunction((state) => (document.querySelector(".sheet").dataset.movie ?? "") === state, state, { timeout });
@@ -327,6 +337,117 @@ async function grounded(browser) {
   return "painted scenes when the valley cannot be loaded";
 }
 
+/** A slow network: the envelope answers before the program is there, and nothing pushes the page later. */
+async function slow(browser) {
+  const open = async (late, query) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
+      page = await context.newPage(),
+      errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await page.route("https://priglasitelnuiadmin.vercel.app/**", (route) => route.fulfill({ status: 404, headers: cors }));
+    await page.route("**/_next/static/chunks/**", late);
+    await page.goto(`${BASE}/?lang=ru&${query}`, { waitUntil: "commit" });
+    await page.locator(".seal").waitFor();
+    return { context, page, errors };
+  };
+  const later = async (route) => {
+      await new Promise((next) => setTimeout(next, 2500));
+      await route.continue();
+    },
+    ready = (page) => page.evaluate(() => !!window.s4.ready);
+  await Promise.all([
+    (async () => {
+      const { context, page, errors } = await open(later, "phone=1&net=2");
+      await page.waitForTimeout(500);
+      await page.locator(".seal").click();
+      await page.waitForFunction(() => document.querySelector("video").currentTime > 0.1, undefined, { timeout: 2000 });
+      assert.equal(await ready(page), false, "the film starts before the program is there");
+      await page.locator("main").waitFor({ state: "visible", timeout: 20000 });
+      assert.deepEqual(errors, []);
+      await context.close();
+    })(),
+    (async () => {
+      const { context, page, errors } = await open(later, "phone=1&net=2");
+      await page.waitForTimeout(500);
+      await page.locator(".tongue-button").click();
+      assert.equal(await ready(page), false);
+      await page.locator(".tongue-button[aria-expanded=true]").waitFor({ timeout: 9000 });
+      assert.deepEqual(errors, []);
+      await context.close();
+    })(),
+    (async () => {
+      // The rings come when the guest is already behind their place.
+      let come;
+      const word = new Promise((next) => (come = next));
+      const { context, page, errors } = await open(async (route) => {
+        const answer = await route.fetch(),
+          text = await answer.text();
+        if (text.includes("engraving") && text.includes("orbit") && !text.includes("cinema-entry")) await word;
+        await route.fulfill({ response: answer, body: text });
+      }, "phone=2&net=2&valley=off");
+      await page.waitForFunction(() => window.s4.ready);
+      await page.locator(".seal").click();
+      await page.locator(".skip").click();
+      await page.locator("main").waitFor({ state: "visible" });
+      await page.waitForTimeout(1200);
+      const story = () => page.evaluate(() => Math.round(document.querySelector(".story").getBoundingClientRect().top)),
+        live = () => page.locator(".jewel.live").count();
+      await page.evaluate(() => scrollTo({ top: document.querySelector(".story").getBoundingClientRect().top + scrollY + 200, behavior: "instant" }));
+      await page.waitForTimeout(300);
+      const place = await story();
+      come();
+      await page.waitForTimeout(3500);
+      assert.equal(await live(), 0, "the rings wait");
+      assert.equal(await story(), place, "the page stays where the guest reads");
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await page.locator(".jewel.live").waitFor({ timeout: 4000 });
+      assert.deepEqual(errors, []);
+      await context.close();
+    })(),
+  ]);
+  return "slow network";
+}
+
+/** The owner's own link: the same invitation with a choice of quality. */
+async function owner(browser) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }),
+    page = await context.newPage(),
+    errors = [],
+    sent = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route("https://priglasitelnuiadmin.vercel.app/**", (route) => {
+    if (route.request().method() === "POST") sent.push(route.request().postDataJSON().event);
+    return route.fulfill({ status: 404, headers: cors });
+  });
+  await page.goto(`${BASE}/${MASTER}?lang=ru`);
+  for (const [group, level, address] of [
+    [0, "Слабый", "?lang=ru&phone=1"],
+    [1, "Средний", "?lang=ru&phone=1&net=2"],
+    [0, "Авто", "?lang=ru&net=2"],
+  ]) {
+    await page.waitForFunction(() => window.s4?.ready);
+    await page.locator(".choice-of-quality .tab").click();
+    await page.locator(".choice-of-quality fieldset").nth(group).getByText(level).click();
+    await page.waitForURL((url) => url.search === address, { timeout: 8000 });
+  }
+  await page.waitForFunction(() => window.s4?.ready);
+  assert.equal(await page.evaluate(() => window.s4.asked("net")), 2);
+  await page.locator(".seal").click();
+  await page.locator(".skip").click();
+  await page.locator("main").waitFor({ state: "visible" });
+  await page.locator(".choice-of-quality .tab").click();
+  assert.ok((await page.locator(".choice-of-quality dl").innerText()).includes("средний, выбрали вы"));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "page is wider than the screen");
+  assert.deepEqual(sent, [], "the owner's visits are not counted");
+  // The ordinary link knows nothing of all this.
+  await page.goto(`${BASE}/?lang=ru`);
+  await page.waitForFunction(() => window.s4?.ready);
+  assert.equal(await page.locator(".choice-of-quality").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+  return "owner's link " + MASTER;
+}
+
 (async () => {
   let failed = 0;
   const only = process.argv[2],
@@ -350,6 +471,8 @@ async function grounded(browser) {
     await report("grounded", grounded(browser));
     await Promise.all([["ru", 390, 660], ["kk", 320, 568]].map((test) => report("flight " + test, flight(browser, ...test))));
   }
+  if (wants("slow")) await report("slow", slow(browser));
+  if (wants("owner")) await report("owner", owner(browser));
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

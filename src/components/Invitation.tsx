@@ -19,7 +19,12 @@ import Tongue, { Hand } from "./Tongue";
 import { START, useOpening } from "./useOpening";
 
 const wait = (ms: number) => new Promise((next) => setTimeout(next, ms));
-export default function Invitation() {
+export default function Invitation({
+  quiet,
+}: {
+  /** The owner looks at it: visits are not counted. */
+  quiet?: boolean;
+}) {
   const [lang, change] = useState<Lang>(SITE_LANGUAGE ?? "ky"),
     [guest, personalize] = useState(""),
     [stage, show] = useState("cover");
@@ -75,7 +80,7 @@ export default function Invitation() {
       picked.current = true;
       change(l as Lang);
     }
-    trackInvitation("view");
+    if (!quiet) trackInvitation("view");
     const controller = new AbortController();
     readInvitationSettings(controller.signal)
       .then((settings) => {
@@ -94,7 +99,7 @@ export default function Invitation() {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [quiet]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = names + " · " + d.title;
@@ -113,6 +118,8 @@ export default function Invitation() {
     if (!early.tapped) return;
     rush(true);
     breakSeal();
+    // From here on Burst draws the golden light.
+    setTimeout(() => delete document.documentElement.dataset.light, 120);
     const el = video.current!;
     if (!el.paused && el.currentTime) window.dispatchEvent(new CustomEvent("s4-film", { detail: el.currentTime }));
   }, []);
@@ -172,6 +179,8 @@ export default function Invitation() {
     }, 150);
     return () => clearInterval(id);
   }, [cover, open, Inside]);
+  /** The first scene can be seen and used. */
+  const here = open && !!Inside;
   const demo = useDemo();
   const veil = useRef<HTMLDivElement>(null);
   // The film's button stands in the header, but it belongs to the second program.
@@ -203,7 +212,7 @@ export default function Invitation() {
   }
   function breakSeal() {
     window.dispatchEvent(new Event("s4-open"));
-    trackInvitation("open");
+    if (!quiet) trackInvitation("open");
     begin();
   }
   function switchLanguage(l: Lang) {
@@ -252,12 +261,12 @@ export default function Invitation() {
         .filter(Boolean)
         .join(" ")}
     >
-      {demo && (cover || open) && <Demo words={d} lang={lang} />}
+      {demo && (cover || here) && <Demo words={d} lang={lang} />}
       <Burst video={video} stage={stage} />
       <div className="veil-night" ref={veil} aria-hidden />
       <header ref={place}>
         <Tongue lang={lang} order={order} onPick={switchLanguage} />
-        {open && (
+        {here && (
           <a
             href="#rsvp"
             onClick={(e) => {
@@ -334,7 +343,7 @@ export default function Invitation() {
           </div>
         )}
       </div>
-      {open && !Inside && <i className="coming" aria-hidden />}
+      {open && !here && <i className="coming" aria-hidden />}
       {/* While the opening plays, everything behind it is prepared unseen, so that nothing stumbles later. */}
       {!cover && Inside && (
         <Activity mode={open ? "visible" : "hidden"}>

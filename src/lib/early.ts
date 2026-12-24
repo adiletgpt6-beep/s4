@@ -324,6 +324,10 @@ export function early(
     root.dataset.tapped = "waiting";
     const el = video(),
       ctx = s4.sound;
+    el.addEventListener("timeupdate", () => {
+      // The film's own cut is covered by golden light. With the program Burst.tsx looks after that.
+      if (!s4.ready && el.currentTime > 2.85) root.dataset.light = "";
+    });
     el.addEventListener("playing", async () => {
       root.dataset.tapped = "";
       const buffer = await voice().catch(() => {});

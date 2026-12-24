@@ -1,7 +1,8 @@
-import { phone } from "../lib/device";
 import { useEffect, useRef, type RefObject } from "react";
+import { phone } from "../lib/device";
 import { calm, clamp, fit, glint, sealY, span } from "./brush";
 import { drop, next } from "./frame";
+import { START } from "./useOpening";
 
 // Seconds of the film at which light first shows under the flap and it flies open.
 const CRACK = 2.05,
@@ -126,6 +127,7 @@ export default function Burst({
     let last = performance.now(),
       clock = 0,
       trickle = 0,
+      held = 0,
       blown = false,
       bits: Bit[] = [],
       leaves: Leaf[] = [];
@@ -186,9 +188,10 @@ export default function Burst({
           phase: Math.random() * 6.283,
         }));
       }
-      const beam = inside.current
-        ? 0.55 * (1 - clamp(after / 1.1))
-        : 0.55 * clamp((film - CRACK) / 1.4);
+      // The film is over and the first scene is not there yet: the rays calm down.
+      if (film > START - 0.05) held += dt;
+      const beam =
+        0.55 * (inside.current ? 1 - clamp(after / 1.1) : clamp((film - CRACK) / 1.4)) * (1 - 0.7 * span(held, 0.2, 1.4));
       if (beam > 0.01) {
         ctx.globalCompositeOperation = "lighter";
         const r = h * (0.35 + 0.55 * clamp((film - CRACK) / 1.6));
