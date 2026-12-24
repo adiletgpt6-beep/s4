@@ -87,7 +87,9 @@
   left: 0;
   right: 0;
   height: 50.2%;
-  background: #080405;
+  /* Not quite opaque: Chrome skips what an opaque bar hides, and in a WebGL picture it skips
+     the wrong end, so a strip without a picture would show at the bottom. */
+  background: #080405fd;
   transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .lid:first-child {

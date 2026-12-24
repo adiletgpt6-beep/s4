@@ -19,7 +19,7 @@ export function tall() {
   return innerHeight;
 }
 
-/** Keeps the --svh unit used by all styles. */
+/** Keeps the --svh unit used by all styles, and the guest's place when the phone is turned. */
 export function keepScreen() {
   const root = document.documentElement,
     ruler = document.createElement("div");
@@ -27,7 +27,19 @@ export function keepScreen() {
     "position:fixed;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none";
   document.body.append(ruler);
   let wide = 0,
-    high = 0;
+    high = 0,
+    // The scene at the upper edge of the screen and how much of it has gone by.
+    place: [Element, number] | undefined;
+  const remember = () => {
+    // The phone is being turned: the page is still where it was, the scenes are not.
+    if (innerWidth !== wide) return;
+    for (const el of document.querySelectorAll("main > section, footer")) {
+      const box = el.getBoundingClientRect();
+      if (box.bottom < 1 || !box.height) continue;
+      place = [el, -box.top / box.height];
+      return;
+    }
+  };
   const measure = () => {
     const now = ruler.getBoundingClientRect().height;
     if (!now) return;
@@ -36,11 +48,16 @@ export function keepScreen() {
     wide = innerWidth;
     high = now;
     root.style.setProperty("--svh", now / 100 + "px");
+    if (!place?.[0].isConnected) return;
+    const box = place[0].getBoundingClientRect();
+    window.scrollTo({ top: scrollY + box.top + place[1] * box.height, behavior: "instant" });
   };
   measure();
   window.addEventListener("resize", measure);
+  window.addEventListener("scroll", remember, { passive: true });
   return () => {
     window.removeEventListener("resize", measure);
+    window.removeEventListener("scroll", remember);
     ruler.remove();
     root.style.removeProperty("--svh");
   };

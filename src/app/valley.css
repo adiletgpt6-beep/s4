@@ -297,6 +297,14 @@
     0 6px 16px #0b0724a0;
 }
 
+/* The catalogue buttons of the template stand below the words, not on them. */
+.on-demo .scenes :is(.evening, .plate, .silken > p, .silken > div) {
+  transition: translate 0.4s ease;
+}
+.sheet:has(.demo:not(.away)) .scenes :is(.evening, .plate, .silken > p, .silken > div) {
+  translate: 0 min(0px, calc(var(--below) + 1.2 * var(--svh, 1svh) - 66px));
+}
+
 /* The form comes up in front of the moon. */
 .night.lit {
   padding-top: calc(56 * var(--svh, 1svh));
