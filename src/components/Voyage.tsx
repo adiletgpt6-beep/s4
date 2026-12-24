@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { wedding } from "../config";
 import { net, onWeaker, phone } from "../lib/device";
+import { hand, special } from "../lib/letters";
 import { PLAN, span, TRACK, within } from "../valley/plan";
 import type { Voyage as Flight } from "../valley/voyage";
 import { tall } from "./screen";
@@ -96,12 +97,12 @@ export function Valley({
     if (!flight) return;
     let gone = false;
     const serif = '500 40px "Cormorant Infant"',
-      hand = '400 40px "Great Vibes"';
+      own = "400 40px " + hand(he + she);
     void Promise.all(
       [
         [serif, venue],
         [serif, hello],
-        [hand, he + she],
+        [own, he + she],
         ['500 40px "Manrope"', "0123456789."],
       ].map(([font, text]) => document.fonts.load(font, text)),
     )
@@ -119,7 +120,7 @@ export function Valley({
     if (!flight || alive) return;
     const look = () => {
       const first = document.querySelector(".countdown");
-      if (first && first.getBoundingClientRect().top > innerHeight * 1.15) onReady(true);
+      if (first && first.getBoundingClientRect().top > innerHeight * 1.05) onReady(true);
     };
     look();
     addEventListener("scroll", look, { passive: true });
@@ -199,7 +200,9 @@ function fly(flight: Flight, box: HTMLElement) {
     const place = track.getBoundingClientRect(),
       end = footer.getBoundingClientRect().top,
       high = tall(),
-      see = place.top < high * 1.04 && end > 0 && !document.hidden;
+      // The valley dawns behind the letter that comes before it.
+      dawn = 1 - span(place.top, high * 0.9, high * 1.5),
+      see = dawn > 0 && end > 0 && !document.hidden;
     if (see !== seen) {
       seen = see;
       box.style.visibility = scenes.style.visibility = see ? "visible" : "hidden";
@@ -223,7 +226,7 @@ function fly(flight: Flight, box: HTMLElement) {
     const cover = Math.max(0, 1 - high / canvas.clientHeight);
     bars += (cover - bars) * (was === -9 ? 1 : 1 - Math.exp(-gap * 0.006));
     flight.cover(bars);
-    box.style.opacity = span(end, high * 0.15, high * 0.95).toFixed(3);
+    box.style.opacity = Math.min(dawn, span(end, high * 0.15, high * 0.95)).toFixed(3);
     if (!flight.lost()) {
       const picture = flight.draw(m, now / 1000);
       words(picture);
@@ -443,7 +446,7 @@ export function Voyage({
             {d.save} ↗
           </a>
         </div>
-        <h2 className="moment above" data-at={`${STOPS[0][0] - 0.12} ${STOPS[4][1]}`}>
+        <h2 className={"moment above" + (special(d.plan) ? " plain" : "")} data-at={`${STOPS[0][0] - 0.12} ${STOPS[4][1]}`}>
           {d.plan}
         </h2>
         {events.map((title, i) => (
@@ -479,7 +482,7 @@ export function Voyage({
           </a>
         </div>
         <div className="moment silken" data-at={`${PLAN.silk[0] - 0.04} ${PLAN.silk[1]} .14`}>
-          <h2>{d.dress}</h2>
+          <h2 className={special(d.dress) ? "plain" : undefined}>{d.dress}</h2>
           <p>{d.palette}</p>
           <div>
             {wedding.colors.map((color) => (

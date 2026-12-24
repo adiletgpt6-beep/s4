@@ -1,5 +1,6 @@
 import * as T from "three";
 import { onWeaker, phone, sharpness } from "../lib/device";
+import { hand, special } from "../lib/letters";
 import { diamond } from "./diamond";
 import { glow, stardust } from "./stardust";
 
@@ -175,7 +176,7 @@ function inscription() {
     write(names: string) {
       const ctx = canvas.getContext("2d")!;
       ctx.clearRect(0, 0, 2048, 128);
-      ctx.font = '700 112px "Great Vibes", cursive';
+      ctx.font = `700 ${special(names) ? 88 : 112}px ${hand(names)}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (const [shift, color] of [
@@ -461,7 +462,7 @@ export function mount(section: HTMLElement) {
     subtree: true,
   });
   document.fonts
-    .load('92px "Great Vibes"', title.textContent || "")
+    .load("700 92px " + hand(title.textContent || ""), title.textContent || "")
     .catch(() => {})
     .then(() => {
       if (signal.aborted) return;

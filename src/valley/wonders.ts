@@ -1,5 +1,6 @@
 /** Balloons, paper lanterns, the golden date, living silk and the sign of the restaurant. */
 import * as T from "three";
+import { hand } from "../lib/letters";
 import type { Pack } from "./pack";
 import type { World } from "./world";
 import { air } from "./light";
@@ -81,10 +82,11 @@ vec4 fly(vec4 s){
 attribute vec3 b;attribute vec4 seed;uniform vec3 lo,size;varying vec3 c;${path}
 void main(){
  vec4 f=fly(seed);
- vec3 q=(position*size+lo)*(1.5+seed.z)*step(.01,f.w);
+ // Far away and right after the start a lantern is small, never dark.
+ vec3 q=(position*size+lo)*(1.5+seed.z)*sqrt(f.w);
  float lean=.13*sin(time*.9+seed.x*40.);
  q.x+=q.y*lean;
- c=b*(.86+.14*sin(time*5.+seed.y*50.))*f.w;
+ c=b*(.9+.1*sin(time*5.+seed.y*50.))*(.72+.28*f.w);
  gl_Position=projectionMatrix*viewMatrix*vec4(f.xyz+q,1.);
 }`,
       fragmentShader: `varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}`,
@@ -546,15 +548,16 @@ export function board(at: number[]) {
           x.fillText(text, 228, y);
         },
         serif = (size: number) => `500 ${size}px "Cormorant Infant", Georgia, serif`,
-        hand = (size: number) => `400 ${size}px "Great Vibes", "Cormorant Infant", cursive`;
+        script = hand(names.join("")),
+        own = (size: number) => `400 ${size}px ${script}`;
       x.fillStyle = "#fffaf0";
       x.fillRect(0, 0, 456, 612);
       x.textAlign = "center";
       x.textBaseline = "middle";
       put(hello, serif, 46, 196);
-      put(names[0], hand, 92, 292, "#a4573f");
+      put(names[0], own, 92, 292, "#a4573f");
       put("&", serif, 54, 362, "#c98f4d");
-      put(names[1], hand, 92, 430, "#a4573f");
+      put(names[1], own, 92, 430, "#a4573f");
       put(date, serif, 40, 512);
       map.needsUpdate = true;
     },

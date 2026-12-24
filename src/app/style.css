@@ -141,6 +141,14 @@ h1,
   font: 400 calc(12 * var(--cw))/1.32 var(--script);
   margin: 10px auto 0;
 }
+/* Names with letters that the script font does not have. */
+.plainly {
+  --script: var(--serif);
+}
+.plainly strong,
+.plainly .signature {
+  font-size: calc(9.4 * var(--cw));
+}
 .guest {
   display: block;
   font: 500 calc(6.2 * var(--cw))/1.15 var(--serif);
@@ -426,6 +434,9 @@ main {
 .hero h1 {
   font: 400 calc(16 * var(--cw))/1.04 var(--script);
   margin: calc(5 * var(--cw)) 0 calc(3 * var(--cw));
+}
+.plainly .hero h1 {
+  font-size: calc(13.6 * var(--cw));
 }
 .hero em {
   display: block;

@@ -145,6 +145,9 @@ def rose_fine(outer=6, middle=5, nu=5, nv=4, bud=14):
         for k in range(n):
             t = (k + 0.37 * ring) * TAU / n + q.uniform(-0.09, 0.09)
             p.add(petal(t, half * q.uniform(0.94, 1.08), r0, r1 * q.uniform(0.95, 1.05), z0, z1 * q.uniform(0.93, 1.06), curl * q.uniform(0.8, 1.3)), "#ffffff")
+    # The bottom of the bud: nobody looks through a rose.
+    a = np.arange(7) * TAU / 7
+    p.add((np.concatenate([[[0, 0, 0.4]], np.stack([0.24 * np.cos(a), 0.24 * np.sin(a), 0 * a + 0.31], 1)]), np.array([[0, 1 + k, 1 + (k + 1) % 7] for k in range(7)])), "#ffffff")
     v, f, *_ = p.arrays()
     return v, f
 

@@ -26,8 +26,8 @@ vec3 mood(vec3 a,vec3 b,float z){
  vec3 dark=mix(b.b*vec3(.6,.7,1.)*.94,b,smoothstep(wake-5.,wake+5.,z));
  vec3 c=mix(a,dark,smoothstep(0.,1.,night));
  float d=dusk*(1.-night*.6);
- c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.08,.84,.98),.28*d);
- return c*mix(vec3(1.),vec3(1.05,.83,.9),d);
+ c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.06,.9,1.),.24*d);
+ return c*mix(vec3(1.),vec3(1.03,.89,.95),d);
 }`;
 const PLACE = `
 varying vec3 tint;varying float mist;varying vec3 world;

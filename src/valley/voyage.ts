@@ -31,8 +31,9 @@ const day = line(
   [0, 0.02, 0.1, 0.16, 0.32, 0.55, 0.74, 0.86, 1, 1.001],
 );
 
-type Pose = { eye: T.Vector3; at: T.Vector3; shift: number };
-const pose = (): Pose => ({ eye: new T.Vector3(), at: new T.Vector3(), shift: 0 });
+/** Where the camera stands, what it looks at, and how far the picture is moved up and to the left. */
+type Pose = { eye: T.Vector3; at: T.Vector3; shift: number; side: number };
+const pose = (): Pose => ({ eye: new T.Vector3(), at: new T.Vector3(), shift: 0, side: 0 });
 
 export type Voyage = Awaited<ReturnType<typeof embark>>;
 export async function embark(o: {
@@ -154,7 +155,11 @@ export async function embark(o: {
     marks = views.map((v) => track.near(v.x, v.z));
   let aspect = 0.46,
     wide = 0.27,
-    high = 0.589;
+    high = 0.589,
+    /** A low screen: words and things have to share less height. */
+    low = 0,
+    /** A phone turned sideways: the card stands beside the scene, not under it. */
+    beside = 0;
   /** How far to stand so that something of w × h metres takes this part of the screen. */
   const away = (w: number, h: number, part = 0.9, tall = 0.6) => Math.max(w / 2 / part / wide, h / 2 / tall / high);
   const parked = marks.map((s) => s + 12.5),
@@ -184,7 +189,7 @@ export async function embark(o: {
     p.eye.y += 3.5;
     track.at(s + 8.5, p.at);
     p.at.y += 1.5;
-    p.shift = 0;
+    p.shift = p.side = 0;
   };
   type Shot = (p: Pose, m: number) => void;
   // [the shot is alone on the screen from, to, what it shows]
@@ -196,7 +201,7 @@ export async function embark(o: {
         const k = clamp((m + 0.9) / 1.1);
         p.eye.set(5 - 4 * k, 31 - 9 * k, 40 - 6 * k);
         p.at.set(0, 13 - 3 * k, -40);
-        p.shift = 0;
+        p.shift = p.side = 0;
       },
     ],
     [
@@ -207,6 +212,7 @@ export async function embark(o: {
         p.eye.set(0.5 * Math.sin((k - 0.4) * 2.4), ring.y + 0.42 - 0.3 * k, ring.z + away(4.1, 4.3, 0.97, 0.6) + 0.7 - 1.2 * k);
         p.at.set(0, ring.y + 0.04, ring.z);
         p.shift = 0.06;
+        p.side = 0;
       },
     ],
     [D0 - 0.06, D1, chase],
@@ -224,7 +230,8 @@ export async function embark(o: {
         p.eye.addVectors(stages[k], v);
         p.eye.y = stages[k].y + 2.5 - 0.5 * t;
         p.at.copy(stages[k]).y += 1.75;
-        p.shift = 0.115;
+        p.shift = 0.115 - 0.075 * beside;
+        p.side = 0.17 * beside;
       },
     ]),
     [
@@ -239,6 +246,7 @@ export async function embark(o: {
         p.at.copy(gate);
         p.at.y += 3.3;
         p.shift = 0.02;
+        p.side = 0;
       },
     ],
     [
@@ -246,9 +254,11 @@ export async function embark(o: {
       H1,
       (p, m) => {
         const k = span(m, H0 - 0.3, H1);
-        p.eye.set(-1.6 + 1.9 * k, house.y + 3.5 - 0.7 * k, house.z + 27 - 6.5 * k);
+        p.eye.set(-1.6 + 1.9 * k, house.y + 3.5 - 0.7 * k, house.z + 29 - 5 * k);
         p.at.set(house.x, house.y + 3.5 - 0.4 * k, house.z);
-        p.shift = 0.02 + 0.17 * span(m, H0, H0 + 0.25);
+        // Above the card there is the house, and above the house the sky for the fireworks.
+        p.shift = 0.02 + 0.075 * span(m, H0, H0 + 0.25) * (1 - beside);
+        p.side = 0.24 * beside * span(m, H0 - 0.15, H0 + 0.25);
       },
     ],
     [
@@ -256,9 +266,10 @@ export async function embark(o: {
       S1,
       (p, m) => {
         const k = clamp((m - S0 + 0.2) / (S1 - S0 + 0.4));
-        p.eye.set(bar[0] + 1.3 - 2.6 * k, bar[1] + 2.3, bar[2] + away(5.1, 5.9, 0.97, 0.62) - 0.6 * k);
+        p.eye.set(bar[0] + 1.3 - 2.6 * k, bar[1] + 2.3, bar[2] + away(5.1, 5.9, 0.97, 0.62 - 0.08 * low) - 0.6 * k);
         p.at.set(bar[0], bar[1] + 2.75, bar[2]);
-        p.shift = 0.06;
+        p.shift = 0.06 - 0.037 * low;
+        p.side = 0;
       },
     ],
     [
@@ -269,7 +280,7 @@ export async function embark(o: {
         const k = span(m, S1, S1 + 1.6);
         p.eye.set(bar[0] + 9 + 3 * k, house.y + 7.5 + 5 * k, house.z + 41 - 7 * k);
         p.at.copy(p.eye).add(v.set(0.17, 0.27 + 0.06 * k, -1));
-        p.shift = 0;
+        p.shift = p.side = 0;
       },
     ],
   ];
@@ -280,6 +291,7 @@ export async function embark(o: {
     out.eye.lerpVectors(a.eye, b.eye, k);
     out.at.lerpVectors(a.at, b.at, k);
     out.shift = a.shift + (b.shift - a.shift) * k;
+    out.side = a.side + (b.side - a.side) * k;
   };
   function frame(m: number) {
     let i = shots.findIndex(([, to]) => m <= to);
@@ -331,6 +343,8 @@ export async function embark(o: {
     // A phone held upright sees a tall picture, a wide window gets a calmer lens.
     camera.fov = 61 - 24 * clamp((aspect - 0.62) / 0.7);
     camera.aspect = aspect;
+    low = clamp((aspect - 0.47) / 0.09);
+    beside = clamp((aspect - 1.05) / 0.25);
     high = Math.tan((camera.fov * Math.PI) / 360);
     wide = high * aspect;
     // The date is as wide as the screen allows at the moment when the car is nearest to it.
@@ -383,7 +397,7 @@ export async function embark(o: {
     sky.turn(hour);
 
     // The valley grows out of the page.
-    air.front.value = 44 - 330 * clamp((m + 0.62) / 0.95) ** 1.7;
+    air.front.value = 44 - 330 * clamp((m + 1.16) / 1.2) ** 1.5;
     const s = drive(m);
     track.at(s, spot);
     // Lamps wake up as the car comes near; in front of the house all at once.
@@ -402,7 +416,7 @@ export async function embark(o: {
     P.eye.y = Math.max(P.eye.y, world.height(P.eye.x, P.eye.z) + 1.1);
     camera.position.copy(P.eye);
     camera.lookAt(P.at);
-    camera.setViewOffset(W, H, 0, (P.shift + hidden / 2) * H, W, H);
+    camera.setViewOffset(W, H, P.side * W, (P.shift + hidden / 2) * H, W, H);
     camera.updateMatrixWorld();
 
     // The wreath opens its roses.
@@ -433,7 +447,7 @@ export async function embark(o: {
     v.copy(ahead).setY(0).normalize();
     birds.uniforms.center.value.copy(P.eye).addScaledVector(v, 27);
     birds.uniforms.center.value.y += 5.6;
-    fleet.group.visible = m > -0.5;
+    fleet.group.visible = m > -1.2;
     fleet.drift(time);
     rain.uniforms.eye.value.copy(P.eye);
     rain.uniforms.gust.value = m * 2.2;
@@ -461,10 +475,15 @@ export async function embark(o: {
     gold.play(air.time.value);
     const busy = show.play(air.time.value, (H * dots) / 2 / high);
     world.cull(P.eye, ahead);
-    world.sets.lamps.group.position.y = -4.5 * (1 - span(m, -0.35, 0.15));
-    world.sets.farms.group.position.y = -9 * (1 - span(m, -0.3, 0.2));
-    const flat = m < 0.3 ? Math.max(0.001, span(m, -0.32, 0.12)) : 1;
-    for (const k of ["villa", "gate", "silk", "welcome", "ceremony", "dinner", "concert", "cake"]) world.sets[k].group.scale.y = flat;
+    world.sets.lamps.group.position.y = -4.5 * (1 - span(m, -0.95, -0.5));
+    world.sets.farms.group.position.y = -9 * (1 - span(m, -0.85, -0.45));
+    // The buildings rise one after another, the nearest first.
+    ["welcome", "ceremony", "dinner", "concert", "cake", "gate", "silk", "villa"].forEach((k, i) => {
+      const { group } = world.sets[k],
+        up = span(m, -1.1 + i * 0.07, -0.75 + i * 0.07);
+      group.visible = up > 0.02;
+      group.scale.y = Math.max(0.02, up);
+    });
 
     renderer.clear();
     sky.paint(renderer, camera, 0.062 + 0.03 * span(m, S1, S1 + 1));
@@ -544,8 +563,8 @@ export async function embark(o: {
     /** A firework in this place of the screen. */
     launch(x: number, y: number, wide_ = 1, love = false, wait = 0) {
       const depth = 95;
-      goal.set(x * wide * depth, (y - 2 * P.shift - hidden) * high * depth, -depth).applyMatrix4(camera.matrixWorld);
-      from.set(x * wide * depth * 0.8, -high * depth * 0.95, -depth).applyMatrix4(camera.matrixWorld);
+      goal.set((x + 2 * P.side) * wide * depth, (y - 2 * P.shift - hidden) * high * depth, -depth).applyMatrix4(camera.matrixWorld);
+      from.set((x * 0.8 + 2 * P.side) * wide * depth, -high * depth * 0.95, -depth).applyMatrix4(camera.matrixWorld);
       right.set(1, 0, 0).transformDirection(camera.matrixWorld);
       show.launch(from, goal, right, 15 * wide_ * Math.min(1.2, wide / 0.27), air.time.value + wait, love);
     },

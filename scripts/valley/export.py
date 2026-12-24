@@ -107,7 +107,7 @@ def grade(c, mood):
     return stage.grade(np.asarray(c, float), mood)
 
 
-def cleaned(part, light_, hidden):
+def cleaned(part, light_, hidden, least=0.3):
     """Points under roses and pearls take the light of their neighbours."""
     v, f, albedo, glow, _ = part.arrays()
     if hidden is None or not hidden.any():
@@ -132,8 +132,8 @@ def cleaned(part, light_, hidden):
     out[hidden > 0] = (L * base)[hidden > 0]
     # Deep between the flowers some light from the petals always remains.
     y, usual = grey(out / base), np.median(grey(light_ / base)[hidden == 0])
-    weak = (y < 0.3 * usual) & (glow.max(1) <= 0)
-    out[weak] = (out * (0.6 + 0.4 * y / usual)[:, None] + base * usual * np.array([1.0, 0.95, 0.9]) * (0.3 - y / usual)[:, None])[weak]
+    weak = (y < least * usual) & (glow.max(1) <= 0)
+    out[weak] = (out * (0.6 + 0.4 * y / usual)[:, None] + base * usual * np.array([1.0, 0.95, 0.9]) * (least - y / usual)[:, None])[weak]
     return out
 
 
@@ -213,7 +213,7 @@ lights = [{name: np.maximum(d["set/" + name], 0) for name in world} for _, d in 
 where = {name: m for name, (_, m) in scene.sets().items()}
 for name, part in world.items():
     pivot = tuple(where[name][:3, 3]) if name in ("wreath", "welcome", "ceremony", "dinner", "concert", "cake", "gate", "silk", "villa") else (0, 0, 0)
-    add_set(name, part, [grade(cleaned(part, lights[k][name], AO["hidden/" + name]), m) for k, (m, _) in enumerate(MOODS)], pivot)
+    add_set(name, part, [grade(cleaned(part, lights[k][name], AO["hidden/" + name], 0.62 if name == "wreath" else 0.4), m) for k, (m, _) in enumerate(MOODS)], pivot)
 r = land.ridges()
 lights[0]["ridges"], lights[1]["ridges"] = E["set/ridges"], N["set/ridges"]
 
@@ -245,7 +245,11 @@ rv, rf = r.arrays()[:2]
 add_set("ridges", r, [snowy(rv, rf, grade(E["set/ridges"] * 0.72, "evening")), grade(N["set/ridges"], "night")])
 
 # Small models that are copied.
-better = {name: (make(), np.repeat(AO["tone/" + name][:, None], 3, 1)) for name, make in plants.FINE.items()}
+better = {}
+for name, make in plants.FINE.items():
+    geo, tone = make(), AO["tone/" + name]
+    tone = np.concatenate([tone, np.full(len(geo[0]) - len(tone), 0.5)])      # the bottom of the bud
+    better[name] = geo, np.repeat(tone[:, None], 3, 1)
 for name, (geo, tone) in {**plants.MODELS, **better}.items():
     part = Part().add(geo, tone)
     v, f, *_ = part.arrays()

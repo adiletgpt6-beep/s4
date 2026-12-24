@@ -24,6 +24,16 @@
   height: 0;
 }
 
+/* The dark story melts into the valley that dawns behind the letter. */
+.flying .tale.live {
+  mask-image: linear-gradient(
+    transparent,
+    black calc(26 * var(--svh, 1svh)),
+    black calc(100% - 12 * var(--svh, 1svh)),
+    transparent
+  );
+}
+
 /* A tall empty track: scrolling along it moves the camera. */
 .voyage {
   position: relative;
@@ -136,6 +146,35 @@
     0 1px 2px #47204a,
     0 0 20px #47204ac0;
 }
+/* Kyrgyz and Kazakh titles: the script font lacks their letters. */
+.scenes h2.plain,
+.plainly .scenes .above,
+.plainly .silken h2 {
+  font: italic 500 clamp(28px, 8.4 * var(--cw), 42px)/1.15 var(--serif);
+}
+/* A soft shade under the words, so that they are easy to read on every ground. */
+.scenes .above:before,
+.evening:before,
+.silken:before,
+.silken:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -60px 0 -34px;
+  background: radial-gradient(closest-side, #38183d80, #38183d4d 45%, #38183d00);
+}
+.evening:before {
+  inset: -34px 8% 24px;
+  background: radial-gradient(closest-side, #4a220c8c, #4a220c57 45%, #4a220c00);
+}
+.silken:before {
+  inset: -60px 0 auto;
+  height: calc(94px + clamp(38px, 11 * var(--cw), 56px));
+}
+.silken:after {
+  inset: auto 0 34px;
+  height: 118px;
+}
 .plate {
   left: 4.5%;
   right: 4.5%;
@@ -239,7 +278,7 @@
   font: 400 clamp(38px, 11 * var(--cw), 56px)/1.1 var(--script);
 }
 .silken p {
-  margin: 4px 0 auto;
+  margin: auto 0 16px;
   max-width: 330px;
   padding: 0 14px;
   font: italic 500 19px/1.25 var(--serif);
@@ -268,6 +307,19 @@
 }
 
 /* Low screens and phones turned sideways. */
+@media (max-height: 700px) {
+  .evening {
+    bottom: calc(var(--below) + 1.2 * var(--svh, 1svh));
+  }
+  .evening p {
+    margin-bottom: 7px;
+    font-size: 22px;
+  }
+  .silken p {
+    margin-bottom: 11px;
+    font-size: 17.5px;
+  }
+}
 @media (max-height: 620px) {
   .plate {
     padding: 11px 16px 9px;
@@ -307,12 +359,14 @@
   .plate ol {
     display: none;
   }
-  .address p br {
-    display: none;
-  }
   .scenes .above,
   .silken h2 {
     font-size: 30px;
+  }
+  .scenes h2.plain,
+  .plainly .scenes .above,
+  .plainly .silken h2 {
+    font-size: 25px;
   }
   .evening {
     display: flex;

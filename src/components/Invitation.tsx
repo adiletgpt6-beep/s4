@@ -19,6 +19,7 @@ import { calendarLink } from "../lib/event";
 import { SITE_LANGUAGE } from "../config/invitation-site";
 import { filmLevel, lean, measureNet, net, phone, watchFrames } from "../lib/device";
 import { address } from "../lib/guest";
+import { special } from "../lib/letters";
 import { readInvitationSettings, trackInvitation } from "../lib/invitation-replies";
 import Tale from "./Tale";
 import Tongue, { Hand } from "./Tongue";
@@ -316,7 +317,7 @@ export default function Invitation() {
   const calendar = calendarLink(lang, open ? navigator.userAgent : "");
   return (
     <div
-      className={["sheet", light && "light", demo && "on-demo"].filter(Boolean).join(" ")}
+      className={["sheet", light && "light", demo && "on-demo", special(names) && "plainly", alive && "flying"].filter(Boolean).join(" ")}
       data-movie={movie.show || undefined}
     >
       {demo && (cover || open) && <Demo words={d} lang={lang} />}

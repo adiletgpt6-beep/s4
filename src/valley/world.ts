@@ -32,6 +32,7 @@ const FUR: Record<string, [number, number, number, number]> = {
   cypress: [17, 0.52, 0.17, 0.42],
   olive: [10, 0.4, 0.15, 1.1],
   bush: [90, 0.25, 0.15, 0.9],
+  vine: [13, 0.34, 0.2, 0.9],
 };
 type Tree = { x: number; z: number; wide: number; size: number; forms: [T.InstancedBufferAttribute, number][] };
 export type Set3 = { group: T.Group; bloom: T.IUniform<number>; top: T.Vector3 };
@@ -176,7 +177,7 @@ float bend(float v){
   await rest();
 
   /** Leaves that stand out of a crown: a triangle each, lit like the nearest point of the crown. */
-  function fur(t: (typeof book.trees)[string], kind: string) {
+  function fur(t: Shape & Pick<(typeof book.trees)[string], "w">, kind: string) {
     const [many, long, thick, out] = FUR[kind],
       body = real(t),
       p = body.getAttribute("position"),
@@ -231,6 +232,36 @@ float bend(float v){
     g.setAttribute("id", new T.Float32BufferAttribute(id, 1));
     g.setAttribute("tone", new T.Float32BufferAttribute(tone, 1));
     g.setAttribute("sway", bytes(Uint8Array.from(move), 1));
+    return g;
+  }
+
+  /** A plant close by: its smooth body with leaves on it. */
+  function leafy(m: (typeof book.plants)[string], kind: string) {
+    const hair = fur(m, kind),
+      n = m.p[2],
+      at = hair.getAttribute("position"),
+      id = hair.getAttribute("id"),
+      tone = hair.getAttribute("tone"),
+      body = read(m.p),
+      place = new Float32Array((n + at.count) * 3),
+      g = new T.BufferGeometry();
+    for (let i = 0; i < n * 3; i++) place[i] = body[i] / 65535;
+    for (let i = 0; i < at.count; i++)
+      for (let c = 0; c < 3; c++) place[(n + i) * 3 + c] = (at.getComponent(i, c) - m.lo[c]) / m.size[c];
+    g.setAttribute("position", new T.BufferAttribute(place, 3));
+    for (const k of ["a", "b"] as const) {
+      const from = read(m[k]),
+        out = new Uint8Array((n + at.count) * 3);
+      out.set(from);
+      for (let i = 0; i < at.count; i++)
+        for (let c = 0; c < 3; c++) out[(n + i) * 3 + c] = Math.min(255, from[id.getX(i) * 3 + c] * (1.08 + tone.getX(i)));
+      g.setAttribute(k, bytes(out, 3));
+    }
+    const sway = new Uint8Array(n + at.count);
+    sway.set(read(m.w));
+    for (let i = 0; i < at.count; i++) sway[n + i] = sway[id.getX(i)];
+    g.setAttribute("sway", bytes(sway, 1));
+    g.setIndex([...read(m.i), ...Array.from({ length: at.count }, (_, i) => n + i)]);
     return g;
   }
 
@@ -317,12 +348,13 @@ float bend(float v){
       g.setAttribute("sway", bytes(read(s.w), 1));
       return g;
     };
-    const base = dress(m),
-      plain = m.far && dress(m.far),
+    const kind = name.slice(0, -1),
+      rows = kind === "vine" && strong,
+      base = rows ? leafy(m, kind) : dress(m),
+      plain = m.far ? dress(m.far) : rows ? dress(m) : undefined,
       at = read(m.at),
       sa = read(m.sa),
       sb = read(m.sb),
-      kind = name.slice(0, -1),
       n = m.at[2],
       deep = kind === "vine" ? 40 : 12,
       skin = (s: Shape) =>
@@ -334,10 +366,10 @@ float bend(float v){
             span: { value: vec(m.span) },
             kind: { value: new T.Vector2(m.from[4], m.span[4]) },
           },
-          kind !== "vine",
+          kind !== "vine" || strong,
         ),
       look = skin(m),
-      lookFar = m.far && skin(m.far);
+      lookFar = m.far ? skin(m.far) : look;
     const parts = new Map<number, number[]>();
     for (const i of spread(n)) {
       const key = Math.floor(((at[i * 5 + 2] / 65535) * m.span[2] + m.from[2]) / deep);
@@ -372,7 +404,7 @@ float bend(float v){
         const mesh = new T.Mesh(g, i ? lookFar : look);
         mesh.frustumCulled = false;
         root.add(mesh);
-        const edge = strong ? 13 : 5;
+        const edge = rows ? 44 : strong ? 13 : 5;
         bands.push({
           levels: [{ g, until: plain && !i ? edge : Infinity }],
           mesh,

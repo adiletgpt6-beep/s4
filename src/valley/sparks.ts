@@ -159,7 +159,7 @@ void main(){
  float d=length(v.xyz);
  a=smoothstep(.55,1.5,d)*smoothstep(17.,11.,d)*step(seed.w,power);
  c=mix(vec3(.98,.68,.64),vec3(1.,.93,.88),step(.55,seed.x))*(.95+.1*sin(t.x));
- c*=mix(vec3(1.),vec3(.42,.42,.72),night);
+ c*=mix(vec3(1.),vec3(.8,.68,.84),night);
  gl_Position=projectionMatrix*v;
 }`,
       fragmentShader: `varying vec3 c;varying float a;void main(){if(a<.02)discard;gl_FragColor=vec4(c,a);}`,
