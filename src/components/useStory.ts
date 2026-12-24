@@ -39,6 +39,14 @@ export function useStory(ref: RefObject<HTMLVideoElement | null>) {
         el.preload = "auto";
         el.src = src;
         el.load();
+        // iPhones may keep a film dark until it has moved once. Nobody sees this moment.
+        el.play()
+          .then(() => {
+            if (signal.aborted) return;
+            el.pause();
+            next(render);
+          })
+          .catch(() => {});
       };
       el.addEventListener("loadeddata", begin, { signal });
       el.addEventListener(

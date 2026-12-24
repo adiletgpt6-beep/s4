@@ -138,7 +138,7 @@ export function early(
   try {
     lang ||= localStorage.getItem("s4-lang");
   } catch {}
-  if (!lang || !Object.hasOwn(words, lang)) lang = root.lang;
+  if (!lang || !Object.keys(words).includes(lang)) lang = root.lang;
   const kind = CSS.supports("background-image", 'image-set(url(a.avif) type("image/avif"))') ? "avif" : "webp",
     folder = lean ? "/lean/" : "/";
   const ahead = (as: string, href: string) =>

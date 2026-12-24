@@ -6,19 +6,25 @@ Use Node 22 and npm ci. Run npm run dev for local preview. For production run np
 
 ## Local media
 
-The film and stills are included. A paper envelope is used if assets are missing. To regenerate the film, use FFmpeg with libx264 and WebP before starting or building.
+Films, pictures, sounds and letters are included. Each kind has a script that makes all its sizes; run it only after changing the original.
 
-    bash scripts/media.sh path/to/envelope.mp4 path/to/rose.mp4
+| What | Original | Script |
+|---|---|---|
+| Opening film and love story, their first pictures, light sounds | the envelope clip and the story film | `scripts/media.sh` |
+| Painted scenes | `public/*.webp` | `scripts/images.py` |
+| Letters of the six languages | `@fontsource` | `scripts/fonts.py` |
 
-Use the original portrait clips (3.73 s and 9.94 s). Start with an empty public directory. The script generates three silent adaptive renditions and three stills. The music is public/song.m4a, cut to a 32.735 s loop plus one repeated second (see src/components/Music.tsx). public/opening.m4a is the envelope clip's own sound (its quiet shimmer raised and stretched to begin with the first frame, with a short tail). It starts together with the film and the song rises as the envelope opens (HANDOVER in Music.tsx).
+The opening (`public/film/open-1.mp4` to `open-4.mp4`) and the love story (`story-1.mp4` to `story-3.mp4`) are separate files, so nobody waits for the story before the envelope opens.
+
+The music is public/song.m4a, cut to a 32.735 s loop plus one repeated second (see src/components/Music.tsx). public/opening.m4a is the envelope clip's own sound (its quiet shimmer raised and stretched to begin with the first frame, with a short tail). It starts together with the film and the song rises as the envelope opens (HANDOVER in Music.tsx).
 
 ## Preview
 
 - /?lang=ru&guest=Анна
-- The film and effects are chosen for the device automatically; for checks a link can force them with /?quality=light, medium or high. The first 4.55 seconds play on tap, then scrolling controls the film until the final frame.
+- Films, pictures and effects are chosen automatically. For checks a link can force them, see "Automatic quality". The opening plays on tap, then scrolling controls the love story.
 - ky (default), ru, kk, uz, tr, en
 
-For a client copy follow docs/COPY_TEMPLATE.md. Sample names, dates, venue, map and palette live in src/config.ts, localized copy and addresses in src/text.ts. Keep `schedule`, `scenes` and the event labels aligned. After editing run npm run typecheck, build and npm test (one part alone: `npm test -- files`, `guests`, `film` or `flight`).
+For a client copy follow docs/COPY_TEMPLATE.md. Sample names, dates, venue, map and palette live in src/config.ts, localized copy and addresses in src/text.ts. Keep `schedule`, `scenes` and the event labels aligned. After editing run npm run typecheck, build and npm test (one part alone: `npm test -- files`, `guests`, `film`, `flight`, `slow` or `owner`).
 
 ## Love story
 
@@ -50,4 +56,22 @@ Keep `.sheet` free of `container-type`, `transform` and `filter`: in older brows
 
 ## Automatic quality
 
-`src/lib/device.ts` judges the phone (what the browser reports, a short speed test, late frames while scrolling) and the network (how fast the first files arrived) separately. The film follows the weaker of the two, effects follow the phone only, pictures and song have a light version in `public/lean`. Check any mix with `?phone=1&net=3` (1 weak, 2 medium, 3 strong). After changing a picture run `python3 scripts/images.py`.
+The phone and the network are judged separately, without asking the guest: `src/lib/early.ts` in the first moment, `src/lib/device.ts` afterwards. Check any mix with `?phone=1&net=3` (1 weak, 2 medium, 3 strong).
+
+- **Network** (how fast the first files have arrived): size of the films, pictures and sounds, how many files travel at once, and what comes first.
+- **Phone** (what the browser reports and a short sum): sharpness, sparks, petals, 3D rings and the 3D valley. A phone that keeps drawing late while the guest scrolls gets less to draw from then on.
+- The films follow the weaker of the two.
+
+## What comes first
+
+On a slow network everything shares one thin line, so the order decides how long a guest waits.
+
+1. The page carries its styles and `early.ts` inside. It calls for the picture of the envelope and the letters of the names, then brings the opening film into memory. A tap on the seal works from the first second, even before the program is there.
+2. The program of the cover (`Invitation.tsx`). `scripts/order.mjs` runs after `next build` and takes it out of the browser's hands, otherwise it would compete with the envelope. On a slow network it is called for after the film and its sound. If the script does not recognise the page, it leaves it as Next has printed it and says so in the build log.
+3. Everything behind the seal (`Inside.tsx`), in the order in which the guest meets it: the list is in `src/lib/supplies.ts`. It is laid out behind the running film, so the page opens without a stumble.
+
+`frame.ts` is the one beat for all scenes: first everybody measures, then everybody draws. A new scene should use `follow` instead of its own requestAnimationFrame, and `pieces` for long preparations.
+
+## The owner's link
+
+`/master-fqtmn2` shows the same invitation with a small "Качество" tab: a choice of phone and network, what has been detected, megabytes and frames per second (`src/components/Choice.tsx`). Nothing leads to it, visits there are not counted, and the ordinary page does not contain a single line of it. The address is the name of the folder in `src/app`; rename the folder to change it.

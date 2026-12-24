@@ -21,14 +21,15 @@
 }
 .lamp {
   position: absolute;
-  inset: -40%;
+  /* It wanders half a screen to every side: its own edge must never come into sight. */
+  inset: -51%;
   mix-blend-mode: soft-light;
   background: radial-gradient(
     circle at center,
     #fffbe6 0,
-    #ffd98c 11%,
-    #8a5a3c80 30%,
-    #2e1a2ca6 62%
+    #ffd98c 9.8%,
+    #8a5a3c80 26.7%,
+    #2e1a2ca6 55.2%
   );
 }
 /* Night: only a candle's glow around the seal. */

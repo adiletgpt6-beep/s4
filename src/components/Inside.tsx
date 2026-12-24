@@ -168,322 +168,322 @@ export default function Inside({
           words={{ venue, hello: d.welcome, names: ["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names }}
         />
       )}
-        <main>
-          {!light && <Keepsakes />}
-          <section className="hero">
-            <Terrace light={light}>
-              <div className="sprite vine left" aria-hidden />
-              <div className="sprite vine right" aria-hidden />
-              <Petals />
-              <div className="flight" aria-hidden>
-                <div className="sprite butterfly" />
-              </div>
-              <div className="words">
-                {greeting}
-                <small>{d.title}</small>
-                <h1>
-                  <span>{names.split(" & ")[0]}</span>
-                  <em>&amp;</em>
-                  <span>{names.split(" & ")[1]}</span>
-                </h1>
-                <div className="date">
-                  {pad(day)} · {pad(month)} · {year}
-                </div>
-              </div>
-              <div className="onward">
-                {movie.ready && <Reel onClick={movie.start}>{d.movie}</Reel>}
-                <a
-                  href="#cinema-entry"
-                  aria-label={d.scroll}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    const next = document.querySelector("#cinema-entry")!;
-                    ease(() => scrollY + next.getBoundingClientRect().top, 2600);
-                  }}
-                >
-                  ⌄
-                </a>
-              </div>
-            </Terrace>
-          </section>
-          <div className="view" aria-hidden="true" id="cinema-entry" />
-          <section className="jewel rings">
-            <div className="stage">
-              <div className="orbit" />
-              <div className="gauge" aria-hidden>
-                <i />
-              </div>
-              <div className="cue" aria-hidden>
-                {d.scroll}
-                <i />
-              </div>
-              <small>{d.rings}</small>
-              <div className="finish">
-                <div className="engraving">{names}</div>
-                <button className="spin">{d.spin} ↻</button>
+      <main>
+        {!light && <Keepsakes />}
+        <section className="hero">
+          <Terrace light={light}>
+            <div className="sprite vine left" aria-hidden />
+            <div className="sprite vine right" aria-hidden />
+            <Petals />
+            <div className="flight" aria-hidden>
+              <div className="sprite butterfly" />
+            </div>
+            <div className="words">
+              {greeting}
+              <small>{d.title}</small>
+              <h1>
+                <span>{names.split(" & ")[0]}</span>
+                <em>&amp;</em>
+                <span>{names.split(" & ")[1]}</span>
+              </h1>
+              <div className="date">
+                {pad(day)} · {pad(month)} · {year}
               </div>
             </div>
-          </section>
-          <section className="story">
-            <Tale heading={d.story} names={names} chapters={chapters} light={light} />
-            <article>
-              <Ornament />
-              <h2 className={long ? "long" : undefined}>{dear?.text ?? d.hello}</h2>
-              <p>{typeof text === "string" && text ? text : dear?.one ? d.inviteOne : d.invite}</p>
-              <div className="signature">{names}</div>
-            </article>
-          </section>
-          {alive ? (
-            <Voyage words={d} weekday={fmt({ weekday: "long" })} venue={venue} calendar={calendar} />
-          ) : (
-            <>
-              <section className="countdown" id="invite">
-                <Scene>
-                  <Fly
-                    className="scape villa"
-                    from={[0, 0.7]}
-                    to={[-1.15, 0]}
-                    at={[-0.7, 0.05, 1, 1.6]}
-                    drift={0.05}
-                  />
-                  <Fly
-                    className="hang"
-                    from={[0, -0.95, -7]}
-                    to={[-1.3, 0, 9]}
-                    at={[-0.15, 0.5, 1, 1.5]}
-                    drift={0.03}
-                  >
-                    <Swing>
-                      <div className="wreath">
-                        <Wreath />
-                        <h3>{d.left}</h3>
-                        <Countdown units={d.units} />
-                      </div>
-                    </Swing>
-                  </Fly>
-                  <Fly
-                    className="corner tl"
-                    from={[-0.8, -0.1, -50]}
-                    to={[-0.9, 0, -20]}
-                    at={[-0.1, 0.4, 1, 1.35]}
-                    drift={0.08}
-                  >
-                    <i className="sprite vine" aria-hidden />
-                  </Fly>
-                  <Fly
-                    className="corner tr"
-                    from={[0.8, -0.1, 50]}
-                    to={[-1.7, 0, -20]}
-                    at={[0, 0.5, 1, 1.45]}
-                    drift={0.08}
-                  >
-                    <i className="sprite vine" aria-hidden />
-                  </Fly>
-                  <Fly
-                    className="corner br"
-                    from={[1, 0.15, 40]}
-                    to={[-1.9, 0.05, -30]}
-                    at={[0.2, 0.7, 0.95, 1.4]}
-                    drift={0.14}
-                  >
-                    <i className="sprite vine" aria-hidden />
-                  </Fly>
-                </Scene>
-              </section>
-              <section className="calendar">
-                <Scene>
-                  <Fly
-                    className="corner bl"
-                    from={[1.6, 0, 40]}
-                    to={[-0.9, 0, -30]}
-                    at={[0, 0.5, 0.9, 1.3]}
-                    drift={0.12}
-                  >
-                    <i className="sprite vine" aria-hidden />
-                  </Fly>
-                  <Fly
-                    className="moth"
-                    from={[1.1, -0.2, 60]}
-                    to={[-1.1, -0.5, -50]}
-                    at={[0.15, 0.75, 0.9, 1.4]}
-                    drift={0.3}
-                  >
-                    <i className="sprite butterfly" aria-hidden />
-                  </Fly>
-                  <Fly
-                    className="middle"
-                    from={[1.25, 0.03, 9]}
-                    to={[-1.25, 0, -7]}
-                    at={[0, 0.5, 0.95, 1.4]}
-                  >
-                    <div className="card" data-fit=".17">
-                <div className="sprite vine" aria-hidden />
-                <small>
-                  {fmt({ weekday: "long" })} · {wedding.schedule[0]}
-                </small>
-                <h2>{fmt({ month: "long", year: "numeric" })}</h2>
-                <div className="grid">
-                  {Array.from({ length: 7 }, (_, i) => (
-                    <small key={i}>
-                      {fmt(
-                        { weekday: "short" },
-                        new Date(Date.UTC(2024, 0, 1 + i)),
-                      )}
-                    </small>
-                  ))}
-                  {Array.from(
-                    { length: new Date(Date.UTC(year, month, 0)).getUTCDate() },
-                    (_, i) => (
-                      <span
-                        key={i}
-                        style={i === 0 ? { gridColumnStart: first + 1 } : undefined}
-                        className={day === i + 1 ? "selected" : ""}
-                      >
-                        {i + 1}
-                      </span>
-                    ),
-                  )}
-                </div>
-                <a
-                  className="btn"
-                  href={calendar}
-                  target={calendar.startsWith("/") ? undefined : "_blank"}
-                  rel="noreferrer"
-                >
-                  {d.save} ↗
-                </a>
-                    </div>
-                  </Fly>
-                </Scene>
-              </section>
-              <section className="program">
-                <Scroll>
-                  <Ornament />
-                  <h2>{d.plan}</h2>
-                  <ol>
-                    {d.events.split("|").map((x, i) => (
-                      <li key={x}>
-                        <Medallion kind={pictures[i]} />
-                        <div>
-                          <time>{wedding.schedule[i]}</time>
-                          <span>{x}</span>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </Scroll>
-              </section>
-              <section className="venue">
-                <Journey venue={venue} />
-                <article>
-                  <small>{d.place}</small>
-                  <h2>«{venue}»</h2>
-                  <p>
-                    {d.hall}
-                    <br />
-                    {d.address}
-                  </p>
-                  <a
-                    className="btn"
-                    href={wedding.map}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <img src="/2gis.webp" alt="2ГИС" width="26" height="26" /> {d.map} ↗
-                  </a>
-                </article>
-              </section>
-              <section className="dress">
-                <Scene>
-                  <Fly
-                    className="scape dinner"
-                    from={[0, 0.8]}
-                    to={[-1.15, 0]}
-                    at={[-0.7, 0.1, 1.3, 1.85]}
-                    drift={0.04}
-                  />
-                  <Fly
-                    className="lights"
-                    from={[0, -0.4]}
-                    to={[-1.2, 0]}
-                    at={[-0.1, 0.35, 1.3, 1.8]}
-                  >
-                    <Garland />
-                  </Fly>
-                  <Fly
-                    className="heading"
-                    from={[1.1, 0, 5]}
-                    to={[-1.2, 0, -5]}
-                    at={[-0.05, 0.4, 1.25, 1.65]}
-                  >
-                    <h2>{d.dress}</h2>
-                    <p>{d.palette}</p>
-                  </Fly>
-                  <div className="colors">
-                    {wedding.colors.map((color, i) => (
-                      <Fly
-                        key={color}
-                        from={[1.2, 0.1, 300]}
-                        to={[-1.3, 0, -200]}
-                        at={[0.2 + i * 0.09, 0.65 + i * 0.09, 1.2 + i * 0.05, 1.6 + i * 0.05]}
-                      >
-                        <i style={{ background: color }} />
-                      </Fly>
-                    ))}
-                  </div>
-                </Scene>
-              </section>
-            </>
-          )}
-          <section className={alive ? "night lit" : "night"}>
-            {!alive && (
+            <div className="onward">
+              {movie.ready && <Reel onClick={movie.start}>{d.movie}</Reel>}
+              <a
+                href="#cinema-entry"
+                aria-label={d.scroll}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const next = document.querySelector("#cinema-entry")!;
+                  ease(() => scrollY + next.getBoundingClientRect().top, 2600);
+                }}
+              >
+                ⌄
+              </a>
+            </div>
+          </Terrace>
+        </section>
+        <div className="view" aria-hidden="true" id="cinema-entry" />
+        <section className="jewel rings">
+          <div className="stage">
+            <div className="orbit" />
+            <div className="gauge" aria-hidden>
+              <i />
+            </div>
+            <div className="cue" aria-hidden>
+              {d.scroll}
+              <i />
+            </div>
+            <small>{d.rings}</small>
+            <div className="finish">
+              <div className="engraving">{names}</div>
+              <button className="spin">{d.spin} ↻</button>
+            </div>
+          </div>
+        </section>
+        <section className="story">
+          <Tale heading={d.story} names={names} chapters={chapters} light={light} />
+          <article>
+            <Ornament />
+            <h2 className={long ? "long" : undefined}>{dear?.text ?? d.hello}</h2>
+            <p>{typeof text === "string" && text ? text : dear?.one ? d.inviteOne : d.invite}</p>
+            <div className="signature">{names}</div>
+          </article>
+        </section>
+        {alive ? (
+          <Voyage words={d} weekday={fmt({ weekday: "long" })} venue={venue} calendar={calendar} />
+        ) : (
+          <>
+            <section className="countdown" id="invite">
               <Scene>
                 <Fly
-                  className="scape garden"
-                  from={[1.15, 0]}
-                  at={[0, 0.55, 0, 0]}
-                  drift={0.02}
+                  className="scape villa"
+                  from={[0, 0.7]}
+                  to={[-1.15, 0]}
+                  at={[-0.7, 0.05, 1, 1.6]}
+                  drift={0.05}
                 />
-                <Fly className="lights" from={[1.1, -0.05]} at={[0.1, 0.65, 0, 0]}>
-                  <Garland />
+                <Fly
+                  className="hang"
+                  from={[0, -0.95, -7]}
+                  to={[-1.3, 0, 9]}
+                  at={[-0.15, 0.5, 1, 1.5]}
+                  drift={0.03}
+                >
+                  <Swing>
+                    <div className="wreath">
+                      <Wreath />
+                      <h3>{d.left}</h3>
+                      <Countdown units={d.units} />
+                    </div>
+                  </Swing>
                 </Fly>
                 <Fly
                   className="corner tl"
-                  from={[1.6, 0, 40]}
-                  at={[0.15, 0.7, 0, 0]}
-                  drift={0.03}
+                  from={[-0.8, -0.1, -50]}
+                  to={[-0.9, 0, -20]}
+                  at={[-0.1, 0.4, 1, 1.35]}
+                  drift={0.08}
+                >
+                  <i className="sprite vine" aria-hidden />
+                </Fly>
+                <Fly
+                  className="corner tr"
+                  from={[0.8, -0.1, 50]}
+                  to={[-1.7, 0, -20]}
+                  at={[0, 0.5, 1, 1.45]}
+                  drift={0.08}
+                >
+                  <i className="sprite vine" aria-hidden />
+                </Fly>
+                <Fly
+                  className="corner br"
+                  from={[1, 0.15, 40]}
+                  to={[-1.9, 0.05, -30]}
+                  at={[0.2, 0.7, 0.95, 1.4]}
+                  drift={0.14}
                 >
                   <i className="sprite vine" aria-hidden />
                 </Fly>
               </Scene>
-            )}
-            <section id="rsvp">
-              <Reply
-                words={d}
-                guest={guest}
-                ornament={<Ornament />}
-                onDone={confirm}
-              />
             </section>
+            <section className="calendar">
+              <Scene>
+                <Fly
+                  className="corner bl"
+                  from={[1.6, 0, 40]}
+                  to={[-0.9, 0, -30]}
+                  at={[0, 0.5, 0.9, 1.3]}
+                  drift={0.12}
+                >
+                  <i className="sprite vine" aria-hidden />
+                </Fly>
+                <Fly
+                  className="moth"
+                  from={[1.1, -0.2, 60]}
+                  to={[-1.1, -0.5, -50]}
+                  at={[0.15, 0.75, 0.9, 1.4]}
+                  drift={0.3}
+                >
+                  <i className="sprite butterfly" aria-hidden />
+                </Fly>
+                <Fly
+                  className="middle"
+                  from={[1.25, 0.03, 9]}
+                  to={[-1.25, 0, -7]}
+                  at={[0, 0.5, 0.95, 1.4]}
+                >
+                  <div className="card" data-fit=".17">
+                    <div className="sprite vine" aria-hidden />
+                    <small>
+                      {fmt({ weekday: "long" })} · {wedding.schedule[0]}
+                    </small>
+                    <h2>{fmt({ month: "long", year: "numeric" })}</h2>
+                    <div className="grid">
+                      {Array.from({ length: 7 }, (_, i) => (
+                        <small key={i}>
+                          {fmt(
+                            { weekday: "short" },
+                            new Date(Date.UTC(2024, 0, 1 + i)),
+                          )}
+                        </small>
+                      ))}
+                      {Array.from(
+                        { length: new Date(Date.UTC(year, month, 0)).getUTCDate() },
+                        (_, i) => (
+                          <span
+                            key={i}
+                            style={i === 0 ? { gridColumnStart: first + 1 } : undefined}
+                            className={day === i + 1 ? "selected" : ""}
+                          >
+                            {i + 1}
+                          </span>
+                        ),
+                      )}
+                    </div>
+                    <a
+                      className="btn"
+                      href={calendar}
+                      target={calendar.startsWith("/") ? undefined : "_blank"}
+                      rel="noreferrer"
+                    >
+                      {d.save} ↗
+                    </a>
+                  </div>
+                </Fly>
+              </Scene>
+            </section>
+            <section className="program">
+              <Scroll>
+                <Ornament />
+                <h2>{d.plan}</h2>
+                <ol>
+                  {d.events.split("|").map((x, i) => (
+                    <li key={x}>
+                      <Medallion kind={pictures[i]} />
+                      <div>
+                        <time>{wedding.schedule[i]}</time>
+                        <span>{x}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </Scroll>
+            </section>
+            <section className="venue">
+              <Journey venue={venue} />
+              <article>
+                <small>{d.place}</small>
+                <h2>«{venue}»</h2>
+                <p>
+                  {d.hall}
+                  <br />
+                  {d.address}
+                </p>
+                <a
+                  className="btn"
+                  href={wedding.map}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <img src="/2gis.webp" alt="2ГИС" width="26" height="26" /> {d.map} ↗
+                </a>
+              </article>
+            </section>
+            <section className="dress">
+              <Scene>
+                <Fly
+                  className="scape dinner"
+                  from={[0, 0.8]}
+                  to={[-1.15, 0]}
+                  at={[-0.7, 0.1, 1.3, 1.85]}
+                  drift={0.04}
+                />
+                <Fly
+                  className="lights"
+                  from={[0, -0.4]}
+                  to={[-1.2, 0]}
+                  at={[-0.1, 0.35, 1.3, 1.8]}
+                >
+                  <Garland />
+                </Fly>
+                <Fly
+                  className="heading"
+                  from={[1.1, 0, 5]}
+                  to={[-1.2, 0, -5]}
+                  at={[-0.05, 0.4, 1.25, 1.65]}
+                >
+                  <h2>{d.dress}</h2>
+                  <p>{d.palette}</p>
+                </Fly>
+                <div className="colors">
+                  {wedding.colors.map((color, i) => (
+                    <Fly
+                      key={color}
+                      from={[1.2, 0.1, 300]}
+                      to={[-1.3, 0, -200]}
+                      at={[0.2 + i * 0.09, 0.65 + i * 0.09, 1.2 + i * 0.05, 1.6 + i * 0.05]}
+                    >
+                      <i style={{ background: color }} />
+                    </Fly>
+                  ))}
+                </div>
+              </Scene>
+            </section>
+          </>
+        )}
+        <section className={alive ? "night lit" : "night"}>
+          {!alive && (
+            <Scene>
+              <Fly
+                className="scape garden"
+                from={[1.15, 0]}
+                at={[0, 0.55, 0, 0]}
+                drift={0.02}
+              />
+              <Fly className="lights" from={[1.1, -0.05]} at={[0.1, 0.65, 0, 0]}>
+                <Garland />
+              </Fly>
+              <Fly
+                className="corner tl"
+                from={[1.6, 0, 40]}
+                at={[0.15, 0.7, 0, 0]}
+                drift={0.03}
+              >
+                <i className="sprite vine" aria-hidden />
+              </Fly>
+            </Scene>
+          )}
+          <section id="rsvp">
+            <Reply
+              words={d}
+              guest={guest}
+              ornament={<Ornament />}
+              onDone={confirm}
+            />
           </section>
-          <div className="view" aria-hidden="true" />
-          <footer>
-            <small>{d.love}</small>
-            <div className="signature">{names}</div>
-            {movie.show === "end" && (
-              <div className="encore">
-                {!done && (
-                  <button type="button" className="play gold" onClick={answer}>
-                    <span>{d.answer}</span>
-                  </button>
-                )}
-                <Reel sign="again" onClick={movie.start}>
-                  {d.again}
-                </Reel>
-              </div>
-            )}
-          </footer>
-        </main>
+        </section>
+        <div className="view" aria-hidden="true" />
+        <footer>
+          <small>{d.love}</small>
+          <div className="signature">{names}</div>
+          {movie.show === "end" && (
+            <div className="encore">
+              {!done && (
+                <button type="button" className="play gold" onClick={answer}>
+                  <span>{d.answer}</span>
+                </button>
+              )}
+              <Reel sign="again" onClick={movie.start}>
+                {d.again}
+              </Reel>
+            </div>
+          )}
+        </footer>
+      </main>
       {!light && !alive && <Traveller />}
     </>
   );

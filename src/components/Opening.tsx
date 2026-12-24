@@ -65,7 +65,7 @@ export function Overture({ leaving }: { leaving: boolean }) {
     const late = setTimeout(light, 1500);
     /** Flowers shining in a ring that spreads from the seal. */
     function shine(w: number, h: number, edge: number, alpha: number, x: number, y: number, hole: number) {
-      if (alpha <= 0.01 || !glow) return;
+      if (alpha <= 0.01 || !glow || !w || !h) return;
       // A soft glow looks the same drawn small.
       const part = phone() === 3 ? 1 : 0.5;
       const W = Math.round(w * part),
@@ -202,8 +202,8 @@ export function Overture({ leaving }: { leaving: boolean }) {
     }
     const move = (e: PointerEvent) => {
       const r = box.getBoundingClientRect();
-      px = (e.clientX - r.left) / r.width;
-      py = (e.clientY - r.top) / r.height;
+      px = clamp((e.clientX - r.left) / r.width);
+      py = clamp((e.clientY - r.top) / r.height);
       touch = performance.now();
     };
     const wake = () => {

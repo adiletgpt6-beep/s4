@@ -76,7 +76,7 @@ export default function Invitation({
     try {
       l ||= localStorage.getItem("s4-lang");
     } catch {}
-    if (l && Object.hasOwn(languages, l)) {
+    if (l && Object.keys(languages).includes(l)) {
       picked.current = true;
       change(l as Lang);
     }
