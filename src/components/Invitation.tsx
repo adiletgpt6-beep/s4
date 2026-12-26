@@ -102,7 +102,13 @@ export default function Invitation({
   }, [quiet]);
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = names + " · " + d.title;
+    // Next writes its printed title once more when it wakes up: the guest's own is put back.
+    const title = names + " · " + d.title,
+      keep = () => void (document.title !== title && (document.title = title)),
+      watch = new MutationObserver(keep);
+    keep();
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
   }, [lang, names, d.title]);
   useEffect(() => {
     // The first moments have passed without the program (src/lib/early.ts), now it takes over.
