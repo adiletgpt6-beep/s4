@@ -10,7 +10,7 @@ function event(lang: Lang) {
   const d = dictionary(lang),
     start = new Date(wedding.date);
   return {
-    title: `${(latin(lang) ? wedding.latin : wedding.names).join(" & ")} · ${d.title}`,
+    title: `${wedding.names[lang].join(" & ")} · ${d.title}`,
     place: `${latin(lang) ? wedding.venueLatin : wedding.venue}, ${d.address}`,
     start: stamp(start),
     end: stamp(new Date(+start + HOURS * 3600000)),

@@ -40,8 +40,8 @@ const TOLD = pair("scenes")
   .map((scene) => ["guests", "arch", "table", "stage", "cake"].indexOf(scene))
   .reduce((stops, stop, i) => [...stops, Math.max(stops[i - 1] ?? 0, stop)], []);
 const VENUE = [/venue: "([^"]+)"/, /venueLatin: "([^"]+)"/].map((key) => config.match(key)[1]);
-const NAMES = pair("names"),
-  LATIN = pair("latin"),
+// The couple of every language: a row of names each.
+const NAMES = Object.fromEntries(["ky", "ru", "kk", "uz", "tr", "en"].map((lang) => [lang, pair(lang)])),
   START = new Date(config.match(/date: "([^"]+)"/)[1]);
 const STAMP = START.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 const CASES = [
@@ -94,7 +94,7 @@ async function files() {
     assert.ok((await (await get(`/calendar/${lang}.ics`)).text()).includes("DTSTART:" + STAMP), "calendar " + lang);
   if (ID !== "s4") {
     // A client's site must not keep the sample couple.
-    const sample = ["Данияр", "Айпери", "Daniyar", "Aiperi"].filter((name) => ![...NAMES, ...LATIN].includes(name));
+    const sample = ["Данияр", "Айпери", "Санжар", "Жанель", "Otabek", "Dilnoza", "Burak", "Ceren"].filter((name) => !Object.values(NAMES).flat().includes(name));
     for (const file of readdirSync(SRC, { recursive: true }))
       if (/\.tsx?$/.test(file))
         for (const name of sample) assert.ok(!read(file).includes(name), `${name} is left in src/${file}`);
@@ -118,7 +118,7 @@ async function guest(browser, [lang, width, height, device], index) {
   await page.waitForFunction((code) => document.documentElement.lang === code && document.title, lang, { timeout: 8000 });
   // The rules of six languages for names are a file of their own.
   await page.waitForFunction(() => document.querySelector(".coverText .guest").textContent, undefined, { timeout: 8000 });
-  const couple = ["uz", "tr", "en"].includes(lang) ? LATIN : NAMES;
+  const couple = NAMES[lang];
   assert.equal(await page.locator(".coverText strong").innerText(), couple.join(" & "));
   assert.ok(/Асан|Asan/.test(await page.locator(".coverText .guest").innerText()), "greeting");
   assert.equal(await page.locator(".demo").count(), ID === "s4" ? 1 : 0, "catalogue buttons");
@@ -193,7 +193,7 @@ async function film(browser, lang, width, height) {
   await show("dark");
   await page.waitForTimeout(3400);
   const gold = await page.locator(".title .name").allInnerTexts();
-  assert.deepEqual(gold, ["uz", "tr", "en"].includes(lang) ? LATIN : NAMES, "names written in gold");
+  assert.deepEqual(gold, NAMES[lang], "names written in gold");
   const ink = await page.locator(".words h1 > span").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
   assert.deepEqual(
     await page.locator(".title .name").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top))),

@@ -7,7 +7,7 @@ import { wedding, type Lang } from "../config";
 export const special = (text: string) => /[әғқңөұүһ]/i.test(text);
 
 /** The names of the couple in the letters of this language. */
-export const couple = (lang: Lang) => (["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names);
+export const couple = (lang: Lang) => wedding.names[lang];
 
 /** The font for names that are drawn as a picture. */
 export const hand = (text: string) =>

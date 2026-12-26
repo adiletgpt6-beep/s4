@@ -1,8 +1,15 @@
 /** The pictures of the programme: the icon and the place in the valley. */
 export type Place = "guests" | "arch" | "table" | "stage" | "cake";
 export const wedding = {
-  names: ["Данияр", "Айпери"],
-  latin: ["Daniyar", "Aiperi"],
+  // The sample couple speaks the guest's language; a real couple is written the same in every row.
+  names: {
+    ky: ["Данияр", "Айпери"],
+    ru: ["Иван", "Екатерина"],
+    kk: ["Санжар", "Жанель"],
+    uz: ["Otabek", "Dilnoza"],
+    tr: ["Burak", "Ceren"],
+    en: ["Henry", "Alice"],
+  } as Record<Lang, [string, string]>,
   date: "2027-09-18T17:00:00+06:00",
   // Guests are asked to answer by this day; "" hides the sentence.
   replyBy: "2027-09-08",

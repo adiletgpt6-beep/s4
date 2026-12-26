@@ -49,7 +49,7 @@ const story: Record<Lang, [string, string, string][]> = {
 };
 
 export function tale(lang: Lang) {
-  const [he, she] = ["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names,
+  const [he, she] = wedding.names[lang],
     words: Record<string, string> = {
       he,
       she,

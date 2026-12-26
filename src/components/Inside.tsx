@@ -165,7 +165,7 @@ export default function Inside({
         <Valley
           alive={alive}
           onReady={wake}
-          words={{ venue, hello: d.welcome, names: ["uz", "tr", "en"].includes(lang) ? wedding.latin : wedding.names }}
+          words={{ venue, hello: d.welcome, names: couple(lang) }}
         />
       )}
       <main>

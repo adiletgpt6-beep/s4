@@ -7,7 +7,7 @@ https://github.com/adiletgpt6-beep/sakinah.owner.admin/blob/main/docs/CLAUDE_COD
 |---|---|
 | ID сайта | `src/config/invitation-site.ts` → `INVITATION_SITE_ID` (вместо `s4`; код клиента сюда не пишется) |
 | Язык, на котором сайт открывается | `src/config/invitation-site.ts` → `SITE_LANGUAGE`, например `"ru"`; `null` — кыргызский или первый язык из админки |
-| Имена | `src/config.ts` → `names` (кириллица) и `latin` (латиница для uz, tr, en): сначала жених, потом невеста |
+| Имена | `src/config.ts` → `names`: строка на каждый язык, сначала жених, потом невеста. В образце у каждого языка своя пара; в копии во всех строках одна пара (ky, ru, kk — кириллицей, uz, tr, en — латиницей) |
 | Дата и время | `src/config.ts` → `date` с `+06:00` |
 | До какого дня ответить | `src/config.ts` → `replyBy`; `""` убирает эту фразу |
 | Программа | `src/config.ts` → `schedule` (время) и `scenes` (картинка пункта), `src/text.ts` → `events` (названия через `\|` на 6 языках). Пунктов может быть любое число, но во всех трёх местах одинаковое |
